@@ -11,6 +11,26 @@ def extract_wire(device, action):
                 feedback={k: deepcopy(v) for k, v in template.get('feedback_mapping', {}).items() if k not in ('host', 'port')})
 
 
+def _validate_feedback_encoding(profile, mapping, section, field, effect, values):
+    encoding = mapping.get('value_encoding', {})
+    if not isinstance(encoding, dict):
+        raise ValueError('反馈value_encoding须为值映射对象。')
+    initial = profile.get('initial_state' if section == 'state' else 'runtime_facts', {})
+    # IEC test-mode readback uses the original state; normal operation uses the
+    # effect, which can differ from the command value (for example open/closed).
+    expected = [initial[field]] if field in initial else []
+    expected.extend(values if isinstance(effect, dict) else [effect])
+    if any(type(value) is bool for value in expected):
+        expected.extend((False, True))
+    encoded_values = [*encoding.values(), *(encoding.get(str(value), value) for value in expected)]
+    for encoded in encoded_values:
+        if mapping.get('data_type') == 'bool':
+            if type(encoded) is not bool:
+                raise ValueError('布尔反馈编码必须为布尔值，不能使用文本或数值替代。')
+        else:
+            numeric(encoded, mapping.get('data_type'), mapping.get('scale', 1))
+
+
 def apply_wire(profile, action, wire, *, strict=True):
     if not isinstance(wire, dict) or set(wire) != {'protocol', 'communication', 'command', 'feedback'}:
         raise ValueError('关联必须补齐完整wire通信、写入及独立读回配置。')
@@ -50,6 +70,10 @@ def apply_wire(profile, action, wire, *, strict=True):
     if strict and missing:
         raise ValueError('报文配置不完整：' + '、'.join(missing))
     if strict and protocol == 'IEC61850':
+        if wire['command'].get('service') != 'Operate':
+            raise ValueError('IEC写入service须为Operate，实际通过MMS Write发送Oper控制。')
+        if wire['feedback'].get('service', 'Read') != 'Read':
+            raise ValueError('IEC读回service须为Read，与实际MMS读取服务一致。')
         for mapping in (wire['command'], wire['feedback']):
             if any(not isinstance(mapping.get(key), str) for key in ('object_reference', 'domain_id', 'item_id')):
                 raise ValueError('IEC点位标识须为文本。')
@@ -91,9 +115,8 @@ def apply_wire(profile, action, wire, *, strict=True):
                     raise ValueError(f'{label}布尔类型倍率须为1。')
         values = [template['value']] if 'value' in template else [template['minimum'], template['maximum']]
         try:
+            _validate_feedback_encoding(profile, feedback, section, field, effect, values)
             for value in values:
-                if protocol == 'Modbus' and feedback.get('data_type') != 'bool':
-                    numeric(value, feedback.get('data_type'), feedback.get('scale'))
                 candidate = dict(protocol=protocol, target=profile['device_id'], payload=dict(engineering_value=value, unit=template.get('unit', '')))
                 build_message(candidate, profile, action, {})
         except (ValueError, KeyError, TypeError) as exc:

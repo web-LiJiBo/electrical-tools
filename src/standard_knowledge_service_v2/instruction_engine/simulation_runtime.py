@@ -316,6 +316,7 @@ class SimulationRuntime:
                 if request['id'] == 'readback':
                     request['expected_response']['readback_expectation'] = deepcopy(result['readback_expectation'])
             result.update(session_id=session_id, command_id=command_id, expected_version=expected_version,
+                          analysis_evidence=deepcopy(command['evidence']),
                           simulation_inputs=deepcopy(command['preview'].get('simulation_inputs', [])),
                           parameter_comparison=deepcopy(command['preview'].get('parameter_comparison', [])),
                           parameter_sources=deepcopy(command['preview'].get('parameter_sources', [])),
@@ -444,7 +445,7 @@ class SimulationRuntime:
             preview = self.preview(session_id, row['device_id'], row['action'], row.get('parameters', {}),
                                    conditions=row.get('conditions', []), expected_version=expected_version,
                                    parameter_sources=row.get('parameter_sources'),
-                                   evidence=plan['evidence'])
+                                   evidence=row.get('analysis_evidence', plan['evidence']))
             preview.update(plan_id=plan_id, plan_step=step)
             row['preview'] = deepcopy(preview)
             if preview['status'] == 'generated':

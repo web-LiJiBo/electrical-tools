@@ -138,17 +138,14 @@ class AnalysisPipeline:
         scoped.operations, scoped.queries, scoped.actions = [], questions, []
         scoped.intent = 'search'
         scoped.scenario['query_kind'] = 'standard_query' if any(item['query_kind'] == 'standard_query' for item in questions) else 'assessment'
-        scoped.entities = [{'name': item['device_id'], 'type': '设备'} for item in questions if item['device_id']]
+        scoped.entities = deepcopy(decomposed.entities)
+        for item in questions:
+            if item['device_id'] and not any(e.get('name') == item['device_id'] for e in scoped.entities):
+                scoped.entities.append({'name': item['device_id'], 'type': '设备'})
         parameters = {key: deepcopy(value) for key, value in request.parameters.items()
                       if key not in ('device_id', 'device_ids', 'action', 'action_parameters')}
-        from .request_controls import control_source_text
-        source_parts = [item['source_text'] for item in questions]
-        # Global restrictions retain their already-verified provenance when the
-        # knowledge portion is scoped away from factual queries and operations.
-        control_source = control_source_text(decomposed, request.query)
-        if control_source and not any(control_source in part for part in source_parts):
-            source_parts.append(control_source)
-        subrequest = AnalysisRequest('\n'.join(source_parts),
+        # Scope the tasks, not the original evidence used for retrieval.
+        subrequest = AnalysisRequest(request.query,
             scenario_hint=request.scenario_hint, parameters=parameters,
             target_protocol=request.target_protocol, conversation_context=deepcopy(request.conversation_context))
         return self._analyze_decomposed(subrequest, scoped, review_context=review_context, process_questions=False)
@@ -533,7 +530,15 @@ class AnalysisPipeline:
         understanding_failed = data.get('model_understanding', {}).get('status') == 'failed'
         if self.advisor is not None and not data.get('simulation_factual') and not understanding_failed:
             status = (self.advisor.enrich(self, request, data, review_context=review_context) if review_context is not None else self.advisor.enrich(self, request, data)) or status
-            if data.get('advice', {}).get('instruction'):
+            if data.get('advice', {}).get('answer_supported') is True:
+                adopted = data['advice'].get('evidence') or data['advice'].get('sources', [])
+                if adopted:
+                    from copy import deepcopy
+                    evidence[:] = deepcopy(adopted)
+                    first = adopted[0]
+                    data['selected_rule'] = {'rule_id': first['rule_id'], 'content': first.get('quote', ''),
+                                             'selection_source': 'adopted_model_citations'}
+            if data.get('advice', {}).get('instructions') or data.get('advice', {}).get('instruction'):
                 warnings.append('模型建议须核对依据；指令预览按设备模板与联锁校验，模拟下发仍需明确操作')
             # A structured "sources do not support this answer" decision must
             # win over an earlier lexical retrieval success. Candidates remain
@@ -552,8 +557,9 @@ class AnalysisPipeline:
             data['candidate_instruction'] = None
             for name in ('simulation_preview', 'simulation_batch', 'simulation_plan', 'instruction_generation'):
                 data.pop(name, None)
-            if data.get('advice', {}).get('instruction'):
+            if data.get('advice', {}).get('instructions') or data.get('advice', {}).get('instruction'):
                 data['advice']['instruction'] = None
+                data['advice']['instructions'] = []
                 data['advice']['conversion'] = {'status': 'blocked', 'reason': '本次只分析，不生成操作指令。'}
         if 'report' in data:
             data['report'] = self.report_generator.generate({'context': data.get('context', {}),

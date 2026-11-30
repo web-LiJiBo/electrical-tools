@@ -63,10 +63,58 @@ def background_only(understanding):
     return understanding.scenario.get('context_kind') == 'background' and bool(understanding.context_facts)
 
 
-def describes_observation(constraint, understanding):
-    return background_only(understanding) and any(
-        all(constraint.get(key, '') == fact.get(key, '') for key in ('parameter', 'operator', 'value', 'unit'))
-        for fact in understanding.context_facts)
+def describes_observation(constraint, understanding, *, devices=(), scenario=None):
+    """Match typed observations, without discarding a condition or device scope."""
+    if not background_only(understanding) or constraint.get('condition'):
+        return False
+    from .action_parameters import _number, _convert
+    from ..instruction_engine.simulation_inputs import resolve_field
+    profiles = {device['device_id']: device for device in devices}
+    device_id = str(constraint.get('device_id') or '').upper()
+    owner_id = str(constraint.get('owner_id') or '').upper()
+    groups = (scenario or {}).get('groups', {})
+    groups = list(groups.values()) if isinstance(groups, dict) else groups
+    candidates = []
+    for fact in understanding.context_facts:
+        key = fact.get('device_id', '')
+        if device_id and key.upper() != device_id:
+            continue
+        profile = profiles.get(key, {})
+        if owner_id and not any(group.get('transformer') == owner_id
+                and group.get(profile.get('device_type')) == key for group in groups):
+            continue
+        field, spec = resolve_field(profile, fact.get('parameter', ''))
+        other, _ = resolve_field(profile, constraint.get('parameter', ''))
+        if (field or fact.get('parameter')) != (other or constraint.get('parameter')):
+            continue
+        candidates.append((fact, spec or {}, profile))
+    # A global constraint must not borrow a value from one of several devices.
+    if len({fact['device_id'] for fact, _, _ in candidates}) != 1:
+        return False
+    operator = lambda row: '==' if row.get('operator') == '=' else row.get('operator')
+    for fact, spec, profile in candidates:
+        if not operator(constraint) or operator(constraint) != operator(fact):
+            continue
+        left, right = constraint.get('value'), fact.get('value')
+        source = str(constraint.get('unit') or spec.get('unit') or '').strip()
+        target = str(fact.get('unit') or spec.get('unit') or '').strip()
+        if type(left) is bool or type(right) is bool or spec.get('type') == 'boolean':
+            if type(left) is type(right) is bool and left is right and source == target:
+                return True
+            continue
+        if spec.get('type') == 'enum':
+            if type(left) is type(right) is str and left == right and source == target:
+                return True
+            continue
+        try:
+            number = _convert(left, source, target, profile.get('unit_definitions'))
+            if number == _number(right):
+                return True
+        except ValueError:
+            if (source == target and type(left) is type(right) is str and left == right
+                    and spec.get('type') not in ('number', 'integer')):
+                return True
+    return False
 
 
 def annotate_context(data):

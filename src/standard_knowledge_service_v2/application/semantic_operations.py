@@ -469,7 +469,7 @@ def validate_operation_rows(pipeline, request, snapshot, devices, profile, under
         parameters = {**parameters, **supplied}
         from .mixed_operation_preview import _assignment_scope
         for constraint in understanding.constraints:
-            if describes_observation(constraint, understanding):
+            if describes_observation(constraint, understanding, devices=devices, scenario=profile):
                 continue
             if not any(constraint.get(field) not in (None, '') for field in ('operator', 'value', 'condition')):
                 continue
@@ -523,8 +523,10 @@ def validate_operation_rows(pipeline, request, snapshot, devices, profile, under
             'decomposition': understanding.to_dict(), 'semantic_operation': deepcopy(item), 'unsupported': unsupported})
         previous = device_id
     supplied_ids = request.parameters.get('device_ids') or ([request.parameters['device_id']] if request.parameters.get('device_id') else [])
+    expected_ids = {row['device_id'] for row in previews}
+    expected_ids.update(row['device_id'] for row in (understanding.clause_context or {}).get('unsupported_operations', []))
     if supplied_ids and (not isinstance(supplied_ids, list) or any(not isinstance(value, str) for value in supplied_ids)
-            or {value.upper() for value in supplied_ids} != {row['device_id'] for row in previews}):
+            or {value.upper() for value in supplied_ids} != expected_ids):
         return blocked('业务参数设备与正文涉及多台设备或目标不一致，请核对；未增加或覆盖设备。')
     from .mixed_operation_preview import _conflict
     # Sequential changes of one device are validated by the plan compiler.
@@ -546,12 +548,17 @@ def operation_previews(pipeline, request, snapshot, devices, profile, understand
         return clarification(base, reason)
     runtime = simulation_runtime(pipeline)
     # All semantic checks finish before issuing any server-owned command IDs.
-    for row in previews:
+    from .clause_proposals import operation_evidence
+    try:
+        citations = [operation_evidence(understanding.clause_context, row['semantic_operation']) for row in previews]
+    except ValueError as exc:
+        return clarification(base, str(exc))
+    for row, evidence in zip(previews, citations):
         row['preview'] = ({'status': 'blocked', 'candidate': None, 'command_id': None,
             'simulation_execution_allowed': False, 'explanation': '该设备不支持所请求的动作。'}
             if row.pop('unsupported') else runtime.preview(snapshot['session_id'], row['device_id'], row['action'], row['parameters'],
                 expected_version=snapshot['version'], parameter_sources=row['parameter_sources'],
-                evidence=(understanding.clause_context or {}).get('evidence', [])))
+                conditions=row['semantic_operation'].get('conditions', []), evidence=evidence))
     ids = {row['device_id'] for row in previews}
     base['devices'] = [{key: deepcopy(device.get(key)) for key in
         ('device_id', 'display_name', 'device_type', 'protocol', 'state', 'runtime_facts')}

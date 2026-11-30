@@ -65,6 +65,14 @@ def _catalog_types(catalog):
     return {d['device_type']: d.get('device_type_name') or labels.get(d['device_type'], manual.DEVICE_TYPES.get(d['device_type'], d['device_type'])) for d in catalog.devices.values()}
 
 
+def _device_scenario(device):
+    # Effective business ownership takes precedence over a legacy seed scenario.
+    scenario = device.get('business_scenario') or device.get('scenario')
+    if not isinstance(scenario, str) or not scenario:
+        raise ValueError(f"{device.get('device_id', '')}：设备缺少明确的所属业务场景。")
+    return scenario
+
+
 def _presets(catalog):
     result = []
     for key, device in catalog.devices.items():
@@ -106,7 +114,7 @@ def _presets(catalog):
                 needed = {field, *(r['field'] for r in conditions)}
                 required = [deepcopy(f) for f in fields if f['key'] in needed]
                 row = dict(action=name, result_field=field, minimum=action.get('minimum'), maximum=action.get('maximum'), conditions=conditions)
-                _compile(dict(device_id=key, display_name=device['display_name'], scenario_id=device.get('scenario'), device_type=kind, fields=required), [row])
+                _compile(dict(device_id=key, display_name=device['display_name'], scenario_id=_device_scenario(device), device_type=kind, fields=required), [row])
                 result.append(dict(instruction_id=f'PRESET:{key}:{name}', display_name=f"{device['display_name']} · {manual.ACTIONS[kind][name]}",
                     device_type=kind, fields=required, action=row, readonly=True, source_device_id=key, wire=extract_wire(device, name)))
             except (KeyError, TypeError, ValueError, StopIteration):
@@ -125,7 +133,7 @@ def snapshot(session, runtime):
         base = SimulationCatalog(legacy_service=_base())
         devices = []
         for key, device in runtime.catalog.devices.items():
-            devices.append(dict(deepcopy(device), scenario_id=device.get('business_scenario', device.get('scenario')),
+            devices.append(dict(deepcopy(device), scenario_id=_device_scenario(device),
                                 fields=device_fields(device), readonly=key not in {d['device_id'] for d in state['devices']}))
         return dict(state=deepcopy(state), base_revision=_revision(state, base), devices=devices,
                     instructions=[*deepcopy(state['instructions']), *_presets(base)], options={**manual.options(state.get('definitions'), device_types=_catalog_types(base)), 'wire_presets': [dict(device_id=k, action=a, wire=extract_wire(d, a)) for k, d in base.devices.items() for a in d['actions']], 'wire_schema': {'protocols': ['IEC61850', 'Modbus'], 'sections': ['communication', 'command', 'feedback']}},
@@ -272,7 +280,7 @@ def _prepare(state, previous, *, base_service=None, strict=True):
             if len(fields) > 30:
                 raise ValueError(f'{key}：补充后的字段不能超过30项。')
             required = {a['result_field'] for a in bound.get(key, [])} | {r['field'] for a in bound.get(key, []) for r in a['conditions']}
-            row = dict(device_id=key, display_name=target['display_name'], scenario_id=target.get('business_scenario', target['scenario']),
+            row = dict(device_id=key, display_name=target['display_name'], scenario_id=_device_scenario(target),
                        device_type=target['device_type'], fields=[f for f in fields if f['key'] in required])
         actions = bound.get(key, [])
         if not actions:

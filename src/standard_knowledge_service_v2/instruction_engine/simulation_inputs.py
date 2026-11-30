@@ -2,6 +2,7 @@
 from copy import deepcopy
 from decimal import Decimal
 import math
+import re
 
 from ..application.action_parameters import UNITS, _convert
 
@@ -81,6 +82,41 @@ def normalize_value(value, unit, spec):
     return value
 
 
+def _collective_fact_target(fact, devices):
+    """Return a literal identity only for an explicitly shared predicate."""
+    from ..decomposition.evidence import catalog_spans, reference_text
+    source = fact.get('source_text', '')
+    text = reference_text(source)
+    matches = catalog_spans(source, devices)
+    spans = sorted((row for row in matches if not any(other[0] == row[0]
+        and other[1] <= row[1] and row[2] <= other[2] and other[2] - other[1] > row[2] - row[1]
+        for other in matches)), key=lambda span: span[1:])
+    if len({key for key, _, _ in spans}) < 2:
+        return ''
+    # Every member must be directly and unambiguously named in one list. This
+    # never infers a child identity from a collection of owners or splits prose
+    # into guessed device clauses.
+    if any(left[2] > right[1] or not re.fullmatch(r'和|与|及|、|以及', text[left[2]:right[1]])
+           for left, right in zip(spans, spans[1:])):
+        return ''
+    predicate = text[spans[-1][2]:]
+    if re.search(r'其中|某|之一|部分|有的|有些|分别|[?？]|是否|如果|若|假设|仅在', predicate):
+        return ''
+    value_text = reference_text(fact.get('value_text', ''))
+    # The shared marker must qualify this value in the same predicate. A
+    # different shared fact elsewhere in the source cannot license the update.
+    if not value_text or not any(value_text in match[1] for match in
+            re.finditer(r'(?:均|都|全部|全都|各自)([^，,。；;！!？?]*)', predicate)):
+        return ''
+    key = fact['device_id']
+    for found, start, end in spans:
+        if found == key:
+            # Use the binder's own reference normalization. The full original
+            # source and literal value/unit evidence remain unchanged.
+            return text[start:end]
+    return ''
+
+
 def collect_inputs(profiles, facts, business, query, scenario=None):
     """Resolve all sources before mutating anything; user-user conflicts are errors."""
     if not isinstance(business, dict):
@@ -97,10 +133,13 @@ def collect_inputs(profiles, facts, business, query, scenario=None):
             evidence = source_text
             if not _mentions(evidence, devices) and _explicit_targets(query, devices, scenario or {}) == {device_id}:
                 evidence = query
+            same_type = {key for key in _mentions(evidence, devices)
+                         if profiles[key]['device_type'] == profile['device_type']}
+            if len(same_type) > 1 and re.search(r'其中|某|之一|部分|有的|有些', evidence):
+                raise ValueError('补充状态只说明多台设备中的一部分，请明确每台设备的当前状态')
             owner = fact.get('owner_id', '')
             if not owner:
                 from ..application.semantic_operations import _ROLES
-                import re
                 groups = (scenario or {}).get('groups', {})
                 groups = groups.values() if isinstance(groups, dict) else groups
                 owners = {group['transformer'] for group in groups
@@ -109,7 +148,8 @@ def collect_inputs(profiles, facts, business, query, scenario=None):
                           and re.search(_ROLES.get(profile['device_type'], r'(?!)'), evidence)}
                 if len(owners) == 1:
                     owner = next(iter(owners))
-            _, reason = bind_target({'device_id': device_id, 'target_text': fact.get('target_text') or evidence,
+            target = _collective_fact_target(fact, devices) or fact.get('target_text') or evidence
+            _, reason = bind_target({'device_id': device_id, 'target_text': target,
                 'source_text': evidence, 'owner_id': owner}, query, devices, scenario or {})
             if reason:
                 raise ValueError('补充状态的设备身份与原文不一致：' + reason)

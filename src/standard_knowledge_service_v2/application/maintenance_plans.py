@@ -45,6 +45,8 @@ def prepare_operation_plan(pipeline, request, decomposed):
             prepared['reason'] = '仅支持每项明确编号、从1开始连续且唯一的顺序步骤。'
             return prepared
         for row, original in zip(rows, operations):
+            from .clause_proposals import operation_evidence
+            row['analysis_evidence'] = operation_evidence(decomposed.clause_context, original)
             if row.get('unsupported'):
                 prepared['reason'] = '设备不支持所请求的动作，未生成部分顺序计划。'
                 return prepared

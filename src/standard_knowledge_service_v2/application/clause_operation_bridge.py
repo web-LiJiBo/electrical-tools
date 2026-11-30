@@ -11,45 +11,98 @@ from .semantic_resolution import normalize_plan
 def execute_cited_plan(pipeline, request, data, instruction, sources, snapshot, profile):
     if request.parameters.get('simulation_mode') is not True:
         return None, '指令预览需要开启模拟模式；未执行设备操作。'
-    if not snapshot or instruction['device_id'] != profile.get('device_id'):
+    instructions = instruction if isinstance(instruction, list) else [instruction]
+    if not snapshot or not instructions:
         return None, '建议设备与当前目录不一致。'
     from .simulation_access import simulation_runtime
     runtime = simulation_runtime(pipeline)
-    evidence, notes, conflicts = dynamic_evidence(sources, instruction['rule_ids'], snapshot, profile)
-    if conflicts:
-        return None, '；'.join(conflicts)
+    profiles = profile if 'device_id' not in profile else {profile['device_id']: profile}
     original = data.get('decomposition', {})
     names = {field.name for field in fields(DecompositionResult)} - {'missing_fields', 'clause_context'}
     plan = DecompositionResult(**{key: deepcopy(value) for key, value in original.items() if key in names})
     plan.missing_fields = [MissingField(**row) for row in original.get('missing_fields', [])]
-    metadata = deepcopy(instruction.get('operation') or {})
-    if not metadata:
-        metadata = next((deepcopy(row) for row in plan.operations or []
-                         if row['device_id'] == instruction['device_id'] and row['action'] == instruction['action']), {})
-    if not metadata:
-        return None, '条款建议缺少原文设备和操作限制清单，不能省略条件生成。'
-    operation = {key: deepcopy(metadata.get(key, '' if key == 'order_evidence' else None)) for key in
-                 ('target_text', 'owner_id', 'source_text', 'parameter_evidence', 'condition_evidence', 'conditions', 'order', 'order_evidence')}
-    operation.update(device_id=instruction['device_id'], action=instruction['action'],
-                     parameters=deepcopy(instruction['parameters']), negated=False, clarification='')
-    errors = validate_semantic_plan({'operations': [operation], 'queries': plan.queries or []})
+    evidence, notes, operations, operation_evidence, rejected = [], [], [], [], []
+    for item in instructions:
+        target = profiles.get(item['device_id'])
+        if target is None:
+            return None, '建议设备与当前目录不一致。'
+        cited, warnings, conflicts = dynamic_evidence(sources, item['rule_ids'], snapshot, target)
+        if conflicts:
+            rejected.append(dict(device_id=item['device_id'], action=item['action'], reason='；'.join(conflicts)))
+            continue
+        metadata = deepcopy(item.get('operation') or {})
+        if not metadata:
+            metadata = next((deepcopy(row) for row in plan.operations or []
+                             if row['device_id'] == item['device_id'] and row['action'] == item['action']), {})
+        if not metadata:
+            return None, '条款建议缺少原文设备和操作限制清单，不能省略条件生成。'
+        originals = [row for row in plan.operations or []
+                     if row['device_id'] == item['device_id'] and row['action'] == item['action']]
+        if len(originals) > 1:
+            originals = [row for row in originals if row.get('order') == metadata.get('order')
+                         and row.get('parameters') == item['parameters']]
+            if len(originals) != 1:
+                return None, '条款建议未明确对应原请求的哪一步，请核对操作顺序。'
+        if originals:
+            # A second suggestion cannot remove or invent already identified restrictions.
+            for key in ('conditions', 'condition_evidence', 'order', 'order_evidence'):
+                metadata[key] = deepcopy(originals[0].get(key, '' if key == 'order_evidence' else None))
+        operation = {key: deepcopy(metadata.get(key, '' if key == 'order_evidence' else None)) for key in
+                     ('target_text', 'owner_id', 'source_text', 'parameter_evidence', 'condition_evidence', 'conditions', 'order', 'order_evidence')}
+        operation.update(device_id=item['device_id'], action=item['action'],
+                         parameters=deepcopy(item['parameters']), negated=False, clarification='')
+        operations.append(operation)
+        evidence.extend(cited); notes.extend(warnings)
+        operation_evidence.append(dict(device_id=item['device_id'], action=item['action'],
+                                       parameters=deepcopy(item['parameters']), rule_ids=item['rule_ids'],
+                                       order=operation['order'], evidence=deepcopy(cited),
+                                       support=deepcopy(item.get('support', {}))))
+    if not operations:
+        return None, '；'.join(row['reason'] for row in rejected) or '未形成受来源支持的操作。'
+    # An omitted step cannot remove a dependency from a sequential request.
+    if (any(row.get('order') is not None for row in [*operations, *(plan.operations or [])])
+            and len(operations) != len(plan.operations or [])):
+        return None, '顺序操作缺少受条款支持的完整步骤，请核对各步骤依据。'
+    errors = validate_semantic_plan({'operations': operations, 'queries': plan.queries or []})
     if errors:
         return None, '条款操作清单格式不完整：' + '；'.join(errors)
-    plan.operations = [operation]
+    requested = {(row['device_id'], row['action']) for row in plan.operations or [] if not row.get('negated')}
+    proposed = {(row['device_id'], row['action']) for row in operations}
+    rejected += [dict(device_id=key, action=action, reason='条款未形成该项操作的支持建议。')
+                 for key, action in sorted(requested - proposed)
+                 if not any(r['device_id'] == key and r['action'] == action for r in rejected)]
+    diagnostics = []
+    for row in rejected:
+        original_row = next((op for op in plan.operations or [] if op['device_id'] == row['device_id']
+                             and op['action'] == row['action']), None)
+        if original_row:
+            diagnostics.append({**deepcopy(original_row), 'review_role':'diagnostic_only', 'diagnostic_reason':row['reason']})
+            plan.queries = [*(plan.queries or []), dict(device_id=row['device_id'], target_text=original_row['target_text'],
+                owner_id=original_row['owner_id'], source_text=original_row['source_text'], query_kind='standard_query',
+                requested_action=row['action'], requested_fields=[], clarification='')]
+    plan.operations = operations
     if not any(row['query_kind'] in ('standard_query', 'assessment') for row in plan.queries or []):
-        plan.queries = [*(plan.queries or []), {'device_id': instruction['device_id'],
-            'target_text': operation['target_text'], 'owner_id': operation['owner_id'],
+        first = operations[0]
+        plan.queries = [*(plan.queries or []), {'device_id': first['device_id'],
+            'target_text': first['target_text'], 'owner_id': first['owner_id'],
             'source_text': request.query, 'query_kind': 'standard_query', 'requested_action': '',
             'requested_fields': [], 'clarification': ''}]
     plan.scenario['instruction_basis'] = 'direct'
     plan = normalize_plan(plan, request.query, runtime.catalog, request.parameters, request.conversation_context)
+    for row, operation in zip(operation_evidence, plan.operations):
+        row['parameters'] = deepcopy(operation['parameters'])
     plan.clause_context = {
         'session_id': snapshot['session_id'], 'snapshot_version': snapshot['version'],
         'catalog_version': runtime._catalog_version(), 'evidence': deepcopy(evidence),
+        'operations': operation_evidence,
+        'review_operations': [{**deepcopy(op), 'review_role':'candidate'} for op in plan.operations] + diagnostics,
+        'unsupported_operations': deepcopy(rejected),
+        'analysis_summary': data['advice'].get('summary', ''),
+        'limitations': deepcopy([s for s in data['advice'].get('suggestions', []) if s.get('purpose') == 'limitation']),
         'sources': [{'rule_id': rid, 'quote': sources[rid][1].content,
                      'source_text': sources[rid][0].metadata.get('source', {}).get('source_text', sources[rid][1].content)}
-                    for rid in instruction['rule_ids']],
-        'device_snapshot': deepcopy(data['advice']['device_snapshot']),
+                    for rid in dict.fromkeys(rid for item in instructions for rid in item['rule_ids'])],
+        'device_snapshot': deepcopy(data['advice'].get('device_snapshots') or data['advice'].get('device_snapshot')),
         'scope': 'simulation_candidate_only_not_formal_standard_approval'}
     execution_request = deepcopy(request)
     execution_request.parameters['simulation_session_id'] = snapshot['session_id']
@@ -57,14 +110,17 @@ def execute_cited_plan(pipeline, request, data, instruction, sources, snapshot, 
     result = response.data
     for key in ('simulation_preview', 'simulation_batch', 'simulation_plan', 'candidate_instruction',
                 'operation_review', 'query_results', 'clarification_required', 'clarification_questions',
-                'control_block_reason', 'simulation_session_id', 'devices'):
+                'control_block_reason', 'simulation_session_id', 'simulation_factual', 'devices'):
         if key in result:
             data[key] = deepcopy(result[key])
     data['clause_operation_plan'] = plan.to_dict()
     data['advice']['evidence'], data['advice']['analysis_notes'] = evidence, notes
     reason = result.get('control_block_reason') or result.get('answer', {}).get('text', '')
     data['advice']['conversion'] = {'status': 'generated' if response.status == 'generated' else 'blocked',
-        'reason': reason, 'rule_ids': instruction['rule_ids'], 'basis': 'cited_unified_operation_plan'}
-    if response.status == 'generated':
-        data.setdefault('answer', {})['text'] += '\n' + result.get('answer', {}).get('text', '')
-    return response.status, ''
+        'reason': reason, 'rule_ids': list(dict.fromkeys(rid for item in instructions for rid in item['rule_ids'])), 'basis': 'cited_unified_operation_plan'}
+    data['advice']['unsupported_operations'] = rejected
+    data.setdefault('answer', {}).setdefault('text', '')
+    data['answer']['text'] += '\n' + result.get('answer', {}).get('text', '')
+    if rejected:
+        data['answer']['text'] += '\n' + '\n'.join(f"{row['device_id']} / {row['action']}：{row['reason']}" for row in rejected)
+    return 'partial' if rejected and response.status == 'generated' else response.status, ''

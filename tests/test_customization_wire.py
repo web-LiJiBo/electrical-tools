@@ -175,3 +175,87 @@ def test_wire_endpoint_has_single_authoritative_source():
     assert all('host' not in p and 'port' not in p for p in profile['points'].values())
     candidate = dict(protocol='Modbus', target=profile['device_id'], payload=dict(engineering_value=True))
     assert build_message(candidate, profile, 'start', {})['endpoint'] == w['communication']
+
+
+def iec_wire():
+    base = c.SimulationCatalog()
+    w = c.extract_wire(base.devices['SIM-IEC-FAN-01'], 'start')
+    w['command'].update(domain_id='CUSTOM240', item_id='GGIO1$CO$SPCSO1$Oper', object_reference='CUSTOM240/GGIO1.SPCSO1')
+    w['feedback'].update(domain_id='CUSTOM240', item_id='GGIO1$ST$Ind1$stVal', object_reference='CUSTOM240/GGIO1.Ind1', field='state.running')
+    return w
+
+
+@pytest.mark.parametrize('section,service', [('command', 'Read'), ('command', 'Write'), ('command', 'Select'), ('command', 'Cancel'), ('feedback', 'Operate')])
+def test_iec_service_must_describe_the_generated_request(section, service):
+    state = sample()
+    state['bindings'][0]['wire'] = iec_wire()
+    state['bindings'][0]['wire'][section]['service'] = service
+    with pytest.raises(ValueError, match='service|服务'):
+        c._prepare(state, deepcopy(c.EMPTY))
+
+
+@pytest.mark.parametrize('factory', [wire, iec_wire])
+@pytest.mark.parametrize('encoding', [
+    {'True': 'ON', 'False': 'OFF'}, {'False': 0}, {'True': 1},
+    ['ON', 'OFF'], None,
+])
+def test_feedback_encoding_is_rejected_before_publication(factory, encoding):
+    state = sample()
+    state['bindings'][0]['wire'] = factory()
+    state['bindings'][0]['wire']['feedback']['value_encoding'] = encoding
+    with pytest.raises(ValueError, match='反馈|读回|编码'):
+        c._prepare(state, deepcopy(c.EMPTY))
+
+
+@pytest.mark.parametrize('factory', [wire, iec_wire])
+@pytest.mark.parametrize('encoding', [{}, {'True': True, 'False': False}, {'True': False, 'False': True}, {'False': False}])
+def test_legal_boolean_feedback_encoding_remains_previewable(factory, encoding):
+    from standard_knowledge_service_v2.instruction_engine.simulation_runtime import SimulationRuntime
+    state = sample()
+    w = factory()
+    w['feedback']['value_encoding'] = encoding
+    w['feedback']['vendor_note'] = 'preserve'
+    w['command']['vendor_flag'] = 7
+    if w['protocol'] == 'IEC61850':
+        w['feedback']['service'] = 'Read'
+    state['bindings'][0]['wire'] = w
+    _, catalog, _ = c._prepare(state, deepcopy(c.EMPTY))
+    runtime = SimulationRuntime(catalog, event_path=None)
+    sid = runtime.create_session('all_devices')['session_id']
+    preview = runtime.preview(sid, 'SIM-CUSTOM-01', 'start', {})
+    assert preview['status'] == 'generated', preview
+    result = runtime.generate_message(sid, preview['command_id'], preview['expected_version'], {})
+    assert result['status'] == 'generated', result
+    assert type(result['readback_expectation']['expected_wire_value']) is bool
+    assert result['feedback_mapping']['vendor_note'] == 'preserve'
+
+
+def test_default_wire_templates_keep_legal_enum_feedback_encoding():
+    from standard_knowledge_service_v2.instruction_engine.customization_wire import apply_wire
+    catalog = c.SimulationCatalog()
+    for device in catalog.devices.values():
+        for action in device['actions']:
+            w = c.extract_wire(device, action)
+            profile = deepcopy(device)
+            apply_wire(profile, action, w)
+            assert profile['actions'][action]['feedback_mapping'].get('value_encoding') == w['feedback'].get('value_encoding')
+
+
+@pytest.mark.parametrize('factory', [wire, iec_wire])
+@pytest.mark.parametrize('encoded', ['ON', True, 65536, 0.5])
+def test_numeric_feedback_mapping_values_must_fit_the_declared_type(factory, encoded):
+    from standard_knowledge_service_v2.instruction_engine.customization_wire import apply_wire
+    state = sample()
+    state['devices'][0].update(device_type='dispatch_unit')
+    state['devices'][0]['fields'][0].update(key='output', type='number', unit='MW', value=0.0)
+    action = dict(action='adjust_active_power', result_field='output', minimum=0.0, maximum=100.0,
+                  conditions=[dict(field='permission', operator='==', value=True)])
+    profile = c._compile(state['devices'][0], [action])
+    w = factory()
+    w['command'].update(data_type='int16', value_shape='primitive', unit='MW')
+    w['feedback'].update(data_type='int16', field='state.output', value_encoding={'50': encoded}, unit='MW')
+    if w['protocol'] == 'Modbus':
+        w['command']['function_code'] = 6
+        w['feedback']['function_code'] = 3
+    with pytest.raises(ValueError, match='反馈|读回|编码'):
+        apply_wire(profile, 'adjust_active_power', w)

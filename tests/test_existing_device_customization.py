@@ -54,3 +54,54 @@ def test_previously_added_field_cannot_silently_change_unit():
     c._prepare(previous,deepcopy(c.EMPTY))
     current=deepcopy(previous);current['instructions'][0]['fields'][1]['unit']='kW'
     with pytest.raises(ValueError,match='已补充字段'):c._prepare(current,previous)
+
+
+@pytest.mark.parametrize('identifier', [
+    'SIM-IEC-DISCONNECTOR-01', 'SIM-MB-DISCONNECTOR-01',
+    'SIM-IEC-EARTHING-01', 'SIM-MB-EARTHING-01',
+    'SIM-IEC-TAP-01', 'SIM-MB-TAP-01',
+])
+def test_explicit_existing_instances_accept_new_action_without_legacy_scenario(identifier):
+    base = c.SimulationCatalog()
+    target = base.devices[identifier]
+    assert 'scenario' not in target
+    state = valve_alarm()
+    state['instructions'][0]['device_type'] = target['device_type']
+    binding = state['bindings'][0]
+    binding['device_id'] = identifier
+    w = c.extract_wire(base.devices['SIM-MB-FAN-01' if target['protocol'] == 'Modbus' else 'SIM-IEC-FAN-01'], 'start')
+    w['communication'] = deepcopy(target['communication'])
+    w['feedback']['field'] = 'state.local_alarm'
+    if target['protocol'] == 'Modbus':
+        slave = c.extract_wire(target, next(iter(target['actions'])))['command']['slave_id']
+        w['command'].update(slave_id=slave, address=55000)
+        w['feedback'].update(slave_id=slave, address=55010)
+    else:
+        w['command'].update(domain_id='LOCALCUSTOM', item_id='GGIO1$CO$Notify$Oper', object_reference='LOCALCUSTOM/GGIO1.Notify')
+        w['feedback'].update(domain_id='LOCALCUSTOM', item_id='GGIO1$ST$LocalAlarm$stVal', object_reference='LOCALCUSTOM/GGIO1.LocalAlarm')
+    binding['wire'] = w
+
+    _, catalog, affected = c._prepare(state, deepcopy(c.EMPTY))
+    after = catalog.devices[identifier]
+    assert affected == [identifier]
+    assert after['display_name'] == target['display_name']
+    assert after['business_scenario'] == 'substation_maintenance'
+    assert set(after['actions']) == {*target['actions'], 'notify_local_alarm'}
+    runtime = SimulationRuntime(catalog, event_path=None)
+    sid = runtime.create_session('substation_maintenance')['session_id']
+    preview = runtime.preview(sid, identifier, 'notify_local_alarm', {})
+    assert preview['status'] == 'generated', preview
+    assert runtime.generate_message(sid, preview['command_id'], preview['expected_version'], {})['bundle_base64']
+
+
+def test_unknown_existing_device_scenario_is_not_guessed(monkeypatch):
+    original = c.SimulationCatalog
+    def catalog_without_ownership(*args, **kwargs):
+        catalog = original(*args, **kwargs)
+        target = catalog.devices['SIM-IEC-VALVE-01']
+        target.pop('scenario', None)
+        target.pop('business_scenario', None)
+        return catalog
+    monkeypatch.setattr(c, 'SimulationCatalog', catalog_without_ownership)
+    with pytest.raises(ValueError, match='场景'):
+        c._prepare(valve_alarm(), deepcopy(c.EMPTY))

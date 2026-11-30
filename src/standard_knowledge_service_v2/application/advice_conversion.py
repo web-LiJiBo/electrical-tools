@@ -8,7 +8,7 @@ from .simulation_access import default_session, simulation_runtime, view_snapsho
 from .simulation_query import _targets
 
 
-def advice_context(pipeline, request, *, entities=()):
+def advice_context(pipeline, request, *, entities=(), multiple=False):
     runtime = simulation_runtime(pipeline)
     explicit_session = request.parameters.get('simulation_session_id')
     try:
@@ -44,11 +44,17 @@ def advice_context(pipeline, request, *, entities=()):
     # Legacy callers without a session can still analyze a registered device
     # outside the first scenario. Return the new session so the caller can reuse it.
     if (not explicit_session and not request.parameters.get('simulation_scenario_id')
-            and len(ids) == 1 and ids[0] in runtime.catalog.devices and ids[0] not in current_ids):
+            and ids and all(key in runtime.catalog.devices for key in ids) and not set(ids) <= current_ids):
         snapshot = runtime.create_session(scenario_id=None, device_ids=ids)
         current_ids = set(ids)
-    if len(ids) != 1 or ids[0] not in current_ids or re.search(r'真实|实际设备', request.query):
+    if (not ids or len(ids) > (8 if multiple else 1) or not set(ids) <= current_ids
+            or re.search(r'真实|实际设备', request.query)):
         return runtime, snapshot, None, {}, '设备不唯一、未登记或不属于当前模拟会话'
+    if multiple:
+        entries = [{key: deepcopy(entry.get(key)) for key in
+                    ('device_id', 'display_name', 'protocol', 'device_type', 'state', 'runtime_facts')}
+                   for entry in snapshot['devices'] if entry['device_id'] in ids]
+        return runtime, snapshot, entries, {key: runtime.catalog.devices[key] for key in ids}, ''
     profile = runtime.catalog.devices[ids[0]]
     entry = next(d for d in snapshot['devices'] if d['device_id'] == ids[0])
     device = {key: deepcopy(entry.get(key)) for key in
@@ -79,6 +85,7 @@ def dynamic_evidence(sources, rule_ids, snapshot, profile):
         evidence.append({'rule_id': rid, 'standard_id': unit.standard_id, 'version': unit.version,
                          'clause_id': unit.clause_id, 'chapter_path': unit.chapter_path,
                          'quote': rule.content, 'source_uri': unit.source_uri,
+                         'source_text': unit.metadata.get('source', {}).get('source_text', rule.content),
                          'support_status': 'pending_review' if review else 'analysis_reference',
                          'manual_review_required': review,
                          'applicability_status': 'fail' if conflict else status.value,
