@@ -49,6 +49,25 @@ test('a stalled analysis times out and allows the user to ask again',async()=>{
  assert.equal(app.element('run').disabled,false);assert.equal(app.element('status').textContent,'请求失败');
 });
 
+test('expired analysis session shows recovery notice and preserves inputs without retry',async()=>{
+ const app=fixture({fullPage:true});await flush();
+ app.element('query').value='查询模拟风电机组1的状态';
+ app.element('params').value='{"action_parameters":{}}';
+ const fetch=app.context.fetch;let calls=0;
+ app.context.fetch=(url,options)=>{
+  if(url.endsWith('/analyze')){calls++;return Promise.resolve({ok:false,status:410,json:async()=>({detail:'模拟会话已失效，请手动刷新页面后重新问答。'})});}
+  return fetch(url,options);
+ };
+ await app.element('run').onclick();
+ assert.match(app.element('output').innerHTML,/模拟会话已失效，请手动刷新页面后重新问答/);
+ assert.equal(app.element('query').value,'查询模拟风电机组1的状态');
+ assert.equal(app.element('params').value,'{"action_parameters":{}}');
+ assert.equal(app.element('run').disabled,false);
+ assert.equal(vm.runInContext('result',app.context),null);
+ assert.equal(calls,1);
+ assert.equal(app.requests.some(r=>r.route.endsWith('/execute')),false);
+});
+
 test('batch revalidation is bounded and stops scheduling old work after inputs change',async()=>{
  const app=fixture();await flush();app.element('query').value='启动多个风机';await app.context.window.originalSimulation.prepare({simulation_mode:true});
  app.context.result={data:{simulation_session_id:'session-all_devices',simulation_batch:{items:Array.from({length:7},(_,i)=>({device_id:'FAN-'+i,action:'start',parameters:{},preview:{status:'generated',command_id:'c'+i,expected_version:0,simulation_execution_allowed:true}}))}}};

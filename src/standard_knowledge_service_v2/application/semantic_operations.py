@@ -539,11 +539,12 @@ def validate_operation_rows(pipeline, request, snapshot, devices, profile, under
     return previews, factual_results, ''
 
 
-def operation_previews(pipeline, request, snapshot, devices, profile, understanding):
+def operation_previews(pipeline, request, snapshot, devices, profile, understanding, *, allow_restrictions=False):
     base = {'simulation_factual': True, 'simulation_session_id': snapshot['session_id'],
             'context': {'scenario': snapshot['scenario_id']}, 'candidate_instruction': None,
             'devices': [], 'dispatch_allowed': False, 'semantic_plan': True}
-    previews, factual_results, reason = validate_operation_rows(pipeline, request, snapshot, devices, profile, understanding)
+    previews, factual_results, reason = validate_operation_rows(pipeline, request, snapshot, devices, profile, understanding,
+                                                              allow_restrictions=allow_restrictions)
     if reason:
         return clarification(base, reason)
     runtime = simulation_runtime(pipeline)

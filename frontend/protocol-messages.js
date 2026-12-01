@@ -79,9 +79,18 @@
     const fields = [...common, ...(isIEC ? [...iec, ...advanced, field('structure_confirmed', '模拟点位与控制结构已完整配置', 'checkbox')] : modbus)];
     root.insertAdjacentHTML('beforeend', `<p><strong>${esc(p.protocol === 'Modbus' ? 'Modbus TCP' : 'IEC 61850 / MMS')}</strong> · ${esc(p.device_id)} · ${esc(p.action)} · 原目标值：<code>${esc(JSON.stringify(p.engineering_value))} ${esc(p.unit || '')}</code>（只读）</p>`
       + `<div class="packet-grid">${[...common, ...(isIEC ? iec : modbus)].map(f => inputHtml(f, state.values[f.key])).join('')}</div>`
+      + `<p class="notice" data-endpoint-notice hidden></p>`
       + (isIEC ? `<div class="packet-advanced"><h4>控制结构、时间与关联参数</h4><div class="packet-grid">${advanced.map(f => inputHtml(f, state.values[f.key])).join('')}</div><h4>模拟连接配置</h4><div class="packet-grid">${Object.entries(p.association_profile || {}).map(([key,value]) => `<label>${esc(key)}<input readonly value="${esc(value)}"></label>`).join('')}</div></div><p class="hint">按配置生成连接建立、选择（需要时）、操作、读回及取消/释放分支请求。模拟关联值不代表真实协商结果；增强安全模型还需要最终完成反馈。默认Test=true、时钟未同步。</p>${inputHtml(fields[fields.length - 1], state.values.structure_confirmed)}` : '<p class="hint">地址从0计数；倍率计算方式：寄存器值 = 原工程值 × 倍率。点位和编码来自设备动作配置，时间及请求编号由程序管理。</p>')
       + `<button class="primary" data-generate ${!live() || state.busy ? 'disabled' : ''}>${state.busy ? '正在生成…' : '校验并生成报文'}</button><p class="notice" data-error ${state.error ? '' : 'hidden'}>${esc(state.error || '')}</p><div data-packet></div>`);
     const output = root.querySelector('[data-packet]');
+    function showEndpointNotice() {
+      const configured = p.defaults;
+      const changed = String(state.values.host).trim() !== String(configured.host).trim()
+        || Number(state.values.port) !== Number(configured.port);
+      const notice = root.querySelector('[data-endpoint-notice]');
+      notice.hidden = !changed;
+      notice.textContent = changed ? `临时目标地址与设备配置不同：${configured.host}:${configured.port} → ${state.values.host}:${state.values.port}。本次报文使用临时地址，设备配置未修改。` : '';
+    }
     function showPacket() {
       const m = state.packet;
       const packets = m?.requests || (m ? [{id:'operate',title:'操作请求',branch:'main',hex:m.hex,byte_length:m.byte_length}] : []);
@@ -105,7 +114,7 @@
         const f = fields.find(f => f.key === input.dataset.key);
         state.values[f.key] = f.kind === 'checkbox' ? input.checked : input.value;
         state.revision++; state.packet = null; state.error = '';
-        root.querySelector('[data-error]').hidden = true; showPacket();
+        root.querySelector('[data-error]').hidden = true; showPacket(); showEndpointNotice();
       };
       input.oninput = update; input.onchange = update;
       input.disabled = !live() || [...(p.managed_fields || []), ...(p.bound_fields || [])].includes(input.dataset.key);
@@ -130,7 +139,7 @@
       } catch (e) { if (live() && revision === state.revision) state.error = e.message; }
       finally { state.busy = false; if (live() && state.root?.isConnected) renderForm(state.root,state,live); }
     };
-    showPacket();
+    showPacket(); showEndpointNotice();
   }
   const originalRender = render;
   render = function () {

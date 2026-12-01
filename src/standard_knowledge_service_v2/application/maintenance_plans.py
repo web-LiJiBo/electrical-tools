@@ -37,9 +37,6 @@ def prepare_operation_plan(pipeline, request, decomposed):
             return prepared
         orders = [row.get('order') for row in operations]
         ordered = any(value is not None for value in orders)
-        if len(rows) > 1 and not ordered:
-            prepared['reason'] = '多项条件操作须明确连续顺序；当前不支持无顺序的条件批量操作，请分开提出。'
-            return prepared
         if ordered and (any(type(value) is not int for value in orders)
                         or sorted(orders) != list(range(1, len(rows) + 1))):
             prepared['reason'] = '仅支持每项明确编号、从1开始连续且唯一的顺序步骤。'
@@ -69,7 +66,7 @@ def prepare_operation_plan(pipeline, request, decomposed):
 
 
 def preview_operation_plan(pipeline, request, decomposed, prepared):
-    """Called only after review approval; only the first step receives a command."""
+    """After review, independent guards form a batch; ordered steps remain gated."""
     snapshot = prepared.get('snapshot', {})
     base = {'simulation_factual': True, 'simulation_session_id': snapshot.get('session_id'),
             'semantic_plan': True, 'candidate_instruction': None, 'devices': [], 'dispatch_allowed': False,
@@ -89,6 +86,13 @@ def preview_operation_plan(pipeline, request, decomposed, prepared):
         elif not _same_json(prepared.get('execution_support', {}).get('operations'), decomposed.operations):
             reason = '操作清单在准备后发生变化，请重新分析。'
         else:
+            if len(prepared['steps']) > 1 and not prepared['execution_support']['order']:
+                from .semantic_operations import operation_previews
+                devices = [{**deepcopy(runtime.catalog.devices[row['device_id']]), **row}
+                           for row in snapshot['devices']]
+                profile = runtime.catalog.scenarios.get(snapshot.get('scenario_id'), {})
+                return operation_previews(pipeline, request, snapshot, devices, profile, decomposed,
+                                          allow_restrictions=True)
             try:
                 plan = runtime.create_plan(snapshot['session_id'], prepared['steps'], expected_version=snapshot['version'],
                     evidence=(decomposed.clause_context or {}).get('evidence', []))

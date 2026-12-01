@@ -14,6 +14,7 @@ import math
 import operator
 from pathlib import Path
 from threading import RLock
+from time import monotonic
 from uuid import uuid4
 
 from .models import CandidateInstruction
@@ -23,6 +24,10 @@ from .operation_conditions import compile_conditions, evaluate_conditions
 _MISSING = object()
 _COMPARISONS = {'==': operator.eq, '!=': operator.ne, '<': operator.lt,
                 '<=': operator.le, '>': operator.gt, '>=': operator.ge}
+
+
+class SimulationSessionExpired(KeyError):
+    """An explicit session ID no longer belongs to the current runtime."""
 
 
 def _read(data, path):
@@ -54,10 +59,14 @@ class _Session:
     message_sequence: int = 0
     control_sequences: dict = field(default_factory=dict)
     follows_scenario: bool = False
+    last_access: float = field(default_factory=lambda: monotonic())
 
 
 class SimulationRuntime:
     """Own independent copies of states and server-owned simulation commands."""
+
+    SESSION_IDLE_SECONDS = 24 * 60 * 60
+    HISTORY_LIMIT = 256
 
     def __init__(self, catalog=None, event_path=None):
         if catalog is None:
@@ -66,6 +75,7 @@ class SimulationRuntime:
         self.catalog = catalog
         self._service = catalog.make_service()
         self._sessions = {}
+        self._next_session_cleanup = 0.0
         self._lock = RLock()
         self._event_path = Path(event_path) if event_path is not None else None
         self.configuration_revision = uuid4().hex
@@ -121,6 +131,7 @@ class SimulationRuntime:
 
     def create_session(self, scenario_id='substation_maintenance', device_ids=None, condition='normal'):
         with self._lock:
+            self._prune_idle_sessions()
             if scenario_id is not None and (not isinstance(scenario_id, str) or scenario_id not in self.catalog.scenarios):
                 raise ValueError('未知模拟场景')
             scenario = deepcopy(self.catalog.scenarios.get(scenario_id, {}))
@@ -214,6 +225,7 @@ class SimulationRuntime:
                     'conditions': supplied_conditions, 'compiled_conditions': compiled,
                     'catalog_version': self._catalog_version(), 'result': None,
                 }
+                self._trim_history(session, newest_command=result['command_id'])
             return deepcopy(result)
 
     def _message_context(self, session_id, command_id, expected_version):
@@ -290,6 +302,15 @@ class SimulationRuntime:
             if candidate['protocol'] == 'IEC61850':
                 session.control_sequences[command['device_id']] = number
             result = build_message(candidate, profile, command['action'], options)
+            configured_endpoint = {key: configured[key] for key in ('host', 'port')}
+            changed_endpoint = configured_endpoint != result['endpoint']
+            result['endpoint_comparison'] = {'configured': configured_endpoint,
+                'effective': deepcopy(result['endpoint']), 'changed': changed_endpoint,
+                'temporary_override': changed_endpoint}
+            if changed_endpoint:
+                result['warnings'].append(
+                    f"临时目标地址与设备配置不同：{configured_endpoint['host']}:{configured_endpoint['port']} → "
+                    f"{result['endpoint']['host']}:{result['endpoint']['port']}；设备配置未修改，报文未发送。")
             mapping = command['preview']['expected_changes'].get(command['device_id'], {})
             feedback = profile['actions'][command['action']]['feedback_mapping']
             field_name = feedback['field']
@@ -405,6 +426,7 @@ class SimulationRuntime:
                     'dispatch_allowed': False, 'catalog_version': self._catalog_version(),
                     'evidence': deepcopy(evidence if evidence is not None else [])}
             session.plans[identifier] = plan
+            self._trim_history(session)
             self.preview_plan_step(session_id, identifier, 1, expected_version=expected_version)
             return self.plan_snapshot(session_id, identifier)
 
@@ -531,9 +553,36 @@ class SimulationRuntime:
             raise KeyError('未知模拟会话或没有可查看的历史事件')
 
     def _session(self, session_id):
+        if monotonic() >= self._next_session_cleanup:
+            self._prune_idle_sessions()
         if not isinstance(session_id, str) or session_id not in self._sessions:
-            raise KeyError('未知模拟会话')
-        return self._sessions[session_id]
+            raise SimulationSessionExpired('未知模拟会话')
+        session = self._sessions[session_id]
+        if monotonic() - session.last_access >= self.SESSION_IDLE_SECONDS:
+            del self._sessions[session_id]
+            raise SimulationSessionExpired('模拟会话长时间未使用，已失效')
+        session.last_access = monotonic()
+        return session
+
+    def _prune_idle_sessions(self):
+        now = monotonic()
+        self._next_session_cleanup = now + 60
+        for identifier, session in list(self._sessions.items()):
+            if now - session.last_access >= self.SESSION_IDLE_SECONDS:
+                del self._sessions[identifier]
+
+    def _trim_history(self, session, newest_command=None):
+        # Bound old previews, but retain commands still used by retained active plans.
+        for identifier in list(session.plans)[:-self.HISTORY_LIMIT]:
+            del session.plans[identifier]
+        protected = {row['preview']['command_id'] for plan in session.plans.values()
+                     if plan['status'] == 'active' for row in plan['steps']
+                     if row.get('preview') and row['preview'].get('command_id')}
+        protected.add(newest_command)
+        removable = [key for key in session.commands if key not in protected]
+        for identifier in removable[:max(0, len(session.commands) - max(self.HISTORY_LIMIT, len(protected)))]:
+            del session.commands[identifier]
+        del session.events[:-self.HISTORY_LIMIT]
 
     def _catalog_version(self):
         content = json.dumps({'devices': self.catalog.devices, 'scenarios': self.catalog.scenarios},
@@ -798,3 +847,4 @@ class SimulationRuntime:
             with self._event_path.open('a', encoding='utf-8') as handle:
                 handle.write(json.dumps(event, ensure_ascii=False, allow_nan=False) + '\n')
         session.events.append(event)
+        self._trim_history(session)

@@ -206,9 +206,32 @@ def test_multiple_conditional_operations_without_order_are_not_silently_serializ
     second['source_text'] = '如果冷却风机2没有故障就启动冷却风机2'
     decomposed.operations.append(second)
     prepared = module.prepare_operation_plan(pipeline, request, decomposed)
-    assert prepared['status'] == 'blocked'
+    assert prepared['status'] == 'prepared'
     assert pipeline.simulation_runtime._sessions[request.parameters['simulation_session_id']].commands == {}
-    assert '顺序' in prepared['reason']
+    status, data, _, _ = module.preview_operation_plan(pipeline, request, decomposed, prepared)
+    assert status == 'generated'
+    assert 'simulation_plan' not in data
+    items = data['simulation_batch']['items']
+    assert len(items) == 2
+    assert all(row['preview']['conditions'] == ['device_fault == 0'] for row in items)
+    assert all(row['preview']['status'] == 'generated' for row in items)
+
+
+def test_independent_conditional_batch_preserves_success_when_other_condition_fails():
+    module = plans_module()
+    pipeline, request, decomposed = preparation_input()
+    second = deepcopy(decomposed.operations[0])
+    second.update(device_id='SIM-MB-FAN-01', target_text='冷却风机2',
+                  source_text='如果冷却风机2发生故障就启动冷却风机2', conditions=['device_fault == 1'])
+    request.query += '，' + second['source_text']
+    decomposed.operations.append(second)
+    prepared = module.prepare_operation_plan(pipeline, request, decomposed)
+    assert prepared['status'] == 'prepared'
+    status, data, _, _ = module.preview_operation_plan(pipeline, request, decomposed, prepared)
+    assert status == 'generated'
+    assert data['simulation_batch']['status'] == 'partial'
+    assert data['simulation_batch']['generated_count'] == 1
+    assert data['simulation_batch']['blocked_count'] == 1
 
 
 def test_analysis_only_added_after_preparation_cannot_allocate_any_command():

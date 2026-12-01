@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .schemas import analysis_request_from_json, query_request_from_json
 from ..retrieval import LunwenMatchingInput
+from ..instruction_engine.simulation_runtime import SimulationSessionExpired
 
 
 def register_routes(app, application) -> None:
@@ -18,6 +19,9 @@ def register_routes(app, application) -> None:
     def analyze_payload(payload: object):
         try:
             return application.facade.analyze(analysis_request_from_json(payload))
+        except SimulationSessionExpired as exc:
+            raise HTTPException(status_code=410,
+                                detail='模拟会话已失效，请手动刷新页面后重新问答。') from exc
         except (TypeError, ValueError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 

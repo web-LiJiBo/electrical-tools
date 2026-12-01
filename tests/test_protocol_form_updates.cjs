@@ -1,5 +1,21 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
+
+test('temporary destination is visibly compared before generating and clears when restored',async()=>{
+ const nodes=new Map();
+ const inputs=['host','port'].map(key=>({dataset:{key},value:key==='host'?'192.0.2.1':'502'}));
+ function element(id){if(!nodes.has(id))nodes.set(id,{isConnected:true,value:'',innerHTML:'',hidden:true,addEventListener(){},
+  insertAdjacentHTML(_,html){this.innerHTML+=html;},querySelector(s){return element(id+s);},querySelectorAll(s){return s==='[data-key]'?inputs:[];}});return nodes.get(id);}
+ const ctx=vm.createContext({document:{getElementById:element,querySelectorAll:()=>[],createElement:()=>({}),head:{appendChild(){}}},
+  window:{originalSimulation:{isPreviewCurrent:()=>true}},result:{data:{simulation_session_id:'s',simulation_preview:{status:'generated',simulation_execution_allowed:true,command_id:'c',expected_version:0}}},
+  tab:'instruction',render(){},esc:String,queueMicrotask,AbortSignal,
+  fetch:async()=>({ok:true,json:async()=>({protocol:'Modbus',defaults:{host:'192.0.2.1',port:502},managed_fields:[],bound_fields:[]})})});
+ vm.runInContext(fs.readFileSync('frontend/protocol-messages.js','utf8'),ctx);ctx.render();await flush();
+ const notice=element('packet-form-0[data-endpoint-notice]');assert.equal(notice.hidden,true);
+ inputs[0].value='192.0.2.249';inputs[0].oninput();assert.equal(notice.hidden,false);
+ assert.match(notice.textContent,/192.0.2.1:502 → 192.0.2.249:502/);
+ inputs[0].value='192.0.2.1';inputs[0].onchange();assert.equal(notice.hidden,true);
+});
 test('a late protocol configuration updates only its own form, preserving other edits',async()=>{
  const nodes=new Map(),held=[];let renders=0;
  function element(id){if(!nodes.has(id))nodes.set(id,{id,isConnected:true,innerHTML:'',value:'',disabled:false,
