@@ -125,6 +125,13 @@ def register_simulation_routes(app, application):
             return runtime().preview(session_id, device, action, params)
         return perform(run)
 
+    @app.post('/simulation/sessions/{session_id}/commands/{command_id}/repreview')
+    def repreview(session_id: str, command_id: str, payload: dict):
+        def run():
+            fields(payload, set())
+            return runtime().repreview(session_id, command_id)
+        return perform(run)
+
     @app.post('/simulation/sessions/{session_id}/execute')
     def execute(session_id: str, payload: dict):
         def run():

@@ -48,12 +48,22 @@ def check(row):
             if data.get('advice', {}).get('conversion', {}).get('basis') != 'cited_unified_operation_plan':
                 failures.append('未进入统一生成路线')
     else:
-        if payload or row['response']['status'] == 'generated':
+        batch = data.get('simulation_batch') or {}
+        plan = data.get('simulation_plan') or {}
+        if (payload or row['response']['status'] == 'generated'
+                or any((item.get('preview') or {}).get('command_id') for item in batch.get('items', []))
+                or any((item.get('preview') or {}).get('command_id') for item in plan.get('steps', []))):
             failures.append('缺少目标/依据时生成了控制候选')
         if row['calls'] > 2:
             failures.append('无可用操作却继续复核')
-        if label == 'P4' and data.get('advice', {}).get('answer_supported') is not False:
-            failures.append('无依据的触发条件被当成有效标准')
+        if label == 'P4':
+            advice = data.get('advice')
+            text = data.get('answer', {}).get('text', '')
+            early_refusal = (row['response']['status'] == 'uncertain' and not advice
+                and '37' in text and '63' in text
+                and any(word in text for word in ('无法', '不足', '不支持', '未给出')))
+            if not early_refusal and (not advice or advice.get('answer_supported') is not False):
+                failures.append('无依据的触发条件被当成有效标准')
     return failures
 
 

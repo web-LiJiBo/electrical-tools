@@ -229,8 +229,8 @@
               if(result!==currentResult||signature()!==current||configurationStale())return;
               const pending=pendingRows[next++];
               try {
-                pending.preview = await request('/simulation/sessions/' + encodeURIComponent(data.simulation_session_id) + '/preview',
-                  {device_id: pending.device_id, action: pending.action, parameters: pending.parameters}, base);
+                pending.preview = await request('/simulation/sessions/' + encodeURIComponent(data.simulation_session_id)
+                  + '/commands/' + encodeURIComponent(pending.preview.command_id) + '/repreview', {}, base);
                 pending.preview_notice = '已按最新设备状态重新校验，请再次核对后下发本条。';
               } catch (error) {
                 pending.preview = {status: 'blocked', explanation: '重新校验未完成：' + error.message};

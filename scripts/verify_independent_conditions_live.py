@@ -52,6 +52,12 @@ def main():
     for row in batch['items']:
         preview = row['preview']
         assert preview['conditions']
+        refreshed = runtime.repreview(snapshot['session_id'], preview['command_id'])
+        assert refreshed['conditions'] == preview['conditions']
+        assert refreshed['analysis_evidence'] == preview['analysis_evidence']
+        assert refreshed['parameter_sources'] == preview['parameter_sources']
+        assert runtime.repreview(snapshot['session_id'], preview['command_id']) == refreshed
+        preview = refreshed
         packet = runtime.generate_message(snapshot['session_id'], preview['command_id'],
                                           preview['expected_version'], {'host': '192.0.2.249', 'port': 1502})
         assert packet['endpoint_comparison']['changed'] is True

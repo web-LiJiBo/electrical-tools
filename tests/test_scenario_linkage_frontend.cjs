@@ -74,7 +74,7 @@ test('batch revalidation is bounded and stops scheduling old work after inputs c
  app.context.tab='instruction';app.context.render();let count=0;const held=[],fetch=app.context.fetch;
  app.context.fetch=async(url,opts)=>{
   if(url.endsWith('/execute'))return {ok:true,json:async()=>({status:'succeeded',explanation:'ok'})};
-  if(url.endsWith('/preview')){count++;return new Promise(resolve=>held.push(()=>resolve({ok:true,json:async()=>({status:'generated',command_id:'new',expected_version:1,simulation_execution_allowed:true})})));}
+  if(url.endsWith('/repreview')){assert.deepEqual(JSON.parse(opts.body),{});assert.match(url,/\/commands\/c[1-6]\/repreview$/);count++;return new Promise(resolve=>held.push(()=>resolve({ok:true,json:async()=>({status:'generated',command_id:'new',expected_version:1,simulation_execution_allowed:true})})));}
   return fetch(url,opts);
  };
  const action=app.element('simulate-batch-0').onclick();await flush();assert.equal(count,3);

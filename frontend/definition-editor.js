@@ -1,7 +1,7 @@
 (() => {
   window.definitionOptions = (base, definitions={}) => {
     const options=structuredClone(base);
-    for(const row of definitions.device_types||[]){options.device_types[row.code]=row.name;options.actions[row.code]||={};}
+    for(const row of definitions.device_types||[]){options.device_types[row.code]=row.name;if(!Object.hasOwn(options.actions,row.code))options.actions[row.code]={};}
     options.units=[...new Set([...options.units,...(definitions.units||[]).map(row=>row.symbol)])];
     return options;
   };
@@ -9,7 +9,7 @@
     const definitions=state.definitions||{device_types:[],units:[]};
     if(kind==='device_types'){
       if(!/^[a-z][a-z0-9_]{0,47}$/.test(row.code)||!row.name.trim()||row.name.length>40)throw Error('请填写有效的类型编号和名称。');
-      if(base.device_types[row.code]||(definitions.device_types||[]).some(r=>r.code===row.code||r.name===row.name)||Object.values(base.device_types).includes(row.name))throw Error('设备类型编号或名称重复。');
+      if(Object.hasOwn(base.device_types,row.code)||(definitions.device_types||[]).some(r=>r.code===row.code||r.name===row.name)||Object.values(base.device_types).includes(row.name))throw Error('设备类型编号或名称重复。');
     }else{
       if(!row.symbol||row.symbol.length>24||/[\s<>"'`{}\\,;，；]/.test(row.symbol))throw Error('请填写不含空白和分隔符的单位符号。');
       if(base.units.includes(row.symbol)||(definitions.units||[]).some(r=>r.symbol===row.symbol))throw Error('单位符号重复。');

@@ -228,12 +228,44 @@ class SimulationRuntime:
                 self._trim_history(session, newest_command=result['command_id'])
             return deepcopy(result)
 
+    def repreview(self, session_id, command_id):
+        """Refresh a stored independent operation; never accept client semantic fields."""
+        with self._lock:
+            session = self._session(session_id)
+            command = session.commands.get(command_id)
+            if command is None:
+                raise KeyError('原候选不存在或已清理，请重新问答')
+            if command.get('plan_id'):
+                raise ValueError('顺序计划须通过原计划逐步预览')
+            if command['catalog_version'] != self._catalog_version():
+                raise ValueError('配置已变化，请重新问答')
+            if command['result'] is not None:
+                raise ValueError('原候选已提交执行，请重新问答')
+            previous = command.get('replacement')
+            if previous:
+                replacement = session.commands.get(previous.get('command_id'))
+                if previous['status'] == 'generated' and (replacement is None or replacement['result'] is not None
+                                                         or replacement.get('superseded')):
+                    raise ValueError('新候选已执行或失效，请重新问答')
+                if previous['expected_version'] == session.version:
+                    return deepcopy(previous)
+                if replacement is not None:
+                    replacement['superseded'] = True
+            refreshed = self.preview(session_id, command['device_id'], command['action'], command['parameters'],
+                expected_version=session.version, conditions=command['conditions'], evidence=command['evidence'],
+                parameter_sources=command['preview'].get('parameter_sources', []))
+            command['replacement'] = deepcopy(refreshed)
+            command['superseded'] = True
+            return refreshed
+
     def _message_context(self, session_id, command_id, expected_version):
         """Validate a stored reviewed preview, without allocating or executing."""
         session = self._session(session_id)
         command = session.commands.get(command_id) if isinstance(command_id, str) else None
         if command is None:
             raise ValueError('命令不存在或不属于当前会话，请先分析生成有效预览')
+        if command.get('superseded'):
+            raise ValueError('候选已重新预览，请使用新候选生成报文')
         preview = command['preview']
         if type(expected_version) is not int or expected_version != session.version or expected_version != preview['expected_version']:
             raise ValueError('预览状态版本已变化，请重新分析后生成报文')
@@ -358,7 +390,9 @@ class SimulationRuntime:
             if command['result'] is not None:
                 return deepcopy(command['result'])
             preview = command['preview']
-            if expected_version != preview['expected_version'] or expected_version != session.version:
+            if command.get('superseded'):
+                result = self._blocked_execution(session, command_id, '候选已重新预览，请使用新候选')
+            elif expected_version != preview['expected_version'] or expected_version != session.version:
                 result = self._blocked_execution(session, command_id, '状态版本已变化，请重新预览')
             elif command['catalog_version'] != self._catalog_version():
                 result = self._blocked_execution(session, command_id, '模拟配置版本已变化，请重新创建会话并预览')

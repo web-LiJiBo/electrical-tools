@@ -169,7 +169,7 @@
   };
   $('export-definitions').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({definitions:state.definitions||{device_types:[],units:[]}},null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='custom-definitions.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
   $('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='customization-state.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-  let mergeEpoch=0;const mergePanel=document.createElement('div');$('json-input').after(mergePanel);
+  let mergeEpoch=0,fileReadEpoch=0;const mergePanel=document.createElement('div');$('json-input').after(mergePanel);
   async function previewMerge(incoming,resolutions={}) {
     const epoch=++mergeEpoch,snapshot=clone(state),data=await request('/customization/merge-preview',{state:snapshot,incoming,base_revision:baseRevision,resolutions});
     if(epoch!==mergeEpoch)return;if(data.status==='invalid')throw Error((data.errors||[]).map(e=>e.message||e).join('；'));
@@ -181,12 +181,20 @@
     const rerun=document.createElement('button');rerun.textContent='更新合并预览';rerun.onclick=()=>previewMerge(incoming,resolutions).catch(e=>status(e.message,true));mergePanel.append(rerun);
     const apply=document.createElement('button');apply.textContent='确认合并到草稿';apply.disabled=data.status!=='merged';apply.onclick=()=>{if(JSON.stringify(state)!==JSON.stringify(snapshot)){status('草稿已变化，请重新生成合并预览。',true);return;}state=clone(data.state);changed();mergePanel.replaceChildren();};mergePanel.append(apply);
   }
-  $('import').onclick=async()=>{if(busy)return;freeze(true);try{const parsed=JSON.parse($('json-input').value.replace(/^\uFEFF/,''));await previewMerge(parsed.state||parsed);}catch(error){status('导入失败：'+error.message,true);}finally{freeze(false);}};
+  $('import').onclick=async()=>{if(busy)return;fileReadEpoch++;freeze(true);try{const parsed=JSON.parse($('json-input').value.replace(/^\uFEFF/,''));await previewMerge(parsed.state||parsed);}catch(error){status('导入失败：'+error.message,true);}finally{freeze(false);}};
   function clearLegacy(){legacyReview=undefined;$('legacy-publish').disabled=true;$('legacy-review').textContent='';}
-  $('json-input').oninput=()=>{invalidate();clearLegacy();mergeEpoch++;mergePanel.replaceChildren();};
-  $('json-file').onchange=async event=>{const file=event.target.files[0];event.target.value='';if(!file)return;if(file.size>2*1024*1024){status('文件超过 2 MB，请减少本批内容。',true);return;}try{$('json-input').value=await file.text();invalidate();clearLegacy();mergeEpoch++;mergePanel.replaceChildren();}catch(error){status('文件读取失败：'+error.message,true);}};
+  $('json-input').oninput=()=>{fileReadEpoch++;invalidate();clearLegacy();mergeEpoch++;mergePanel.replaceChildren();};
+  $('json-file').onchange=async event=>{
+    const sequence=++fileReadEpoch,file=event.target.files[0],previous=$('json-input').value;
+    event.target.value='';if(!file)return;
+    if(file.size>2*1024*1024){status('文件超过 2 MB，请减少本批内容。',true);return;}
+    invalidate();clearLegacy();mergeEpoch++;mergePanel.replaceChildren();
+    const current=()=>sequence===fileReadEpoch&&$('json-input').value===previous;
+    try{const text=await file.text();if(!current())return;$('json-input').value=text;}
+    catch(error){if(current())status('文件读取失败：'+error.message,true);}
+  };
   async function legacy(publish){if(busy||publish&&!legacyReview)return;const previous=legacyReview;freeze(true);clearLegacy();invalidate();try{const parsed=publish?null:JSON.parse($('json-input').value.replace(/^\uFEFF/,''));const devices=publish?previous.devices:Array.isArray(parsed)?parsed:parsed.devices;if(!Array.isArray(devices))throw Error('请提供旧风机设备数组。');const data=await request('/device-import/'+(publish?'publish':'validate'),{devices,...(publish?{revision:previous.revision}:{})});$('legacy-review').textContent=JSON.stringify(data,null,2);if(data.status==='invalid')throw Error((data.errors||[]).map(e=>e.message).join('；'));if(data.status===(publish?'published':'validated')){if(publish){persist();window.configurationEvents.published(data);status(dirty?'旧风机设备已导入，未保存草稿仍保留。请先导出备份，再手动刷新后合并。':'旧风机设备已导入，请手动刷新后使用新配置。');}else{legacyReview={devices,revision:data.revision};$('legacy-publish').disabled=false;status('旧风机文件校验通过，请核对后确认导入。');}}else throw Error('未收到明确结果。');}catch(error){status(error.message,true);}finally{freeze(false);}}
-  $('legacy-validate').onclick=()=>legacy(false);$('legacy-publish').onclick=()=>legacy(true);
+  $('legacy-validate').onclick=()=>{fileReadEpoch++;return legacy(false);};$('legacy-publish').onclick=()=>{fileReadEpoch++;return legacy(true);};
   switchTab(new URLSearchParams(location.search).get('tab'));
   let saved;try{
     let content=sessionStorage.getItem(storageKey);
