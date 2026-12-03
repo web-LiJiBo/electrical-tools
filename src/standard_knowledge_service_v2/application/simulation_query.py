@@ -4,7 +4,7 @@ import re
 
 from .simulation_access import default_session, simulation_runtime, view_snapshot
 from .action_request import action_request_restriction
-from .action_parameters import PARAMETER_ALIASES, resolve_action_parameters
+from .action_parameters import NUMBER, PARAMETER_ALIASES, resolve_action_parameters
 from .request_controls import analysis_only_requested, request_controls_error
 
 ACTION_NAMES = {'start': '启动', 'stop': '停止', 'trip': '分闸', 'open': '分闸',
@@ -132,11 +132,24 @@ _MANUAL_NUMERIC_ACTIONS = {
     'adjust_reactive_power': r'无功(?:功率|出力)',
     'regulate_voltage': r'电压(?:设定值)?',
 }
+_CUSTOM_DEVICE_SOURCES = {'manual_device_import', 'customization'}
+_NUMERIC_ASSIGN = r'(?:调(?:整|节)?|设(?:定|置)?|改)(?:至|到|为|成)'
 
 
 def _manual_numeric_actions(query):
     return [action for action, field in _MANUAL_NUMERIC_ACTIONS.items()
-            if re.search(r'(?:' + field + r')\s*(?:调(?:整|节)?|设(?:定|置)?|改)(?:至|到|为|成)\s*[+\-−]?\s*\d', query)]
+            if re.search(r'(?:' + field + r')\s*' + _NUMERIC_ASSIGN + r'\s*[+\-−]?\s*\d', query)]
+
+
+def _offline_assignment(query, device, action, parameter):
+    """Bind the entire simple sentence before interpreting raw numbers as targets."""
+    names = [device['device_id'], device.get('display_name'), *device.get('aliases', [])]
+    owner = '|'.join(re.escape(name) for name in sorted(filter(None, set(names)), key=len, reverse=True))
+    return re.fullmatch(
+        rf'\s*(?:请\s*)?(?:把|将)\s*(?:{owner})\s*(?:的\s*)?'
+        rf'(?:{_MANUAL_NUMERIC_ACTIONS[action]})\s*{_NUMERIC_ASSIGN}\s*'
+        rf'(?P<value>{NUMBER})\s*(?P<unit>[A-Za-z]+|兆瓦|千瓦|瓦|兆乏|千乏|乏|千伏|伏特|伏)\s*[。！!]?\s*',
+        query, re.IGNORECASE) if parameter and owner else None
 
 
 def _action(query, device):
@@ -148,10 +161,10 @@ def _action(query, device):
                 ('set_tap', r'设定.*档|调(?:到|至)\s*\d+\s*档'),
                 ('start', r'启动|开启|开动'), ('stop', r'停止|停机|关闭风机|关闭油泵'),
                 ('trip', r'分闸|跳闸|断开'), ('open', r'分闸|分开|断开'), ('close', r'合闸|合上')]
-    if device.get('source') == 'manual_device_import':
-        numeric = [action for action in _manual_numeric_actions(query) if action in available]
-        if len(numeric) == 1:
-            return numeric[0]
+    if device.get('source') in _CUSTOM_DEVICE_SOURCES:
+        numeric = _manual_numeric_actions(query)
+        if numeric:
+            return numeric[0] if len(numeric) == 1 and numeric[0] in available else ''
     return next((a for a, pattern in patterns if a in available and re.search(pattern, query)), '')
 
 
@@ -219,10 +232,18 @@ def answer_simulation_query(pipeline, request, *, decomposed=None, intent=None):
     if mixed is not None:
         return mixed
     by_id = {d['device_id']: d for d in devices}
+    offline_numeric_action = ''
     if tentative_manual:
         matched = [by_id.get(key, {}) for key in ids]
-        operation = operation or bool(matched and all(
-            item.get('source') == 'manual_device_import' and _action(query, item) for item in matched))
+        custom_target = any(item.get('source') in _CUSTOM_DEVICE_SOURCES for item in matched)
+        if custom_target:
+            numeric_actions = _manual_numeric_actions(query)
+            if len(ids) != 1 or len(numeric_actions) != 1:
+                from .semantic_operations import clarification
+                return clarification({'simulation_factual': True, 'candidate_instruction': None},
+                                      '离线数值调节请明确一台模拟设备和一个动作目标。')
+            offline_numeric_action = numeric_actions[0]
+        operation = operation or custom_target
         if not (capability or factual or readiness or operation):
             return None
     unknown = [key for key in ids if key not in by_id]
@@ -266,7 +287,7 @@ def answer_simulation_query(pipeline, request, *, decomposed=None, intent=None):
         device = selected[0]
         available = runtime.catalog.devices[device['device_id']]['actions']
         understood = [a for a in model_actions if a in available]
-        text_action = _action(query, device)
+        text_action = offline_numeric_action or _action(query, device)
         action = request.parameters.get('action') or (understood[0] if len(understood) == 1 else text_action)
         if text_action and action != text_action:
             base['answer'] = {'text': '问题中的动作与理解结果或业务参数不一致，未生成预览，请明确所需操作。'}
@@ -276,13 +297,24 @@ def answer_simulation_query(pipeline, request, *, decomposed=None, intent=None):
             return 'uncertain', base, [], []
         parameters = request.parameters.get('action_parameters', {})
         template = available[action]
-        restriction = action_request_restriction(query, decomposed, instruction_request=True,
+        understanding = decomposed
+        if offline_numeric_action and (decomposed is None or decomposed.source == 'raw_text_fallback'):
+            parameter = template.get('parameter')
+            match = _offline_assignment(query, device, action, parameter)
+            if not match:
+                base['answer'] = {'text': '离线数值调节只接受明确的单台设备、单个目标及单位。请拆开背景和条件后重试。'}
+                return 'uncertain', base, [], []
+            # Raw fallback labels all numbers as untyped excerpts; only a complete
+            # unambiguous assignment can promote one to a typed target.
+            understanding = {'constraints': [{'parameter': parameter, 'operator': '=',
+                                              'value': match['value'], 'unit': match['unit']}]}
+        restriction = action_request_restriction(query, understanding, instruction_request=True,
             action_parameter=template.get('parameter'),
             action_parameter_aliases=PARAMETER_ALIASES.get(template.get('parameter'), ()))
         if restriction:
             base['answer'] = {'text': restriction}
             return 'uncertain', base, [], []
-        parameters, parameter_error = resolve_action_parameters(query, template, parameters, decomposed)
+        parameters, parameter_error = resolve_action_parameters(query, template, parameters, understanding)
         if parameter_error:
             base['answer'] = {'text': parameter_error}
             return 'uncertain', base, [], []

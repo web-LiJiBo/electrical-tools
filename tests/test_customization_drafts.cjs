@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync('frontend/customization.js','utf8').replace(/\}\)\(\);\s*$/,
- 'window.review={save(s){state=s;dirty=true;persist();},seedLibrary(v){library=v;},allInstructions,read:()=>state,setBindings,removeInstruction:typeof removeInstruction==="function"?removeInstruction:undefined};})();');
+ 'window.review={save(s){state=s;dirty=true;persist();},seedLibrary(v){library=v;},allInstructions,read:()=>state,setBindings,fieldUsageMarkup,removeInstruction:typeof removeInstruction==="function"?removeInstruction:undefined};})();');
 function tab(local=new Map(),session=new Map(),confirm=()=>true){
  const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',dataset:{},after(){},replaceChildren(){}});return nodes.get(id);};
  const storage=map=>({getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)});
@@ -9,6 +9,22 @@ function tab(local=new Map(),session=new Map(),confirm=()=>true){
  vm.runInNewContext(source,ctx);return ctx.window.review;
 }
 const draft=id=>({devices:[],instructions:[{instruction_id:id,display_name:id}],bindings:[]});
+test('field checklist distinguishes requirements, effects, unused fields, defaults and incomplete wires',()=>{
+ const fields=[{key:'output',label:'有功出力',type:'number',unit:'MW',value:100},
+   {key:'limit',label:'功率上限<script>',type:'number',unit:'MW',value:150}];
+ const item={display_name:'有功调整',fields:[fields[0],{key:'permission',label:'控制许可',type:'boolean',unit:'',value:true}],
+   action:{result_field:'output',conditions:[{field:'permission',operator:'==',value:true}]}};
+ const markup=tab().fieldUsageMarkup(fields,item,false);
+ assert.match(markup,/必填状态字段.*缺少：控制许可/);
+ assert.match(markup,/参与前置条件.*控制许可 == 是/);
+ assert.match(markup,/动作更新字段.*有功出力/);
+ assert.match(markup,/未被该动作使用.*功率上限&lt;script&gt;/);
+ assert.match(markup,/与模板默认值相同.*有功出力 100 MW/);
+ assert.match(markup,/尚未配置模拟写入和读回报文/);
+ const filled=tab().fieldUsageMarkup([...fields,{...item.fields[1],value:false}],item,true);
+ assert.doesNotMatch(filled,/缺少：控制许可|默认值相同[^<]*控制许可|尚未配置/);
+ assert.match(filled,/已填写模拟写入和读回报文/);
+});
 test('two local windows preserve separate drafts through refresh',()=>{
  const local=new Map(),sa=new Map(),sb=new Map();const a=tab(local,sa),b=tab(local,sb);a.save(draft('A'));b.save(draft('B'));
  assert.equal(JSON.parse(sa.get('electrical-customization-8000')).state.instructions[0].instruction_id,'A');

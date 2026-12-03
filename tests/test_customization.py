@@ -112,6 +112,56 @@ def test_numeric_effect_and_shared_instruction_compatibility(setup):
     assert c.process(session, runtime, payload)['status'] == 'invalid'
 
 
+def test_unified_device_numeric_instruction_from_offline_homepage(tmp_path, monkeypatch):
+    from standard_knowledge_service_v2.application.analysis_pipeline import AnalysisPipeline
+    from standard_knowledge_service_v2.contracts import AnalysisRequest
+    from standard_knowledge_service_v2.decomposition import RawTextFallback
+    from standard_knowledge_service_v2.retrieval_engine import JsonClauseRepository, LocalLunwenRetrievalAdapter
+    from standard_knowledge_service_v2.instruction_engine import device_import
+    monkeypatch.setattr(c, 'CUSTOM_PATH', tmp_path / 'customization.json')
+    monkeypatch.setattr(device_import, 'IMPORT_PATH', tmp_path / 'devices.json')
+    app = AnalysisPipeline(LocalLunwenRetrievalAdapter(JsonClauseRepository([])), decomposer=RawTextFallback())
+    session = app.simulation_session
+    runtime = SimulationRuntime(SimulationCatalog(legacy_service=session.service))
+    app.simulation_runtime = runtime
+    state = sample()
+    identifier = 'SIM-CUSTOM-01'
+    fields = [dict(key='active_power_mw', label='有功出力', section='state', type='number', unit='MW', value=100),
+              dict(key='permission', label='控制许可', section='runtime_facts', type='boolean', unit='', value=True)]
+    state['devices'][0].update(display_name='测试机组二号', aliases=['蓝标测试机组'],
+                               device_type='dispatch_unit', scenario_id='power_grid_operation', fields=fields)
+    instruction = state['instructions'][0]
+    instruction.update(device_type='dispatch_unit', fields=deepcopy(fields))
+    instruction['action'].update(action='adjust_active_power', result_field='active_power_mw',
+                                 minimum=0, maximum=200)
+    state['bindings'][0]['wire'] = wire(numeric=True)
+    state['bindings'][0]['wire']['feedback']['field'] = 'state.active_power_mw'
+    payload = dict(state=state, base_revision=c.snapshot(session, runtime)['base_revision'])
+    review = c.process(session, runtime, payload)
+    assert review['status'] == 'validated', review
+    assert c.process(session, runtime, dict(payload, revision=review['revision']), publish=True)['status'] == 'published'
+    sid = runtime.create_session('all_devices')['session_id']
+    query = '请把蓝标测试机组的有功功率调整到115 MW'
+    def analyze(text=query, **extra):
+        return app.analyze(AnalysisRequest(text, parameters=dict(
+            simulation_mode=True, simulation_session_id=sid, simulation_scenario_id='power_grid_operation', **extra)))
+    result = analyze()
+    assert result.status == 'generated', result.data
+    assert result.data['simulation_preview']['expected_changes'][identifier]['state']['active_power_mw'] == 115
+    assert runtime.snapshot(sid)['version'] == 0
+    assert analyze(action_parameters={'active_power_mw': 116}).status != 'generated'
+    assert analyze(text=query.replace('115', '201')).status != 'generated'
+    assert analyze(text=query.replace('MW', 'kV')).status != 'generated'
+    assert analyze(text='不要' + query.removeprefix('请')).status != 'generated'
+    assert analyze(text='如何' + query.removeprefix('请') + '？').status != 'generated'
+    assert analyze(text=query + '，电压设为220 kV').status != 'generated'
+    runtime.apply_fact_inputs(sid, [dict(device_id=identifier, field='runtime_facts.permission', value=False)],
+                              expected_version=0)
+    blocked = analyze()
+    assert blocked.status == 'uncertain'
+    assert '控制许可' in blocked.data['answer']['text']
+
+
 def test_duplicate_binding_and_changed_confirmation(setup):
     session, runtime = setup
     state = sample()
