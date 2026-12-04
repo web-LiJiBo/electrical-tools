@@ -30,7 +30,9 @@
   }
   function fieldsOf(row) { if(Array.isArray(row?.fields))return row.fields; return ['state','runtime_facts'].flatMap(section=>Object.entries(row?.[section==='state'?'state_fields':'runtime_fact_fields']||{}).map(([key,spec])=>({key,label:spec.display_name||key,section,type:spec.type,unit:spec.unit||''}))); }
   function missingFields(d,i){const keys=new Set(fieldsOf(d).map(f=>f.key));return (i.fields||[]).filter(f=>!keys.has(f.key));}
-  function compatible(d,i) {if(d.device_type!==i.device_type)return '设备类型不一致';const fields=fieldsOf(d);const conflicts=(i.fields||[]).filter(f=>fields.some(other=>other.key===f.key&&['section','type','unit'].some(k=>(other[k]||'')!==(f[k]||''))));if(conflicts.length)return '字段定义冲突：'+conflicts.map(f=>f.label||f.key).join('、');const missing=missingFields(d,i);return missing.length&&!d.readonly&&!d.allow_add_fields?'字段不匹配：'+missing.map(f=>f.label||f.key).join('、'):'';}
+  function sameFieldDefinition(a,b){return ['section','type','unit'].every(key=>(a[key]||'')===(b[key]||''));}
+  function conflictingFields(fields,declared){return declared.filter(f=>fields.some(other=>other.key===f.key&&!sameFieldDefinition(other,f)));}
+  function compatible(d,i) {if(d.device_type!==i.device_type)return '设备类型不一致';const conflicts=conflictingFields(fieldsOf(d),i.fields||[]);if(conflicts.length)return '字段定义冲突：'+conflicts.map(f=>f.label||f.key).join('、');const missing=missingFields(d,i);return missing.length&&!d.readonly&&!d.allow_add_fields?'字段不匹配：'+missing.map(f=>f.label||f.key).join('、'):'';}
   function compatibilityHint(d,i){const added=missingFields(d,i);return added.length&&(d.readonly||d.allow_add_fields)?'关联后补充字段及默认值：'+added.map(f=>(f.label||f.key)+'='+f.value+(f.unit||'')).join('；'):'字段兼容，可关联';}
   function fieldUsageMarkup(fields,i,hasWire) {
     const action=i.action, conditions=action.conditions||[], declared=i.fields||[];
@@ -39,12 +41,14 @@
     const fieldName=key=>current.get(key)?.label||declared.find(f=>f.key===key)?.label||key;
     const nameList=keys=>esc([...keys].map(fieldName).join('、')||'无');
     const valueText=f=>f.type==='boolean'?(f.value===true?'是':'否'):String(f.value);
-    const matching=declared.filter(f=>{const now=current.get(f.key);return now&&now.type===f.type&&now.unit===f.unit&&now.value!==''&&
+    const conflicts=conflictingFields(fields,declared);
+    const matching=declared.filter(f=>{const now=current.get(f.key);return now&&sameFieldDefinition(now,f)&&now.value!==''&&
       (now.value===f.value||(['number','integer'].includes(f.type)&&Number(now.value)===f.value));});
     const missing=[...required].filter(key=>!current.has(key));
     const unused=[...current.keys()].filter(key=>!required.has(key));
     return `<div class="editor-row"><h4>${esc(i.display_name)}</h4>
       <p><strong>必填状态字段：</strong>${nameList(required)}${missing.length?'（缺少：'+nameList(missing)+'）':''}</p>
+      ${conflicts.length?`<p class="notice">${esc('字段定义冲突：'+conflicts.map(f=>f.label||f.key).join('、'))}。已填写，但归类、类型或单位不符合指令要求；请修正后再校验保存。以下用途为指令模板要求，冲突字段尚未满足要求。</p>`:''}
       <p><strong>参与前置条件：</strong>${esc(conditions.map(rule=>fieldName(rule.field)+' '+rule.operator+' '+valueText({type:typeof rule.value==='boolean'?'boolean':'number',value:rule.value})).join('；')||'此指令未配置前置条件')}</p>
       <p><strong>动作更新字段：</strong>${esc(action.result_field?fieldName(action.result_field):'无')}</p>
       <p><strong>已填写但未被该动作使用：</strong>${nameList(unused)}${unused.length?'（这些值不会自动成为本动作的限制）':''}</p>

@@ -113,7 +113,9 @@ class AnalysisPipeline:
             catalog = simulation_runtime(self).catalog
             decomposed = normalize_plan(decomposed, request.query, catalog, request.parameters, request.conversation_context)
             questions = clarification_questions(decomposed, catalog)
-            if questions:
+            # Establish clause support before asking for execution details.
+            # Keep original questions for the advice and conversion checks.
+            if questions and decomposed.scenario.get('instruction_basis') != 'clauses':
                 return self._respond(request, 'uncertain', unresolved_response(self, request, decomposed, questions), [], [])
             if decomposed.prohibitions and not decomposed.operations and not decomposed.queries:
                 return self._respond(request, 'answered', {'simulation_factual': True,

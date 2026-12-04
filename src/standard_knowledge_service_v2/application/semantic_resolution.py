@@ -153,7 +153,22 @@ def clarification_questions(understanding, catalog):
             and not understanding.queries and not understanding.prohibitions and not questions):
         names = '、'.join(row.get('name', '') for row in understanding.entities)
         questions.append(f'未形成明确的可用操作，请核对设备{names or "名称/编号"}及所需动作。')
-    return list(dict.fromkeys(q for q in questions if q))
+    questions = list(dict.fromkeys(q for q in questions if q))
+    # Only merge repeated questions about one parameter of one operation.
+    if len(understanding.operations) == 1:
+        row = understanding.operations[0]
+        parameter = catalog.devices.get(row.get('device_id'), {}).get('actions', {}).get(row.get('action'), {}).get('parameter')
+        if parameter:
+            seen = False
+            unique = []
+            for question in questions:
+                same = re.search(r'(?<![A-Za-z0-9_])' + re.escape(parameter) + r'(?![A-Za-z0-9_])', question)
+                if same and seen:
+                    continue
+                seen = seen or bool(same)
+                unique.append(question)
+            questions = unique
+    return questions
 
 
 def unresolved_response(pipeline, request, understanding, questions):
@@ -186,7 +201,7 @@ def unresolved_response(pipeline, request, understanding, questions):
         knowledge = pipeline._question_response(request, understanding, questions)
         data['query_results'].append({'query_kind': 'knowledge', 'status': knowledge.status,
                                      'data': knowledge.data, 'evidence': knowledge.evidence})
-        data['answer']['text'] += '\n' + knowledge.data.get('answer', {}).get('text', '来源或条件不足，请查看条款查询结果。')
+        data['answer']['text'] = knowledge.data.get('answer', {}).get('text', '来源或条件不足，请查看条款查询结果。') + '\n' + data['answer']['text']
     return data
 
 

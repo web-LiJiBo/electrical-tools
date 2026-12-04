@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync('frontend/customization.js','utf8').replace(/\}\)\(\);\s*$/,
- 'window.review={save(s){state=s;dirty=true;persist();},seedLibrary(v){library=v;},allInstructions,read:()=>state,setBindings,fieldUsageMarkup,removeInstruction:typeof removeInstruction==="function"?removeInstruction:undefined};})();');
+ 'window.review={save(s){state=s;dirty=true;persist();},seedLibrary(v){library=v;},allInstructions,read:()=>state,setBindings,compatible,fieldUsageMarkup,removeInstruction:typeof removeInstruction==="function"?removeInstruction:undefined};})();');
 function tab(local=new Map(),session=new Map(),confirm=()=>true){
  const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',dataset:{},after(){},replaceChildren(){}});return nodes.get(id);};
  const storage=map=>({getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)});
@@ -9,6 +9,22 @@ function tab(local=new Map(),session=new Map(),confirm=()=>true){
  vm.runInNewContext(source,ctx);return ctx.window.review;
 }
 const draft=id=>({devices:[],instructions:[{instruction_id:id,display_name:id}],bindings:[]});
+
+for(const [key,value] of [['section','state'],['type','integer'],['unit','MW']]){
+ test('field usage and association agree about '+key+' conflicts',()=>{
+  const a=tab(),declared={key:'permission',label:'控制许可',section:'runtime_facts',type:'boolean',unit:'',value:true};
+  const i={device_type:'cooling_fan',display_name:'启动',fields:[declared],action:{result_field:'permission',conditions:[{field:'permission',operator:'==',value:true}]}};
+  const fields=[{...declared,[key]:value}],reason=a.compatible({device_type:'cooling_fan',fields},i);
+  assert.equal(reason,'字段定义冲突：控制许可');
+  const markup=a.fieldUsageMarkup(fields,i,false);
+  assert.ok(markup.includes(reason));
+  assert.doesNotMatch(markup,/与模板默认值相同/);
+  assert.match(markup,/已填写.*不符合/);
+  const repaired=a.fieldUsageMarkup([declared],i,false);
+  assert.doesNotMatch(repaired,/字段定义冲突/);
+  assert.match(repaired,/与模板默认值相同.*控制许可/);
+ });
+}
 test('field checklist distinguishes requirements, effects, unused fields, defaults and incomplete wires',()=>{
  const fields=[{key:'output',label:'有功出力',type:'number',unit:'MW',value:100},
    {key:'limit',label:'功率上限<script>',type:'number',unit:'MW',value:150}];
