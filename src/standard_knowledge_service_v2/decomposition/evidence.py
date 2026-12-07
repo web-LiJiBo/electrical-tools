@@ -64,6 +64,25 @@ def reference_text(text):
     return re.sub(r'(\d+)号', r'\1', text)
 
 
+def device_name_key(value):
+    """Canonical identity for registered names and equivalent ordinal forms."""
+    raw = ''.join(unicodedata.normalize('NFKC', str(value)).split()).casefold()
+    prefix = re.fullmatch(r'(?:第)?([0-9' + CHINESE + r']+)号([\u4e00-\u9fff]+)', raw)
+    text = reference_text(raw)
+    suffix = re.fullmatch(r'([\u4e00-\u9fff]+?)([0-9' + CHINESE + r']+)', text)
+    plain_prefix = re.fullmatch(r'([0-9]+)([\u4e00-\u9fff]+)', text)
+    if prefix or plain_prefix:
+        ordinal, name = (prefix or plain_prefix).groups()
+    elif suffix:
+        name, ordinal = suffix.groups()
+    else:
+        return text
+    try:
+        return name + str(int(number_text(ordinal)))
+    except ValueError:
+        return text
+
+
 def catalog_spans(text, devices, *, nested=False):
     text = reference_text(text)
     matches = set()
@@ -78,6 +97,21 @@ def catalog_spans(text, devices, *, nested=False):
                 left = r'(?<![a-z0-9-])' if normalized.startswith('sim-') else ''
                 for match in re.finditer(left + re.escape(normalized) + r'(?![a-z0-9-])', text):
                     matches.add((device['device_id'], match.start(), match.end()))
+                # Derive ordinal forms from registered names, not from an open
+                # list of guessed device types. Keep spans in reference_text
+                # coordinates so facts, ownership and operation binding agree.
+                numbered = re.fullmatch(r'([\u4e00-\u9fff]+?)([0-9]+)', device_name_key(alias))
+                if numbered:
+                    name, ordinal = numbered.groups()
+                    numeral = r'(?P<ordinal>[0-9' + CHINESE + r']+)'
+                    for pattern in (re.escape(name) + numeral, numeral + re.escape(name)):
+                        for match in re.finditer(r'(?<![a-z0-9-])' + pattern + r'(?![a-z0-9-])', text):
+                            try:
+                                same = device_name_key(match[0]) == name + ordinal
+                            except ValueError:
+                                same = False
+                            if same:
+                                matches.add((device['device_id'], match.start(), match.end()))
     if nested:
         return matches
     return {row for row in matches if not any(other[0] != row[0] and other[1] <= row[1]

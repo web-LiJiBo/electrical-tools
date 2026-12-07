@@ -40,6 +40,6 @@ def register_customization_routes(app, application):
                 view = customization.snapshot(session, simulation_runtime(application.facade))
                 if payload.get('base_revision') != view['base_revision']:
                     raise ValueError('配置已变化，请备份草稿并重新载入最新配置后合并。')
-                return preview(payload.get('state'), payload.get('incoming'), payload.get('resolutions'), view['instructions'])
+                return preview(payload.get('state'), payload.get('incoming'), payload.get('resolutions'), view['instructions'], view['devices'])
             except (OSError, ValueError, TypeError, KeyError) as exc:
                 return {'status': 'invalid', 'errors': [{'message': str(exc)}], 'conflicts': []}

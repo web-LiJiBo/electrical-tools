@@ -107,11 +107,12 @@ def preview_operation_plan(pipeline, request, decomposed, prepared):
                 for device in snapshot['devices'] if device['device_id'] in ids]
             base['candidate_instruction'] = first['candidate'] if first['status'] == 'generated' else None
             reason = (f"已准备{len(plan['steps'])}步操作，仅第1步可预览；须逐步明确确认，前步成功反馈后才开放下一步。"
-                      if first['status'] == 'generated' else first['explanation'])
-            if first.get('condition_checks'):
-                additions = [check['explanation'] for check in first['condition_checks'] if check['explanation'] not in reason]
-                if additions:
-                    reason += '\n' + '\n'.join(additions)
+                      if first['status'] == 'generated' else '')
+            if first['status'] == 'generated' and len(plan['steps']) == 1:
+                reason = '已生成1条候选指令，执行条件已核验；尚未执行。'
+            if first['status'] != 'generated':
+                from .answer_summary import blocked_preview_summary
+                reason = blocked_preview_summary(first, runtime.catalog.devices[prepared['steps'][0]['device_id']])
             from .semantic_operations import factual_answer
             facts = factual_answer(base['query_results'])
             if facts:

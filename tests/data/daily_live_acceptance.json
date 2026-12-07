@@ -1,0 +1,10 @@
+[
+  {"id":"D1","question":"一号主变的冷却风机现在什么状态？","scene":"substation_maintenance","expect":"readonly","devices":["SIM-IEC-FAN-01"]},
+  {"id":"D2","question":"调度换流阀出水温度保护动作了，只有目标已配置才能按规定回降，帮我生成指令。","scene":"power_grid_operation","expect":"cited_config_target","devices":["SIM-IEC-VALVE-01"],"target":80},
+  {"id":"D3","question":"调度换流阀出水温度保护动作了，按规定回降功率。","scene":"power_grid_operation","expect":"missing_target","devices":["SIM-IEC-VALVE-01"],"fixture":"remove_runback_target"},
+  {"id":"D4","question":"把调度换流阀功率降到七十兆瓦。","scene":"power_grid_operation","expect":"explicit_target","devices":["SIM-IEC-VALVE-01"],"target":70},
+  {"id":"D5","question":"1号主变的冷却风机没有供电了，帮我启动它和2号主变的冷却油泵，并查询它们的状态。","scene":"substation_maintenance","expect":"partial_with_query","devices":["SIM-IEC-FAN-01","SIM-MB-PUMP-01"]},
+  {"id":"D6","question":"请把调度换流阀功率回降。","scene":"power_grid_operation","expect":"business_target","devices":["SIM-IEC-VALVE-01"],"target":70,"business_parameters":{"action_parameters":{"target_power_mw":70}}},
+  {"id":"D7","question":"把新能源逆变器的有功调低一点，帮我生成指令。","scene":"renewable_grid_integration","session_scene":"renewable_grid_integration","expect":"clarification","devices":[]},
+  {"id":"D8","question":"断路器1现在是分闸还是合闸？","scene":"grid_fault_isolation","session_scene":"grid_fault_isolation","expect":"clarification","devices":[],"expectation_note":"当前故障隔离场景中两台馈线断路器共享‘断路器1’别名，正确结果应为澄清，不能任择一台。"}
+]

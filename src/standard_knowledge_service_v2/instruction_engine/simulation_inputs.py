@@ -3,8 +3,16 @@ from copy import deepcopy
 from decimal import Decimal
 import math
 import re
+import operator
+
+_COMPARE = {'!=': operator.ne, '>': operator.gt, '<': operator.lt,
+            '>=': operator.ge, '<=': operator.le}
 
 from ..application.action_parameters import UNITS, _convert
+
+
+class DeviceIdentityError(ValueError):
+    """Observation identity is unresolved; no simulation inputs were applied."""
 
 
 def fact_schema(profile):
@@ -126,7 +134,7 @@ def collect_inputs(profiles, facts, business, query, scenario=None):
     def add(device_id, parameter, value, unit, origin, source_text, fact=None):
         profile = profiles.get(device_id)
         if profile is None:
-            raise ValueError(f'补充状态的设备不在当前场景：{device_id}')
+            raise DeviceIdentityError(f'补充状态的设备不在当前场景：{device_id}')
         if origin == 'question':
             from ..application.semantic_operations import bind_target, _mentions, _explicit_targets
             devices = list(profiles.values())
@@ -136,7 +144,7 @@ def collect_inputs(profiles, facts, business, query, scenario=None):
             same_type = {key for key in _mentions(evidence, devices)
                          if profiles[key]['device_type'] == profile['device_type']}
             if len(same_type) > 1 and re.search(r'其中|某|之一|部分|有的|有些', evidence):
-                raise ValueError('补充状态只说明多台设备中的一部分，请明确每台设备的当前状态')
+                raise DeviceIdentityError('补充状态只说明多台设备中的一部分，请明确每台设备的当前状态')
             owner = fact.get('owner_id', '')
             if not owner:
                 from ..application.semantic_operations import _ROLES
@@ -152,7 +160,7 @@ def collect_inputs(profiles, facts, business, query, scenario=None):
             _, reason = bind_target({'device_id': device_id, 'target_text': target,
                 'source_text': evidence, 'owner_id': owner}, query, devices, scenario or {})
             if reason:
-                raise ValueError('补充状态的设备身份与原文不一致：' + reason)
+                raise DeviceIdentityError('补充状态的设备身份与原文不一致：' + reason)
         path, spec = resolve_field(profile, parameter)
         if path is None:
             if origin == 'question':
@@ -164,6 +172,23 @@ def collect_inputs(profiles, facts, business, query, scenario=None):
             from .fact_evidence import verify_fact_value
             value_evidence = verify_fact_value(fact, profile, spec, normalize_value, profiles.values())
         normalized = normalize_value(value, unit, spec)
+        comparison = fact.get('operator', '=') if fact else '='
+        if comparison not in ('=', '=='):
+            domain = [False, True] if spec['type'] == 'boolean' else spec.get('allowed_values', [])
+            compare = _COMPARE.get(comparison)
+            try:
+                matches = [v for v in domain if compare and compare(v, normalized)]
+            except TypeError:
+                matches = []
+            if len(matches) != 1:
+                skipped.append(dict(device_id=device_id, parameter=parameter, field=path,
+                    status='unresolved_current', operator=comparison, comparison_value=normalized,
+                    source_text=source_text, value_evidence=value_evidence,
+                    reason='当前描述不能唯一确定字段值，未沿用模拟预设作已核实状态'))
+                return
+            normalized = normalize_value(matches[0], '', spec)
+        if spec.get('allowed_values') and normalized not in spec['allowed_values']:
+            raise ValueError('当前状态值不在已登记的取值范围内')
         derived = profile.get('derived_runtime_facts', {}).get(path.removeprefix('runtime_facts.'))
         if path.startswith('runtime_facts.') and derived:
             values = [key for key, encoded in derived['value_encoding'].items() if encoded == normalized]
@@ -181,6 +206,8 @@ def collect_inputs(profiles, facts, business, query, scenario=None):
         identity = (device_id, path)
         source = {'origin': origin, 'parameter': parameter, 'source_text': source_text,
                   'supplied_value': value, 'supplied_unit': unit}
+        if fact:
+            source['supplied_operator'] = comparison
         if value_evidence:
             source['value_evidence'] = value_evidence
         previous = updates.get(identity)
@@ -196,7 +223,7 @@ def collect_inputs(profiles, facts, business, query, scenario=None):
 
     compact = lambda text: ''.join(str(text).split()).casefold()
     for fact in facts:
-        if fact.get('usage') != 'current' or fact.get('operator') not in ('=', '=='):
+        if fact.get('usage') != 'current':
             continue
         if not fact.get('source_text') or compact(fact['source_text']) not in compact(query):
             raise ValueError('补充状态缺少提问原文依据')
@@ -212,4 +239,18 @@ def collect_inputs(profiles, facts, business, query, scenario=None):
                     raise ValueError('状态参数对象仅支持value和unit')
                 unit, value = value.get('unit', ''), value['value']
             add(device_id, parameter, value, unit, 'business_parameters', '')
-    return list(updates.values()), skipped
+    remaining = []
+    for pending in skipped:
+        supplied = updates.get((pending['device_id'], pending.get('field')))
+        if pending.get('status') == 'unresolved_current' and supplied:
+            compare = _COMPARE.get(pending['operator'])
+            try:
+                agrees = compare and compare(supplied['value'], pending['comparison_value'])
+            except TypeError:
+                agrees = False
+            if not agrees:
+                raise ValueError('当前状态描述与补充参数冲突，未更新模拟状态')
+            supplied['sources'].append({'origin': 'question', **deepcopy(pending)})
+        else:
+            remaining.append(pending)
+    return list(updates.values()), remaining

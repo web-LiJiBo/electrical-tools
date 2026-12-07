@@ -9,6 +9,9 @@ from .semantic_resolution import normalize_plan
 
 
 def execute_cited_plan(pipeline, request, data, instruction, sources, snapshot, profile):
+    from .request_controls import candidate_requested
+    if not candidate_requested(data.get('decomposition', {})):
+        return None, '本次仅要求回答或判断，未请求生成候选指令。'
     if request.parameters.get('simulation_mode') is not True:
         return None, '指令预览需要开启模拟模式；未执行设备操作。'
     instructions = instruction if isinstance(instruction, list) else [instruction]
@@ -122,5 +125,7 @@ def execute_cited_plan(pipeline, request, data, instruction, sources, snapshot, 
     data.setdefault('answer', {}).setdefault('text', '')
     data['answer']['text'] += '\n' + result.get('answer', {}).get('text', '')
     if rejected:
-        data['answer']['text'] += '\n' + '\n'.join(f"{row['device_id']} / {row['action']}：{row['reason']}" for row in rejected)
+        data['answer']['text'] += '\n' + '\n'.join(
+            f"{runtime.catalog.devices[row['device_id']].get('display_name', row['device_id'])}：{row['reason']}"
+            for row in rejected)
     return 'partial' if rejected and response.status == 'generated' else response.status, ''

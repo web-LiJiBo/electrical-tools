@@ -1,0 +1,87 @@
+"""Question-local analytical observations, never implicit simulator assignments."""
+from copy import deepcopy
+import re
+
+
+def partition_analysis_facts(parsed):
+    """Legacy unbound knowledge observations have no simulator identity to write."""
+    analytical = list(parsed.get('analysis_facts', []))
+    contextual = parsed.get('context_facts', [])
+    if not isinstance(contextual, list):
+        return
+    knowledge = any(isinstance(q, dict) and q.get('query_kind') in ('standard_query','assessment')
+                    for q in parsed.get('queries', []))
+    kept=[]
+    for fact in contextual:
+        if knowledge and isinstance(fact, dict) and fact.get('device_id') == '':
+            if fact not in analytical:
+                analytical.append(deepcopy(fact))
+        else:
+            kept.append(fact)
+    parsed['context_facts'], parsed['analysis_facts'] = kept, analytical
+
+
+def verify_analysis_facts(facts, query):
+    from ..instruction_engine.fact_evidence import verify_fact_value
+    from ..instruction_engine.simulation_inputs import normalize_value
+    compact=lambda x: re.sub(r'\s+','',str(x))
+    for fact in facts:
+        if not compact(fact['source_text']) or compact(fact['source_text']) not in compact(query):
+            raise ValueError('分析数据缺少本次原文依据')
+        value=fact['value']
+        kind='boolean' if type(value) is bool else 'integer' if type(value) is int else 'number' if type(value) is float else 'enum'
+        if kind=='enum' and compact(value) != compact(fact.get('value_text', value)):
+            raise ValueError('分析取值与原文值不一致')
+        verify_fact_value(fact,dict(device_id='',aliases=[]),dict(type=kind,unit=fact.get('unit','')),normalize_value)
+
+
+def uses_analytical_knowledge(understanding):
+    queries=understanding.queries or []
+    return not understanding.operations and bool(queries) and all(
+        q['query_kind'] in ('standard_query','assessment') for q in queries) and (
+        bool(getattr(understanding,'analysis_facts',[])) or any(q['query_kind']=='assessment' and not q.get('device_id') for q in queries))
+
+
+def analytical_control_uncertainties(understanding, profiles, scenario):
+    """A current analytical claim cannot be bypassed by default healthy values."""
+    from .semantic_operations import _explicit_targets
+    from ..instruction_engine.simulation_inputs import resolve_field
+    targets={row['device_id'] for row in understanding.operations or []}
+    pending=[]
+    for fact in getattr(understanding,'analysis_facts',[]):
+        if fact.get('usage') != 'current':
+            continue
+        ids=_explicit_targets(fact['source_text'],list(profiles.values()),scenario)
+        key=fact.get('device_id') or (next(iter(ids)) if len(ids)==1 else '')
+        if key in targets:
+            path,_=resolve_field(profiles[key],fact['parameter'])
+            if path:
+                pending.append(dict(device_id=key,field=path,status='unresolved_current',
+                    source_text=fact['source_text'],reason='本次数据仅用于分析，尚未作为已核实设备当前状态采用'))
+    return pending
+
+
+def describes_analytical_value(constraint, understanding):
+    """A duplicate knowledge measurement is not an extra operation prerequisite."""
+    if constraint.get('condition'):
+        return False
+    from .action_parameters import _convert
+    compact=lambda value: re.sub(r'\s+','',str(value))
+    op=lambda value: '==' if value=='=' else value
+    questions=[q for q in understanding.queries or [] if q['query_kind'] in ('assessment','standard_query')]
+    for fact in getattr(understanding,'analysis_facts',[]):
+        if (compact(constraint.get('parameter'))!=compact(fact['parameter'])
+                or op(constraint.get('operator'))!=op(fact.get('operator'))
+                or constraint.get('device_id') and constraint['device_id']!=fact.get('device_id')
+                or not any(compact(fact['source_text']) in compact(q['source_text']) for q in questions)):
+            continue
+        left,right=constraint.get('value'),fact['value']
+        source,target=constraint.get('unit',''),fact.get('unit','')
+        if type(left) is bool or type(right) is bool:
+            if type(left) is type(right) and left==right and source==target:return True
+            continue
+        try:
+            if _convert(left,source,target)==_convert(right,target,target):return True
+        except ValueError:
+            if type(left) is type(right) is str and left==right and source==target:return True
+    return False

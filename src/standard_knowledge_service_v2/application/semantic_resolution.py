@@ -12,6 +12,11 @@ def normalize_plan(understanding, query, catalog, business_parameters=None, conv
     result = deepcopy(understanding)
     if result.operations is None or result.queries is None:
         return result
+    from .request_controls import project_requested_output
+    project_requested_output(result)
+    bases={row.get('instruction_basis') for row in result.operations}
+    if result.operations and len(bases)==1 and bases <= {'direct','clauses'}:
+        result.scenario['instruction_basis']=next(iter(bases))
     for row in [*result.operations, *result.queries, *result.prohibitions, *result.context_facts]:
         for key in ('device_id', 'owner_id'):
             if isinstance(row.get(key), str):
@@ -197,6 +202,9 @@ def unresolved_response(pipeline, request, understanding, questions):
     questions = [row for row in understanding.queries if row['query_kind'] == 'standard_query'
                  or row['query_kind'] == 'assessment' and not row.get('clarification')
                  and row.get('device_id') in runtime.catalog.devices]
+    if not questions and (understanding.scenario.get('instruction_basis') == 'clauses' or understanding.analysis_facts):
+        questions = [dict(device_id='', target_text='', owner_id='', source_text=request.query,
+                          query_kind='standard_query', requested_action='', requested_fields=[], clarification='')]
     if questions:
         knowledge = pipeline._question_response(request, understanding, questions)
         data['query_results'].append({'query_kind': 'knowledge', 'status': knowledge.status,

@@ -60,15 +60,16 @@ def options(service):
 
 
 def _identity(value):
-    return ''.join(unicodedata.normalize('NFKC', value).split()).casefold()
+    from ..decomposition.evidence import device_name_key
+    return device_name_key(value)
 
 
 def _prepare(service, rows, catalog=None, *, strict_wire=False):
     staged = deepcopy(service)
     blueprint = service.devices[BLUEPRINT]
     existing = (catalog or SimulationCatalog(legacy_service=service)).devices
-    names = {_identity(name) for device in existing.values() for name in
-             [device['device_id'], device.get('display_name', ''), *device.get('aliases', [])]}
+    from .device_names import DeviceNameRegistry
+    names = DeviceNameRegistry(existing.values())
     ids = set(existing)
     errors, preview = [], []
     for index, row in enumerate(rows, 1):
@@ -85,14 +86,14 @@ def _prepare(service, rows, catalog=None, *, strict_wire=False):
         if not isinstance(identifier, str) or len(identifier) > 48 or not re.fullmatch(pattern, identifier):
             issues['device_id'] = ('编号须以 SIM- 开头，使用大写字母、数字和连字符，最多 48 个字符。' if manual
                                    else '编号须以 SIM-IMPORT-FAN- 开头，后接 1 至 16 位大写字母或数字。')
-        elif identifier in ids or _identity(identifier) in names:
-            issues['device_id'] = '设备编号已存在或与另一台设备的名称冲突。'
+        elif identifier in ids or names.conflict(identifier, identifier):
+            issues['device_id'] = names.conflict(identifier, identifier) or f'设备编号{identifier}已存在。'
         if (not isinstance(name, str) or not 2 <= len(name) <= 40 or name != name.strip()
                 or not name.strip() or any(unicodedata.category(c)[0] == 'C' for c in name)
                 or _identity(name).startswith('sim-')):
             issues['display_name'] = '名称须为 2 至 40 个字符，不能含控制字符、首尾空白或使用 SIM- 前缀。'
-        elif _identity(name) in names:
-            issues['display_name'] = '设备名称与现有设备、别名或本批次名称重复。'
+        elif names.conflict(name, identifier):
+            issues['display_name'] = names.conflict(name, identifier)
         if manual:
             if not issues:
                 try:
@@ -103,7 +104,7 @@ def _prepare(service, rows, catalog=None, *, strict_wire=False):
                 errors.extend({'row': index, 'field': field, 'message': message} for field, message in issues.items())
                 continue
             ids.add(identifier)
-            names.add(_identity(name))
+            names.add(dict(device_id=identifier, display_name=name))
             staged.devices[identifier] = device
             staged.states[identifier] = deepcopy(device['initial_state'])
             preview.append({'row': index, 'device_id': identifier, 'display_name': name,
@@ -123,7 +124,7 @@ def _prepare(service, rows, catalog=None, *, strict_wire=False):
             errors.extend({'row': index, 'field': field, 'message': message} for field, message in issues.items())
             continue
         ids.add(identifier)
-        names.add(_identity(name))
+        names.add(dict(device_id=identifier, display_name=name))
         device = deepcopy(blueprint)
         device.update(device_id=identifier, display_name=name, aliases=[], source='synthetic_device_import')
         device['initial_state']['running'] = state['running']

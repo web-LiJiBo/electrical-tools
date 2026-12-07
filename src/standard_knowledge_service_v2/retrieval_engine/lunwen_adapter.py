@@ -18,6 +18,12 @@ from .text import normalize, prepared_similarity, structural_score, text_similar
 from .applicability import query_applicability, source_applicability, rejection_reason
 
 
+def focus_coverage(scores):
+    """Reward evidence for two concepts without penalizing extra query detail."""
+    strongest=sorted(scores,reverse=True)[:2]
+    return (strongest[0]+sum(strongest)/len(strongest))/2 if strongest else 0.0
+
+
 class LocalLunwenRetrievalAdapter:
     def __init__(self, repository: JsonClauseRepository, threshold: float = 0.3) -> None:
         self.repository = repository
@@ -151,9 +157,9 @@ class LocalLunwenRetrievalAdapter:
                 # Explicit parameter/topic phrase presence is strong evidence;
                 # dividing a short phrase by the entire clause length otherwise
                 # ranks unrelated short clauses above the full source sentence.
-                + 0.60 * max((1.0 if len(term) >= 2 and term in rule_normalized
+                + 0.60 * focus_coverage([1.0 if len(term) >= 2 and term in rule_normalized
                               else prepared_similarity(term, term_tokens, rule_normalized, rule_tokens)
-                              for term, term_tokens in prepared_terms), default=0.0)
+                              for term, term_tokens in prepared_terms])
             )
             # Knowledge questions can mention operations without requiring a
             # device action field. Keep legacy direct callers and instruction

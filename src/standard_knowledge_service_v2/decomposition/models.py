@@ -31,7 +31,10 @@ class DecompositionResult:
     queries: list[dict[str, Any]] | None = None
     # None means the model did not declare whole-request control restrictions.
     request_controls: dict[str, Any] | None = None
+    # What the user wants returned, independent of the evidence/retrieval route.
+    requested_output: dict[str, str] | None = None
     context_facts: list[dict[str, Any]] = field(default_factory=list)
+    analysis_facts: list[dict[str, Any]] = field(default_factory=list)
     historical_facts: list[dict[str, Any]] = field(default_factory=list)
     prohibitions: list[dict[str, Any]] = field(default_factory=list)
     clarifications: list[str] = field(default_factory=list)

@@ -10,6 +10,7 @@ from .customization_wire import extract_wire, apply_wire
 from .device_import import _encode, _replace, _identity
 from .simulation import DEFAULT_PROFILES, SimulationInstructionService
 from .simulation_catalog import SimulationCatalog
+from .device_names import DeviceNameRegistry, DeviceNameCollision
 
 CUSTOM_PATH = DEFAULT_PROFILES.parents[1] / 'data' / 'simulation' / 'customization.json'
 EMPTY = {'devices': [], 'instructions': [], 'bindings': []}
@@ -172,25 +173,33 @@ def _prepare(state, previous, *, base_service=None, strict=True):
     previous_fields = {(binding['device_id'], field['key']): field for binding in previous['bindings']
                        for field in previous_instructions.get(binding['instruction_id'], {}).get('fields', [])}
     used_instructions = set()
-    names = {_identity(n) for d in base.devices.values() for n in [d['device_id'], d['display_name'], *d.get('aliases', [])]}
+    names = DeviceNameRegistry(base.devices.values())
     for row in state['devices']:
         _keys(row, 'device_id display_name scenario_id device_type fields' + (' aliases' if isinstance(row, dict) and 'aliases' in row else ''), '设备字段不完整或含未知字段。')
         key, name = row['device_id'], row['display_name']
         if (not isinstance(key, str) or len(key) > 48 or not re.fullmatch(r'SIM-[A-Z0-9]+(?:-[A-Z0-9]+)*', key)
-                or key in custom or key in base.devices or _identity(key) in names):
+                or key in custom or key in base.devices):
             raise ValueError('新设备编号必须唯一，以SIM-开头，最多48个大写字母、数字或连字符。')
         if (not isinstance(name, str) or not 2 <= len(name) <= 40 or name != name.strip()
-                or any(ord(c) < 32 for c in name) or _identity(name) in names or _identity(name).startswith('sim-')):
+                or any(ord(c) < 32 for c in name) or _identity(name).startswith('sim-')):
             raise ValueError('设备名称须为2至40字符且不能与已有设备或别名重复。')
-        names.update((_identity(name), _identity(key)))
+        names.check(key, key)
+        names.check(name, key)
+        names.add(dict(device_id=key, display_name=name))
         aliases = row.get('aliases', [])
         if not isinstance(aliases, list) or len(aliases) > 20:
             raise ValueError('设备别名须为最多20项的文本数组。')
+        literal_aliases = {''.join(name.split()).casefold()}
         for alias in aliases:
             if (not isinstance(alias, str) or not 2 <= len(alias) <= 40 or alias != alias.strip()
-                    or any(ord(c) < 32 for c in alias) or _identity(alias) in names or _identity(alias).startswith('sim-')):
+                    or any(ord(c) < 32 for c in alias) or _identity(alias).startswith('sim-')):
                 raise ValueError('设备别名无效或与已有编号、名称、别名重复。')
-            names.add(_identity(alias))
+            names.check(alias, key)
+            spelling = ''.join(alias.split()).casefold()
+            if spelling in literal_aliases:
+                raise ValueError('设备别名与本设备名称或已填写别名重复，请保留一次。')
+            literal_aliases.add(spelling)
+            names.add(dict(device_id=key, display_name=name, aliases=[alias]))
         custom[key] = row
     if {r['device_id'] for r in previous['devices']} - custom.keys():
         raise ValueError('已发布设备不能在本次编辑中删除；请保留设备以保持运行状态。')
@@ -343,6 +352,9 @@ def load_customization(service):
         service.customization_overrides = staged.customization_overrides
         service.customization_load_error = ''
         service.customization_load_warning = ('旧配置缺少报文，请补齐后重新发布。' if any('wire' not in r for r in state['bindings']) else '')
+    except DeviceNameCollision as exc:
+        service.customization_load_error = ''
+        service.customization_load_warning = f'历史自定义配置存在名称冲突，暂未加载；请在自定义页面改名并重新校验保存：{exc}'
     except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
         service.customization_load_error = f'自定义配置未加载：{exc}'
 

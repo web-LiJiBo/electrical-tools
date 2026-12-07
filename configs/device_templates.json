@@ -150,7 +150,11 @@
           "type": "integer",
           "display_name": "远方许可",
           "unit": "",
-          "source": "synthetic_test_fixture"
+          "source": "synthetic_test_fixture",
+          "allowed_values": [
+            0,
+            1
+          ]
         },
         "protection_lockout": {
           "type": "integer",
@@ -246,7 +250,11 @@
           "type": "integer",
           "display_name": "设备故障",
           "unit": "",
-          "source": "synthetic_test_fixture"
+          "source": "synthetic_test_fixture",
+          "allowed_values": [
+            0,
+            1
+          ]
         }
       },
       "capabilities": [
@@ -378,7 +386,11 @@
           "type": "integer",
           "display_name": "设备故障",
           "unit": "",
-          "source": "synthetic_test_fixture"
+          "source": "synthetic_test_fixture",
+          "allowed_values": [
+            0,
+            1
+          ]
         },
         "control_mode": {
           "type": "enum",
@@ -390,13 +402,21 @@
           "type": "integer",
           "display_name": "启动许可",
           "unit": "",
-          "source": "synthetic_test_fixture"
+          "source": "synthetic_test_fixture",
+          "allowed_values": [
+            0,
+            1
+          ]
         },
         "stop_permission": {
           "type": "integer",
           "display_name": "停止许可",
           "unit": "",
-          "source": "synthetic_test_fixture"
+          "source": "synthetic_test_fixture",
+          "allowed_values": [
+            0,
+            1
+          ]
         }
       },
       "capabilities": [
@@ -482,19 +502,31 @@
           "type": "integer",
           "display_name": "设备故障",
           "unit": "",
-          "source": "synthetic_test_fixture"
+          "source": "synthetic_test_fixture",
+          "allowed_values": [
+            0,
+            1
+          ]
         },
         "start_permission": {
           "type": "integer",
           "display_name": "启动许可",
           "unit": "",
-          "source": "synthetic_test_fixture"
+          "source": "synthetic_test_fixture",
+          "allowed_values": [
+            0,
+            1
+          ]
         },
         "stop_permission": {
           "type": "integer",
           "display_name": "停止许可",
           "unit": "",
-          "source": "synthetic_test_fixture"
+          "source": "synthetic_test_fixture",
+          "allowed_values": [
+            0,
+            1
+          ]
         }
       },
       "capabilities": [
@@ -590,7 +622,11 @@
           "type": "integer",
           "display_name": "调节许可",
           "unit": "",
-          "source": "synthetic_test_fixture"
+          "source": "synthetic_test_fixture",
+          "allowed_values": [
+            0,
+            1
+          ]
         }
       },
       "capabilities": [

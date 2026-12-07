@@ -154,7 +154,7 @@ class SimulationRuntime:
         with self._lock:
             return self._snapshot(self._session(session_id))
 
-    def apply_fact_inputs(self, session_id, updates, *, expected_version):
+    def apply_fact_inputs(self, session_id, updates, *, expected_version, unresolved=()):
         """Atomically accept explicit simulation facts, preserving all provenance."""
         from .simulation_inputs import fact_schema, normalize_value
         with self._lock:
@@ -181,16 +181,39 @@ class SimulationRuntime:
                     mirror_value = int(value) if type(value) is bool and schema[other]['type'] in ('number', 'integer') else value
                     entry[other_section][field_name] = normalize_value(mirror_value, '', schema[other])
                 entry.setdefault('input_sources', {})[path] = deepcopy(row)
+                entry.get('unverified_facts', {}).pop(path, None)
                 applied.append(row)
             for identifier in {row['device_id'] for row in updates}:
                 self._synchronize_facts(staged[identifier])
-            if applied:
+            for pending in unresolved:
+                identifier, path = pending['device_id'], pending['field']
+                schema = fact_schema(session.profiles[identifier])
+                if path not in schema or pending.get('status') != 'unresolved_current':
+                    raise ValueError('待核实状态未对应已登记设备字段')
+                entry = staged[identifier]
+                section, field_name = path.split('.')
+                entry.setdefault('unverified_facts', {})[path] = {
+                    **deepcopy(pending), 'previous_value': deepcopy(entry[section].get(field_name))}
+                entry[section][field_name] = None
+                binding = entry.get('derived_runtime_facts', {}).get(field_name) if section == 'runtime_facts' else None
+                if binding:
+                    source_section, source_field = binding['field'].split('.')
+                    entry[source_section][source_field] = None
+                other = ('state' if section == 'runtime_facts' else 'runtime_facts') + '.' + field_name
+                if other in schema:
+                    entry[other.split('.')[0]][field_name] = None
+                self._synchronize_facts(entry)
+            for entry in staged.values():
+                for path in list(entry.get('unverified_facts', {})):
+                    if _read(entry, path) is not None:
+                        entry['unverified_facts'].pop(path)
+            if applied or unresolved:
                 # Even an equal explicit value changes provenance and expires old previews.
-                self._record(session, {'status': 'facts_updated', 'applied': applied,
+                self._record(session, {'status': 'facts_updated', 'applied': applied, 'unresolved': deepcopy(list(unresolved)),
                                       'previous_version': session.version, 'version': session.version + 1})
                 session.devices = staged
                 session.version += 1
-            return {'applied': applied, 'version': session.version,
+            return {'applied': applied, 'unresolved': deepcopy(list(unresolved)), 'version': session.version,
                     'scope': 'current_simulation_session', 'simulation_only': True}
 
     def preview(self, session_id, device_id, action, parameters=None, *, evidence=None, expected_version=None, conditions=None, parameter_sources=None):
@@ -705,6 +728,14 @@ class SimulationRuntime:
             if not generated.payload:
                 result['explanation'] = generated.explanation or '动作前置条件或协议编码未通过'
                 return result
+            from ..validation.clause_instruction_validator import ClauseInstructionValidator
+            integrity, issues = ClauseInstructionValidator().validate_operation(device_id, action, parameters, template, generated)
+            result['target_integrity'] = {'status': integrity.value, 'issues': issues}
+            if issues:
+                generated.payload = {}
+                result['candidate'] = asdict(generated)
+                result['explanation'] = '；'.join(issues)
+                return result
             unsatisfied = [check for check in result['relation_checks'] if check['status'] != 'pass']
             if unsatisfied:
                 result['explanation'] = '；'.join(check['explanation'] for check in unsatisfied)
@@ -794,6 +825,9 @@ class SimulationRuntime:
         for field, binding in entry.get('derived_runtime_facts', {}).items():
             source = _read(entry, binding['field'])
             values = binding.get('value_encoding', {})
+            if source is None:
+                entry['runtime_facts'][field] = None
+                continue
             if source is _MISSING or str(source) not in values:
                 raise ValueError('状态关联事实缺少可计算来源：' + field)
             value = values[str(source)]

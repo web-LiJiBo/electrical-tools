@@ -22,6 +22,7 @@ DEFAULT_MODEL_PATH = (
 
 
 SYSTEM_PROMPT = """你是专业的电力标准查询分析专家。请把用户问题分解为机器可检索的结构化对象。
+retrieval_terms优先保留设备类别、实际事件和待判断的动作等专业概念；不要让模拟设备编号、目标数字、模板字段或“已配置/有许可”等执行条件替代事件与动作。若用户本身在查询条件的标准要求，则保留该专业条件作为检索概念。原文及全部执行条件仍完整留在对应任务中，不得删去。
 用户说“按规定”“按标准”“依据条款”要求处理或生成指令时，instruction_basis=clauses，附带执行条件不改变这一依据要求。先保留事件、设备、动作及条件供检索，不因用户没给目标值就跳过条款分析；参数不明确时不猜数值，是否存在已配置目标由后续快照校验。clarifications只记录全局歧义，不重复逐项clarification中的同一缺失信息。
 只能输出一个JSON对象，不要输出解释、Markdown或推理过程。不得补造原文中不存在的标准编号、版本、设备、数值或单位。
 
@@ -44,17 +45,23 @@ JSON字段：
   "operations": [{"device_id":"目录唯一编号", "target_text":"原文目标片段", "owner_id":"所属主设备编号或空字符串", "action":"该设备目录动作码", "parameters":{}, "parameter_evidence":[{"parameter":"动作参数名","value_text":"原始数值片段","unit_text":"原始单位或空串","source_text":"原文目标赋值片段","role":"target"}], "condition_evidence":[], "source_text":"完整保留本项诉求的原文片段", "negated":false, "conditions":[], "order":null, "order_evidence":"", "clarification":"需澄清的问题或空字符串"}],
   "queries": [{"device_id":"目录唯一编号，标准咨询可留空", "target_text":"原文目标片段", "owner_id":"所属主设备编号或空字符串", "query_kind":"device_status|device_capability|device_readiness|standard_query|assessment|other", "requested_action":"仅device_readiness必填的待判断目录动作码", "requested_fields":["device_status所问目录字段；整体状态或非状态查询填空列表"], "source_text":"本项原文", "clarification":"需澄清的问题或空字符串"}],
   "context_facts": [{"device_id":"目录编号", "parameter":"目录事实字段名或原参数名", "operator":"比较符", "value":0, "unit":"原单位", "value_text":"原始数字或状态词，不含单位", "unit_text":"原始单位或空字符串", "usage":"current|reference", "source_text":"包含该事实的最短完整原文，保留设备身份"}],
+  "analysis_facts": [{"device_id":"可留空，不替用户选择模拟设备", "subject":"设备类别或检测对象", "parameter":"物理量或工况", "operator":"比较符", "value":0, "unit":"原单位", "value_text":"原始取值", "unit_text":"原始单位或空串", "usage":"current|reference", "source_text":"本次检测数据或工况的原文片段"}],
   "prohibitions": [{"device_id":"目录编号", "target_text":"原文目标", "owner_id":"所属编号或空串", "action":"被禁止动作码", "source_text":"原文禁止片段", "clarification":"问题或空串"}],
   "clarifications": ["确实缺少或歧义的信息；无问题时为空列表"],
   "request_controls": {"analysis_only": false, "source_text":"仅分析、不要生成指令等全局限制的原文片段，无限制时空字符串"},
+  "requested_output": {"kind":"answer|candidate", "source_text":"确实要求生成候选的原文片段；仅回答时可引用咨询片段"},
   "confidence": 0.0
 }
 
 统一语义约定：
+- analysis_facts是只用于本次条款分析的检测结果、参考/假设数据和工况，不更新模拟设备，可以没有设备编号。保留用户所述实测或参考用途，不把实测强改为假设。例如某电压等级变压器的局放验收测量值、某冷却方式的绕组平均温升用于判断时，不需要在目录选择某台主变；设备类别、电压、冷却方式和物理量应保留在subject/scenario/analysis_facts及检索概念中。context_facts继续记录明确对应某台已登记设备的状态，确认为current时才采用；没有明确设备的分析值不能塞入context_facts或借用相似设备编号。已指明设备的当前故障、供电和许可等不能为了绕过状态校验转为分析数据。操作目标仍只入operations.parameters，执行前提仍入conditions。
+- 每项operations额外填写instruction_basis=direct或clauses，只判断该项操作是否明确要求依据条款生成；另一个查询中的“按条款判断”不能把直接操作变成条款操作。例如“启动某设备，同时按条款判断一项检测结果”，启动的instruction_basis=direct，检测结果另列assessment查询和analysis_facts。scenario.instruction_basis概括操作依据，不因为独立知识查询而改变操作路线。只有操作本身要求按条款生成时才用clauses。
+- requested_output必须单独判断用户要什么输出，不能从instruction_basis或条款含动作反推。仅解释来源、询问应发什么命令、判断能否执行时kind=answer，operations为空，诉求保留在queries；“调度换流阀出水温度保护动作了，按规定该发什么命令？”和“80MW是条款规定的吗？”均仅回答。明确请求指令草案、候选、给我看看指令、按条件生成，或直接指示设备动作时kind=candidate，source_text逐字引用本次实际请求，不能仅引用被咨询的动作名。无须用户使用固定关键词，不推测下发授权；请求预览但不执行仍是candidate。混合问题仅为确实请求生成的部分列operations，其他部分列queries；本字段与request_controls.analysis_only配合，不能把咨询新增成操作。有歧义才clarification，不要求用户重述已明确的请求。
 - scenario.instruction_basis必须填写direct|clauses|none：用户直接指定操作用direct；要求依据条款/标准判断并生成建议指令用clauses（包括先判断能否形成指令）；仅查询或分析用none。该字段控制处理路线，不代表已满足授权、来源或设备条件。
 - “只生成候选指令/预览，不实际执行/下发”允许生成，analysis_only=false；“只分析，不要生成指令”才是analysis_only=true。生成候选与实际下发是不同诉求，不得混为一谈。
 - 逐项operations/queries/prohibitions是任务的权威记录，intent、actions、scenario.query_kind是其摘要，后台统一推导。先完整识别所有诉求，再填写摘要，不因整句只能有一个query_kind而丢掉其他查询或操作。
 - context_facts每个字段提供value_text和unit_text原文证据。value为原文单位下的值，不提前换算当前状态；0.25MW填value=0.25、unit=MW、value_text=0.25、unit_text=MW，由程序换算。value_text不含设备编号、单位或其他字段的值；无数字的状态描述引用原始状态词。一个事实只取对应字段的最短连续片段，设备名字可在片段外由完整问题唯一绑定，不能将历史值、当前值、目标值混在同一个事实证据里。历史、假设、目标不能标current，目标仅入operations.parameters。
+- 当前二值状态陈述用等值事实：例如“现在有故障”是device_fault=1，“没有供电”是power_available=0；不要把已确定的状态写成!=0。真实范围或不等式保留比较符，不猜具体测量值。“只有无故障才启动”等未来执行前提另入操作conditions，不代替已经陈述的当前事实。
 - 指代按设备类型和目录归属消解：“主变及其风机……该风机”指风机，“另一台”仅在对应场景候选唯一时可确定；不能因为最近提及某台主变就将其当成附属设备，也不能把多个候选强选成一个。
 - 目录reference_context只提供身份关系，不提供本次操作授权。unique_alternatives由当前场景的两台同类型设备和最近历史唯一提及的那台按排除法计算；本次确实问“另一台”时应使用对应other_device_id，无须因为用户没有重复编号或归属就要求澄清。它与显式编号冲突或存在额外候选时仍须澄清。
 - operations只列本次肯定要求的操作。禁止/取消某个动作另列prohibitions，不能把“不要停止、请启动”误判为否定启动；该例operations为start、prohibitions为stop。只有无条件禁止整次生成或执行才设置analysis_only=true。当前状态“未启动”不是禁止启动。
@@ -64,7 +71,7 @@ JSON字段：
 - 数值和单位的等价换算由程序统一核对，不因与模板单位不同就要求澄清。严格区分SI前缀大小写：MW为兆瓦、mW为毫瓦、kW为千瓦；120mW=0.00012kW，0.12MW=120kW。保留原单位证据，parameters按模板单位填写；不能把小写m擅自改成大写M。
 - 明确用户执行前提保留conditions，并为每个条件提供condition_evidence:[{"expression":"与conditions相同表达式","source_text":"用户明确限制该操作的原文","kind":"user_condition"}]。只是陈述当前无故障后要求启动时context_kind=background、conditions=[]，当前状态放context_facts。模板自带联锁不写成用户条件。
 - owner_id描述目录归属即可，用户没有重复主变名称时也不虚构原文归属；target_text保留能证明目录设备身份的原始名称。查询后承接操作可共同使用包含明确设备和代词的完整原句作为source_text，不改写原话。
-- 设备未知、同名、多候选或确实缺少目标值时，明确填写clarifications以及相关行clarification，可保留空device_id；这是正常业务澄清，不要输出假设备，也不要把需要澄清的请求写成确定操作。
+- 设备未知、同名、多候选时，填写相关行clarification，可保留空device_id；这是正常业务澄清，不要输出假设备。设备与动作已确定而原文未写目标值时，保留该操作、parameters为空，不因目标未写就提前clarification：后端统一核对业务参数及设备已登记目标，确实都缺少时再追问；不得自行猜值。其他真实歧义与矛盾仍须说明。
 - 通用标准要求、限值或出处咨询属于主题查询，device_id留空，不需要在模拟目录中选择设备实例；例如“主变的顶层油温升允许多少K，给出处”不能因目录有两台主变而要求选择。只有查询具体设备当前状态、执行操作或按具体设备参数评估时才需要确定实例。适用标准的电压等级/设备类别不明时可说明资料范围，不猜测标准。
 - 仅查询某个当前测量值时，只列device_status，不额外添加assessment/standard_query；requested_fields可列目录中所问字段。能力、当前值和前置条件问题应尽量直接形成相应queries，而不因目录归属无需重复就要求用户澄清。
 - 用户只分析某设备动作的执行前提时，operations=[]，queries须保留该设备的device_readiness和requested_action，不得因为禁止生成而同时清空查询。例如“只有A供电正常才能启动，但这次只分析，不要生成指令”是检查A的start前提；analysis_only=true不取消分析诉求。
@@ -246,6 +253,14 @@ def validate_semantic_plan(data: dict[str, Any]) -> list[str]:
         errors.append('context_facts须为含设备、参数、原文、标量值、单位及current/reference用途的最多16项列表')
     if data.get('scenario', {}).get('context_kind', 'none') not in ('none', 'background', 'precondition', 'uncertain'):
         errors.append('context_kind未正确区分背景与执行前提')
+    analytical = data.get('analysis_facts', [])
+    if (not isinstance(analytical, list) or len(analytical)>16 or any(
+            not isinstance(row, dict) or any(not isinstance(row.get(k),str) or not row[k].strip() for k in ('parameter','source_text'))
+            or not isinstance(row.get('device_id',''),str) or type(row.get('value')) not in (str,int,float,bool)
+            or row.get('usage') not in ('current','reference')
+            or any(not isinstance(row.get(k,''),str) for k in ('unit','value_text','unit_text','subject','operator'))
+            for row in analytical)):
+        errors.append('analysis_facts须保留原文、参数、标量值、单位和用途；设备编号可空')
     if 'request_controls' in data:
         controls = data['request_controls']
         if (not isinstance(controls, dict) or type(controls.get('analysis_only')) is not bool
@@ -268,6 +283,8 @@ def validate_semantic_plan(data: dict[str, Any]) -> list[str]:
                 errors.append(f'{prefix}缺少文本字段')
             if name == 'queries' and row.get('query_kind') not in ('device_status', 'device_capability', 'device_readiness', 'standard_query', 'assessment', 'other'):
                 errors.append(f'{prefix}查询类型无效')
+            if name == 'operations' and 'instruction_basis' in row and row['instruction_basis'] not in ('direct','clauses'):
+                errors.append(f'{prefix}操作依据类型无效')
             if name == 'queries' and row.get('query_kind') == 'device_readiness':
                 if not isinstance(row.get('requested_action'), str) or not row['requested_action'].strip():
                     errors.append(f'{prefix}缺少待判断的requested_action')

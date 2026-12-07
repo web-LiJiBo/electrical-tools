@@ -45,10 +45,16 @@ class RemoteModelDecomposer:
         try:
             raw_output = self._request(query, scenario_hint, conversation_context or [], catalog_context)
             parsed = extract_json_object(raw_output)
+            from ..application.analysis_facts import partition_analysis_facts, verify_analysis_facts
+            partition_analysis_facts(parsed)
             output = validate_decomposition(parsed, raw_output=raw_output)
             if not output.valid:
                 raise ModelCallError("invalid_model_output")
+            verify_analysis_facts(parsed.get('analysis_facts', []), query)
             if output.scenario.get('instruction_basis') not in ('direct', 'clauses', 'none'):
+                raise ModelCallError('invalid_model_output')
+            from ..application.request_controls import request_controls_error
+            if parsed.get('requested_output') is None or request_controls_error(parsed, query):
                 raise ModelCallError('invalid_model_output')
             missing = []
             if not output.scenario.get("device_type"):
@@ -75,7 +81,9 @@ class RemoteModelDecomposer:
                 raw_output=output.raw_output,
                 operations=parsed.get('operations'), queries=parsed.get('queries'),
                 request_controls=parsed.get('request_controls'),
+                requested_output=parsed['requested_output'],
                 context_facts=parsed.get('context_facts', []),
+                analysis_facts=parsed.get('analysis_facts', []),
                 prohibitions=parsed.get('prohibitions', []),
                 retrieval_terms=parsed.get('retrieval_terms', []),
                 clarifications=parsed.get('clarifications', []),

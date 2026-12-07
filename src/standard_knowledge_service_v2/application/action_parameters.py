@@ -92,6 +92,59 @@ def _target_tokens(query, parameter):
             yield match
 
 
+def resolve_operation_parameters(query, template, model_parameters, business_parameters, operation, device):
+    """Resolve one target once, retaining its explicit or configured origin."""
+    if not isinstance(model_parameters, dict) or not isinstance(business_parameters, dict):
+        return {}, [], '动作参数必须是字段字典'
+    if any(k in model_parameters and model_parameters[k] != v for k,v in business_parameters.items()):
+        return {}, [], '正文目标值与业务参数不一致，请核对。'
+    parameter=template.get('parameter')
+    scoped={'constraints': [], 'parameter_evidence': operation.get('parameter_evidence', []),
+            'model_parameters': {}, 'business_parameters': {}}
+    stated,error=resolve_action_parameters(query,template,{},scoped)
+    if error: return {}, [], error
+    fact=template.get('configured_parameter_fact')
+    configured=device.get('runtime_facts', {}).get(fact) if fact else None
+    if parameter in model_parameters and parameter not in stated and parameter not in business_parameters:
+        try:
+            if configured is None or _number(model_parameters[parameter]) != _number(configured):
+                return {}, [], '模型给出的目标缺少对应依据，请明确操作目标；当前值和额定值不能作为目标。'
+        except ValueError as exc:
+            return {}, [], str(exc)
+    scoped.update(model_parameters=model_parameters,business_parameters=business_parameters)
+    if parameter not in stated and configured is not None:
+        scoped['configured_parameters']={parameter:configured}
+    if parameter in stated and parameter in model_parameters:
+        try:
+            if _number(stated[parameter]) != _number(model_parameters[parameter]):
+                return {}, [], '问题中的目标值与模型理解不一致，请核对目标。'
+        except ValueError as exc: return {}, [], str(exc)
+    values,error=resolve_action_parameters(query,template,{**model_parameters,**business_parameters},scoped)
+    if error: return {}, [], error
+    origin=None
+    if parameter and parameter not in values and configured is not None:
+        try:
+            number=_number(configured)
+            values[parameter]=int(number) if number==number.to_integral_value() else float(number)
+        except ValueError:
+            return {}, [], '设备配置的操作目标值无效，请核对配置。'
+        origin='device_configuration'
+    elif parameter in stated: origin='question'
+    elif parameter in business_parameters: origin='business_parameters'
+    elif parameter in values and configured is not None: origin='device_configuration'
+    if parameter and parameter not in values:
+        return {}, [], f'尚无可用的操作目标值，请补充目标值（单位：{template.get("unit") or "按设备配置"}）。'
+    sources=[]
+    if origin:
+        source=dict(origin=origin,parameter=parameter,value=values[parameter],unit=template.get('unit',''))
+        if origin=='device_configuration':source['field']='runtime_facts.'+fact
+        if origin=='question':source['source_text']=query
+        sources.append(source)
+    if parameter in business_parameters and origin!='business_parameters':
+        sources.append(dict(origin='business_parameters',parameter=parameter,value=business_parameters[parameter],unit=template.get('unit','')))
+    return values,sources,''
+
+
 def resolve_action_parameters(query, template, parameters, understanding=None):
     """Never pick one value when text, model and business parameters disagree."""
     if not isinstance(parameters, dict):

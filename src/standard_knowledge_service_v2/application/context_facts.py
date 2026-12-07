@@ -43,8 +43,15 @@ def apply_user_inputs(pipeline, request, understanding):
     updates, skipped = collect_inputs(profiles, understanding.context_facts,
         request.parameters.get('device_facts', {}), request.query,
         runtime.catalog.scenarios.get(snapshot.get('scenario_id'), {}))
-    report = runtime.apply_fact_inputs(snapshot['session_id'], updates, expected_version=snapshot['version'])
+    pending = [row for row in skipped if row.get('status') == 'unresolved_current']
+    from .analysis_facts import analytical_control_uncertainties
+    pending += analytical_control_uncertainties(understanding, profiles,
+        runtime.catalog.scenarios.get(snapshot.get('scenario_id'), {}))
+    adopted={(row['device_id'],row['field']) for row in updates}
+    pending=[row for row in pending if (row['device_id'],row['field']) not in adopted]
+    report = runtime.apply_fact_inputs(snapshot['session_id'], updates, expected_version=snapshot['version'], unresolved=pending)
     report['skipped'] = skipped
+    report['analysis_facts'] = deepcopy(getattr(understanding,'analysis_facts',[]))
     return report
 
 
@@ -133,6 +140,11 @@ def annotate_context(data):
             for row in value:
                 visit(row)
     visit(data)
+    if report.get('unresolved'):
+        notice = '部分当前状态仍待核实，相关操作不能沿用模拟预设判为满足条件；详情见“系统理解”。'
+        text = data.setdefault('answer', {}).setdefault('text', '')
+        if notice not in text:
+            data['answer']['text'] = text + '\n' + notice
     if applied:
         data['simulation_inputs'] = {**report, 'applied': applied}
         conflicts = [row for row in applied if row.get('conflict')]
@@ -155,7 +167,7 @@ def annotate_context(data):
     data['context_fact_comparison'] = rows
     data.setdefault('answer', {}).setdefault('text', '')
     notice = '未采用的背景数据仍保留来源，详情见“系统理解”。'
-    if applied:
+    if applied or report.get('unresolved'):
         return
     if notice not in data['answer']['text']:
         data['answer']['text'] += '\n' + notice

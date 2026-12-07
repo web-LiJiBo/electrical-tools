@@ -2,7 +2,7 @@
 from copy import deepcopy
 import re
 
-from .action_parameters import resolve_action_parameters
+from .action_parameters import resolve_operation_parameters
 from ..decomposition.evidence import reference_text, catalog_spans
 from .action_request import action_request_restriction
 from .simulation_access import simulation_runtime
@@ -66,7 +66,7 @@ def _mentions(text, devices, *, nested=False):
     return {key for key, _, _ in catalog_spans(text, devices, nested=nested)}
 
 
-_ROLES = {'cooling_fan': r'风机|风扇', 'oil_pump': r'油泵', 'tap_changer': r'调压|档位',
+_ROLES = {'cooling_fan': r'风机|风扇', 'oil_pump': r'(?:冷却)?油泵', 'tap_changer': r'调压|档位',
           'breaker': r'断路器', 'disconnector': r'隔离开关', 'earthing_switch': r'接地开关',
           'inverter': r'逆变器', 'battery_pcs': r'储能(?:变流器)?'}
 
@@ -161,7 +161,9 @@ def bind_target(item, query, devices, profile, *, previous=None, conversation_co
     same_type = {value for value in mentioned if by_id[value]['device_type'] == device['device_type']}
     if same_type and key not in same_type:
         return '', '原文设备名称与识别编号不一致，请明确目标。'
-    if len(same_type) > 1 and not owner:
+    owner_grounded = (device['device_type'] != 'transformer' and owner
+                      and (_mentions(source, devices, nested=True) & owners) == {owner})
+    if len(same_type) > 1 and not owner_grounded:
         return '', '原文存在多个同名候选设备，请使用完整名称或唯一编号。'
     role = next((kind for kind, pattern in _ROLES.items() if re.search(pattern, target)), None)
     if role is None and owner and 'action' not in item:
@@ -369,8 +371,14 @@ def factual_answer(results):
                 lines.extend(check.get('reason', '') for check in readiness.get('checks', []))
             else:
                 values = {**device.get('state', {}), **device.get('runtime_facts', {})}
-                requested = item.get('requested_fields') or list(values)
-                lines.append(name + '：' + '；'.join(f'{FIELD_NAMES.get(key, key)}：{values[key]}' for key in requested if key in values))
+                requested = item.get('requested_fields') or list(device.get('state', {}))
+                def shown(key):
+                    if values[key] is None:
+                        return '待核实'
+                    if key == 'running' and type(values[key]) is bool:
+                        return '运行中' if values[key] else '未运行'
+                    return values[key]
+                lines.append(name + '：' + '；'.join(f'{FIELD_NAMES.get(key, key)}：{shown(key)}' for key in requested if key in values))
     return '\n'.join(lines)
 
 
@@ -462,13 +470,12 @@ def validate_operation_rows(pipeline, request, snapshot, devices, profile, under
         if len(rows) > 1 and request.parameters.get('action_parameters'):
             return blocked('多条操作不能共用动作参数，请把各项目标写入对应正文。')
         template = available.get(action, {})
-        parameters = item['parameters']
         supplied = request.parameters.get('action_parameters', {})
-        if not isinstance(supplied, dict) or any(key in parameters and parameters[key] != value for key, value in supplied.items()):
-            return blocked('正文目标值与业务参数不一致，请核对。')
-        parameters = {**parameters, **supplied}
         from .mixed_operation_preview import _assignment_scope
+        from .analysis_facts import describes_analytical_value
         for constraint in understanding.constraints:
+            if describes_analytical_value(constraint, understanding):
+                continue
             if describes_observation(constraint, understanding, devices=devices, scenario=profile):
                 continue
             if not any(constraint.get(field) not in (None, '') for field in ('operator', 'value', 'condition')):
@@ -491,30 +498,11 @@ def validate_operation_rows(pipeline, request, snapshot, devices, profile, under
                 for operation in rows for condition in operation['conditions'])
             if not retained:
                 return blocked('整句包含未保留到执行校验的附加条件，未生成无条件预览。')
-        scoped = {'actions': [action], 'constraints': [], 'scenario': {}, 'parameter_evidence': item.get('parameter_evidence', []), 'model_parameters': item['parameters'], 'business_parameters': supplied}
-        configured_parameter = template.get('configured_parameter_fact') if cited else None
-        if configured_parameter:
-            device = next(device for device in devices if device['device_id'] == device_id)
-            value = device.get('runtime_facts', {}).get(configured_parameter)
-            if value is not None:
-                scoped['configured_parameters'] = {template['parameter']: value}
-        inferred, reason = resolve_action_parameters(item['source_text'], template, item['parameters'], scoped)
-        if (template.get('parameter') in item['parameters'] and template['parameter'] not in inferred and not reason
-                and template['parameter'] not in supplied):
-            return blocked('模型动作参数缺少原文目标值证据，请明确数值和单位。')
-        if template.get('parameter') in supplied and not item.get('parameter_evidence'):
-            inferred.pop(template['parameter'], None)
-        parameters, reason = resolve_action_parameters(item['source_text'], template, parameters, scoped)
+        device = next(device for device in devices if device['device_id'] == device_id)
+        parameters, parameter_sources, reason = resolve_operation_parameters(
+            item['source_text'], template, item['parameters'], supplied, item, device)
         if reason:
             return blocked(reason)
-        parameter_sources = []
-        parameter = template.get('parameter')
-        if parameter in inferred:
-            parameter_sources.append({'origin': 'device_configuration' if configured_parameter and not item.get('parameter_evidence') else 'question', 'parameter': parameter,
-                'source_text': item['source_text'], 'value': inferred[parameter], 'unit': template.get('unit', '')})
-        if parameter in supplied:
-            parameter_sources.append({'origin': 'business_parameters', 'parameter': parameter,
-                'value': supplied[parameter], 'unit': template.get('unit', '')})
         previews.append({'device_id': device_id, 'display_name': runtime.catalog.devices[device_id]['display_name'],
             'protocol': runtime.catalog.devices[device_id]['protocol'], 'action': action,
             'action_name': template.get('display_name', action), 'parameter_unit': template.get('unit', ''),
@@ -573,7 +561,12 @@ def operation_previews(pipeline, request, snapshot, devices, profile, understand
         base['simulation_batch'] = {'status': 'generated' if count == len(previews) else 'partial' if count else 'blocked',
             'items': previews, 'generated_count': count, 'blocked_count': len(previews) - count,
             'device_count': len(ids), 'execution_mode': 'individual_confirmation', 'simulation_only': True}
-    base['answer'] = {'text': (f'已识别{len(ids)}台设备、{len(previews)}条操作，{count}条可预览；尚未执行。' if count else '\n'.join((row.get('display_name') or row['device_id']) + '：' + row['preview'].get('explanation', '条件未通过') for row in previews))}
+    from .answer_summary import blocked_preview_summary
+    failures = [(row.get('display_name') or row['device_id']) + '：'
+                + blocked_preview_summary(row['preview'], runtime.catalog.devices[row['device_id']])
+                for row in previews if row['preview']['status'] != 'generated']
+    text = f'已识别{len(ids)}台设备、{len(previews)}条操作，{count}条可预览；尚未执行。' if count else ''
+    base['answer'] = {'text': '\n'.join([*([text] if text else []), *failures])}
     if factual_results:
         import json
         base['query_results'] = factual_results

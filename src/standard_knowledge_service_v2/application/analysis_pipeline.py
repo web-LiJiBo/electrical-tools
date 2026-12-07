@@ -113,10 +113,13 @@ class AnalysisPipeline:
             catalog = simulation_runtime(self).catalog
             decomposed = normalize_plan(decomposed, request.query, catalog, request.parameters, request.conversation_context)
             questions = clarification_questions(decomposed, catalog)
+            identity_pending = [row['clarification'] for row in [*(decomposed.operations or []), *(decomposed.queries or [])]
+                                if row.get('clarification') and row.get('device_id') not in catalog.devices]
             # Establish clause support before asking for execution details.
             # Keep original questions for the advice and conversion checks.
-            if questions and decomposed.scenario.get('instruction_basis') != 'clauses':
-                return self._respond(request, 'uncertain', unresolved_response(self, request, decomposed, questions), [], [])
+            if questions and (decomposed.scenario.get('instruction_basis') != 'clauses' or identity_pending):
+                pending = list(dict.fromkeys(identity_pending)) if identity_pending else questions
+                return self._respond(request, 'uncertain', unresolved_response(self, request, decomposed, pending), [], [])
             if decomposed.prohibitions and not decomposed.operations and not decomposed.queries:
                 return self._respond(request, 'answered', {'simulation_factual': True,
                     'decomposition': decomposed.to_dict(), 'candidate_instruction': None,
@@ -124,8 +127,20 @@ class AnalysisPipeline:
         input_report = None
         if request.parameters.get('simulation_mode') is True:
             from .context_facts import apply_user_inputs
+            from ..instruction_engine.simulation_inputs import DeviceIdentityError
             try:
                 input_report = apply_user_inputs(self, request, decomposed)
+            except DeviceIdentityError as exc:
+                from .semantic_resolution import unresolved_response
+                # Do not claim uncertain observations as current facts. A
+                # knowledge-only request can still explain the source rules.
+                from copy import deepcopy
+                scoped = deepcopy(decomposed)
+                scoped.context_facts = []
+                data = unresolved_response(self, request, scoped, [str(exc)])
+                data['decomposition'] = decomposed.to_dict()
+                data['simulation_inputs'] = {'applied': [], 'error': str(exc)}
+                return self._respond(request, 'uncertain', data, [], [])
             except (KeyError, ValueError, TypeError) as exc:
                 reason = f'补充参数未采用：{exc}'
                 return self._respond(request, 'uncertain', {'simulation_factual': True,
@@ -138,6 +153,8 @@ class AnalysisPipeline:
         from copy import deepcopy
         scoped = deepcopy(decomposed)
         scoped.operations, scoped.queries, scoped.actions = [], questions, []
+        scoped.scenario['instruction_basis'] = 'none'
+        scoped.requested_output = {'kind': 'answer', 'source_text': ''}
         scoped.intent = 'search'
         scoped.scenario['query_kind'] = 'standard_query' if any(item['query_kind'] == 'standard_query' for item in questions) else 'assessment'
         scoped.entities = deepcopy(decomposed.entities)
@@ -154,9 +171,15 @@ class AnalysisPipeline:
 
     def _analyze_decomposed(self, request, decomposed, *, review_context=None, process_questions=True, input_report=None, emit_audit=True):
         """Keep review state request-local; no preview exists before approval."""
+        from .request_controls import project_requested_output
+        from copy import deepcopy
+        decomposed = deepcopy(decomposed)
+        project_requested_output(decomposed)
+        from .analysis_facts import uses_analytical_knowledge
         clause_route = (decomposed.source == 'model_api' and not decomposed.clause_context
                         and (decomposed.scenario.get('instruction_basis') == 'clauses'
-                             or request.parameters.get('simulation_mode') is not True))
+                             or request.parameters.get('simulation_mode') is not True
+                             or uses_analytical_knowledge(decomposed)))
         from .operation_review import review_packet, review_operations
         from .semantic_operations import catalog_context
         def respond(*args):
@@ -554,7 +577,11 @@ class AnalysisPipeline:
                 data['report'] = self.report_generator.generate({'context': data.get('context', {}),
                     'clauses': evidence, 'instruction': data.get('candidate_instruction'),
                     'advice': data.get('advice'), 'validation': data.get('validation', {}), 'warnings': warnings}).to_dict()
-        from .request_controls import analysis_only_requested
+        from .request_controls import analysis_only_requested, candidate_requested, withhold_candidates
+        if not candidate_requested(data.get('decomposition', {})):
+            withhold_candidates(data)
+            if status == 'generated':
+                status = 'answered'
         if analysis_only_requested(data.get('decomposition', {})):
             data['candidate_instruction'] = None
             for name in ('simulation_preview', 'simulation_batch', 'simulation_plan', 'instruction_generation'):

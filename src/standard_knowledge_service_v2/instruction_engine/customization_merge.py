@@ -17,7 +17,7 @@ def _same(a, b):
     return json.dumps(a, sort_keys=True, allow_nan=False) == json.dumps(b, sort_keys=True, allow_nan=False)
 
 
-def preview(current, incoming, resolutions=None, instruction_library=()):
+def preview(current, incoming, resolutions=None, instruction_library=(), device_catalog=()):
     """Conflicts are stable keys for explicit current/incoming user choices."""
     original = deepcopy(current)
     try:
@@ -100,6 +100,14 @@ def preview(current, incoming, resolutions=None, instruction_library=()):
         used = {r['instruction_id'] for r in merged['bindings']}
         skipped = sorted(affected - used)
         merged['instructions'] = [r for r in merged['instructions'] if r['instruction_id'] not in skipped]
+        from .device_names import DeviceNameRegistry
+        if not any(not conflict['resolution'] for conflict in conflicts):
+            merged_ids = {row['device_id'] for row in merged['devices']}
+            names = DeviceNameRegistry(row for row in device_catalog if row['device_id'] not in merged_ids)
+            for row in merged['devices']:
+                for value in [row.get('display_name', ''), *row.get('aliases', [])]:
+                    names.check(value, row['device_id'])
+                names.add(row)
         counts['conflicts'] = len(conflicts)
         unresolved = any(not c['resolution'] for c in conflicts)
         if 'device_types' in merged:

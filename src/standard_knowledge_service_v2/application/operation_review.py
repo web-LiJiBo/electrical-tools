@@ -7,6 +7,8 @@ from ..decomposition.model_errors import MESSAGES, model_error_code
 
 
 REVIEW_PROMPT = '''OPERATION_PLAN_REVIEW
+analysis_facts仅用于知识判断，不是写入设备的当前状态或执行许可；不能因为通用检测值未绑定模拟设备就要求补编号。设备实际操作仍须逐项核验明确身份、动作、条件和目标，不能把另一个条款查询变成操作或其授权依据。
+requested_output独立说明用户所需输出，不代表条款支持或条件已满足。kind=candidate时仍须按source_text与完整query确认用户确实请求候选；“该发什么命令”“这是条款规定的吗”“适合执行吗”等咨询本身不等于生成请求。含混或只查询时不能以走条款路线代替生成授权。只核验确实要求生成的任务，混合问题中的其他查询不能被擅自增加为操作。请求“给我看看指令/预览、不执行”足以请求候选，无需另行下发授权。
 你是独立的电力设备操作语义复核员，只复核首轮清单，不生成、修正、补全或执行操作。
 输入query是用户本次完整原文；operations、queries是首轮理解清单；catalog是设备目录、
 条款支持包含原文明确动作，或原文明示的设备运行状态要求与目录动作的直接对应；用户已要求候选时，后者可形成模拟预览，须标明状态要求的转换，不能称为正式现场操作授权。不要仅因缺少“授权执行”字样或来源身份待核验而否定模拟候选；限值和试验清单仍不能经额外物理推断授权停机、跳闸、合闸。
@@ -92,8 +94,10 @@ def review_packet(query, understanding, catalog, conversation_context=None):
     return deepcopy({'query': query, 'operations': operations or field('operations'),
                      'queries': field('queries'), 'catalog': catalog,
                      'context_facts': field('context_facts'), 'scenario': field('scenario'),
+                     'analysis_facts': field('analysis_facts'),
                      'historical_facts': field('historical_facts'),
                      'prohibitions': field('prohibitions'), 'normalization_notes': field('normalization_notes'),
+                     'requested_output': field('requested_output'),
                      'conversation_context': [] if conversation_context is None else conversation_context})
 
 
