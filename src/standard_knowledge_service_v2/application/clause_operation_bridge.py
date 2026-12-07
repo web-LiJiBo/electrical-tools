@@ -24,7 +24,8 @@ def execute_cited_plan(pipeline, request, data, instruction, sources, snapshot, 
     names = {field.name for field in fields(DecompositionResult)} - {'missing_fields', 'clause_context'}
     plan = DecompositionResult(**{key: deepcopy(value) for key, value in original.items() if key in names})
     plan.missing_fields = [MissingField(**row) for row in original.get('missing_fields', [])]
-    evidence, notes, operations, operation_evidence, rejected = [], [], [], [], []
+    evidence, notes, operations, operation_evidence = [], [], [], []
+    rejected = deepcopy(data.get('advice',{}).get('rejected_instructions',[]))
     for item in instructions:
         target = profiles.get(item['device_id'])
         if target is None:
@@ -119,13 +120,15 @@ def execute_cited_plan(pipeline, request, data, instruction, sources, snapshot, 
     data['clause_operation_plan'] = plan.to_dict()
     data['advice']['evidence'], data['advice']['analysis_notes'] = evidence, notes
     reason = result.get('control_block_reason') or result.get('answer', {}).get('text', '')
-    data['advice']['conversion'] = {'status': 'generated' if response.status == 'generated' else 'blocked',
+    generated = response.status == 'generated' or result.get('simulation_preview',{}).get('status')=='generated' or any(
+        row.get('preview',{}).get('status')=='generated' for row in result.get('simulation_batch',{}).get('items',[]))
+    data['advice']['conversion'] = {'status': 'generated' if generated else 'blocked',
         'reason': reason, 'rule_ids': list(dict.fromkeys(rid for item in instructions for rid in item['rule_ids'])), 'basis': 'cited_unified_operation_plan'}
     data['advice']['unsupported_operations'] = rejected
     data.setdefault('answer', {}).setdefault('text', '')
     data['answer']['text'] += '\n' + result.get('answer', {}).get('text', '')
     if rejected:
         data['answer']['text'] += '\n' + '\n'.join(
-            f"{runtime.catalog.devices[row['device_id']].get('display_name', row['device_id'])}：{row['reason']}"
+            f"{runtime.catalog.devices.get(row['device_id'],{}).get('display_name', row['device_id'] or '未识别操作')}：{row['reason']}"
             for row in rejected)
-    return 'partial' if rejected and response.status == 'generated' else response.status, ''
+    return 'partial' if rejected and generated else response.status, ''

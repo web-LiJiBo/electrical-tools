@@ -42,6 +42,8 @@ class DecompositionResult:
     normalization_notes: list[str] = field(default_factory=list)
     # Server-owned provenance, never populated from a model or request JSON.
     clause_context: dict[str, Any] | None = None
+    # Server-owned per-item generation vetoes, never read from remote output.
+    generation_diagnostics: list[dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)

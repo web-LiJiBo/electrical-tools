@@ -45,6 +45,19 @@ class RemoteModelDecomposer:
         try:
             raw_output = self._request(query, scenario_hint, conversation_context or [], catalog_context)
             parsed = extract_json_object(raw_output)
+            for operation in parsed.get('operations',[]) if isinstance(parsed.get('operations'),list) else []:
+                if isinstance(operation,dict):
+                    for field in ('review_role','diagnostic_reason','diagnostic_code'):
+                        operation.pop(field,None)
+            # Read-only output needs no generation authorization excerpt. Drop
+            # an unusable optional excerpt; preserve the full provider output.
+            # Candidate requests still require literal authorization evidence.
+            output_request=parsed.get('requested_output')
+            if (isinstance(output_request,dict) and output_request.get('kind')=='answer'
+                    and isinstance(output_request.get('source_text'),str)):
+                compact=lambda value: ''.join(value.split()).casefold()
+                if compact(output_request['source_text']) not in compact(query):
+                    output_request['source_text']=''
             from ..application.analysis_facts import partition_analysis_facts, verify_analysis_facts
             partition_analysis_facts(parsed)
             output = validate_decomposition(parsed, raw_output=raw_output)

@@ -263,6 +263,9 @@ class AnalysisPipeline:
                     data.setdefault('decomposition', decomposed.to_dict())
                     return respond(request, status, data, evidence, warnings)
         knowledge = None
+        if context is not None and prepared is None and not decomposed.clause_context:
+            from .generation_diagnostics import attach_generation_diagnostics
+            attach_generation_diagnostics(self,request,decomposed,context)
         if not clause_route and process_questions and questions and (decomposed.operations or factual):
             knowledge = self._question_response(request, decomposed, questions, context)
         review = knowledge.data.get('operation_review') if knowledge is not None else None
@@ -279,6 +282,7 @@ class AnalysisPipeline:
                     data['query_results'] = [{'query_kind': 'knowledge', 'status': knowledge.status, 'data': knowledge.data, 'evidence': knowledge.evidence}]
                 return respond(request, 'partial' if review.get('status') == 'failed' else 'uncertain', data, [], [])
             if decomposed.operations:
+                decomposed.generation_diagnostics = deepcopy(context.get('generation_diagnostics',[]))
                 from ..decomposition.intent_classifier import IntentClassification
                 intent = IntentClassification('instruction', intent.confidence,
                     (*intent.reasons, '受限操作清单已完成后台编译和独立语义复核，仍须逐步核验与确认'), intent.model_intent)

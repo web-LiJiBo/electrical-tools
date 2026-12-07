@@ -25,6 +25,21 @@ def test_analysis_only_still_wins_over_candidate_output():
     assert not controls.candidate_requested(p)
 
 
+def test_readonly_output_may_drop_unused_nonliteral_authorization_excerpt(monkeypatch):
+    import json
+    from standard_knowledge_service_v2.decomposition import RemoteModelConfig,RemoteModelDecomposer
+    raw=dict(intent='search',entities=[],actions=[],constraints=[],standard_refs=[],keywords=['咨询'],confidence=.9,
+        scenario=dict(query_kind='standard_query',instruction_basis='none'),operations=[],queries=[],context_facts=[],analysis_facts=[],
+        requested_output=dict(kind='answer',source_text='第一问……第二问'),request_controls=dict(analysis_only=False,source_text=''))
+    model=RemoteModelDecomposer(RemoteModelConfig('https://example.test','test'))
+    monkeypatch.setattr(model,'_request',lambda *a:json.dumps(raw))
+    result=model.decompose('第一问？第二问？')
+    assert result.source=='model_api' and result.requested_output['source_text']==''
+    assert json.loads(result.raw_output)['requested_output']['source_text']=='第一问……第二问'
+    raw['requested_output']['kind']='candidate'
+    assert model.decompose('第一问？第二问？').source!='model_api'
+
+
 def test_readonly_operation_is_projected_to_query_without_losing_task():
     row=dict(device_id='D',owner_id='',target_text='阀',source_text='阀该发什么命令？',action='runback_power',clarification='',conditions=[],parameters={})
     p=DecompositionResult(intent='instruction',operations=[row],queries=[],scenario={'instruction_basis':'clauses'},requested_output=dict(kind='answer',source_text='阀该发什么命令？'))

@@ -24,6 +24,15 @@ def partition_analysis_facts(parsed):
 def verify_analysis_facts(facts, query):
     from ..instruction_engine.fact_evidence import verify_fact_value
     from ..instruction_engine.simulation_inputs import normalize_value
+    def normalize_analysis_value(value,unit,spec):
+        # Read-only analytical durations do not register new device/action units.
+        from decimal import Decimal
+        time_units={'s':'1','秒':'1','ms':'0.001','毫秒':'0.001','min':'60','分钟':'60','h':'3600','小时':'3600'}
+        target=spec.get('unit','')
+        if unit in time_units and target in time_units:
+            value=float(Decimal(str(value))*Decimal(time_units[unit])/Decimal(time_units[target]))
+            unit=target
+        return normalize_value(value,unit,spec)
     compact=lambda x: re.sub(r'\s+','',str(x))
     for fact in facts:
         if not compact(fact['source_text']) or compact(fact['source_text']) not in compact(query):
@@ -32,7 +41,7 @@ def verify_analysis_facts(facts, query):
         kind='boolean' if type(value) is bool else 'integer' if type(value) is int else 'number' if type(value) is float else 'enum'
         if kind=='enum' and compact(value) != compact(fact.get('value_text', value)):
             raise ValueError('分析取值与原文值不一致')
-        verify_fact_value(fact,dict(device_id='',aliases=[]),dict(type=kind,unit=fact.get('unit','')),normalize_value)
+        verify_fact_value(fact,dict(device_id='',aliases=[]),dict(type=kind,unit=fact.get('unit','')),normalize_analysis_value)
 
 
 def uses_analytical_knowledge(understanding):

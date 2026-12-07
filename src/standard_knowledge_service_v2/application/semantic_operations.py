@@ -382,7 +382,7 @@ def factual_answer(results):
     return '\n'.join(lines)
 
 
-def validate_operation_rows(pipeline, request, snapshot, devices, profile, understanding, *, allow_restrictions=False):
+def validate_operation_rows(pipeline, request, snapshot, devices, profile, understanding, *, allow_restrictions=False, isolate_parameter_errors=False):
     """Validate bindings and parameters without issuing server-owned commands.
 
     Restriction compilation is a separate server responsibility. Enabling it here
@@ -502,11 +502,14 @@ def validate_operation_rows(pipeline, request, snapshot, devices, profile, under
         parameters, parameter_sources, reason = resolve_operation_parameters(
             item['source_text'], template, item['parameters'], supplied, item, device)
         if reason:
-            return blocked(reason)
+            from .advice_outcomes import independent
+            if not isolate_parameter_errors or not independent(rows):
+                return blocked(reason)
         previews.append({'device_id': device_id, 'display_name': runtime.catalog.devices[device_id]['display_name'],
             'protocol': runtime.catalog.devices[device_id]['protocol'], 'action': action,
             'action_name': template.get('display_name', action), 'parameter_unit': template.get('unit', ''),
             'parameters': parameters, 'parameter_sources': parameter_sources,
+            'parameter_error':reason,
             'source_query': item['source_text'], 'scoped_query': item['source_text'],
             'decomposition': understanding.to_dict(), 'semantic_operation': deepcopy(item), 'unsupported': unsupported})
         previous = device_id
@@ -532,7 +535,7 @@ def operation_previews(pipeline, request, snapshot, devices, profile, understand
             'context': {'scenario': snapshot['scenario_id']}, 'candidate_instruction': None,
             'devices': [], 'dispatch_allowed': False, 'semantic_plan': True}
     previews, factual_results, reason = validate_operation_rows(pipeline, request, snapshot, devices, profile, understanding,
-                                                              allow_restrictions=allow_restrictions)
+                                                              allow_restrictions=allow_restrictions,isolate_parameter_errors=True)
     if reason:
         return clarification(base, reason)
     runtime = simulation_runtime(pipeline)
@@ -543,8 +546,19 @@ def operation_previews(pipeline, request, snapshot, devices, profile, understand
     except ValueError as exc:
         return clarification(base, str(exc))
     for row, evidence in zip(previews, citations):
+        diagnostic=next((d for d in understanding.generation_diagnostics if d.get('device_id')==row['device_id']
+            and d.get('action')==row['action'] and d.get('order')==row['semantic_operation'].get('order')),None)
+        if diagnostic:
+            row['preview']={'status':'blocked','candidate':None,'command_id':None,'simulation_execution_allowed':False,
+                'reason_code':diagnostic['reason_code'],'explanation':diagnostic['reason']}
+            continue
+        if row.get('parameter_error'):
+            row['preview']={'status':'blocked','candidate':None,'command_id':None,'simulation_execution_allowed':False,
+                'reason_code':'parameter_unresolved','explanation':row['parameter_error']}
+            continue
         row['preview'] = ({'status': 'blocked', 'candidate': None, 'command_id': None,
-            'simulation_execution_allowed': False, 'explanation': '该设备不支持所请求的动作。'}
+            'simulation_execution_allowed': False, 'reason_code':'action_not_configured',
+            'explanation': '该设备尚未配置所请求的动作，请在自定义模块补充动作及报文映射。'}
             if row.pop('unsupported') else runtime.preview(snapshot['session_id'], row['device_id'], row['action'], row['parameters'],
                 expected_version=snapshot['version'], parameter_sources=row['parameter_sources'],
                 conditions=row['semantic_operation'].get('conditions', []), evidence=evidence))

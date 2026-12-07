@@ -32,6 +32,15 @@ def test_literal_analytical_value_is_checked_without_device_or_known_unit():
     with pytest.raises(ValueError):af.verify_analysis_facts([bad],observation()['source_text'])
 
 
+@pytest.mark.parametrize('text,unit_text,value_text',[('通信延时12秒','秒','12'),('通信延时12000毫秒','毫秒','12000')])
+def test_readonly_time_units_keep_literal_value_and_dimension(text,unit_text,value_text):
+    fact=dict(device_id='',parameter='通信延时',operator='=',value=12,unit='s',unit_text=unit_text,
+        value_text=value_text,usage='current',source_text=text)
+    af.verify_analysis_facts([fact],text)
+    fact['value']=13
+    with pytest.raises(ValueError):af.verify_analysis_facts([fact],text)
+
+
 def test_analysis_data_does_not_update_a_simulation_session():
     runtime=SimulationRuntime();s=runtime.create_session('all_devices')
     p=SimpleNamespace(simulation_runtime=runtime)

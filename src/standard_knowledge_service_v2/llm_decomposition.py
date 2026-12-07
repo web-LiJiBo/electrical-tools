@@ -49,14 +49,14 @@ JSON字段：
   "prohibitions": [{"device_id":"目录编号", "target_text":"原文目标", "owner_id":"所属编号或空串", "action":"被禁止动作码", "source_text":"原文禁止片段", "clarification":"问题或空串"}],
   "clarifications": ["确实缺少或歧义的信息；无问题时为空列表"],
   "request_controls": {"analysis_only": false, "source_text":"仅分析、不要生成指令等全局限制的原文片段，无限制时空字符串"},
-  "requested_output": {"kind":"answer|candidate", "source_text":"确实要求生成候选的原文片段；仅回答时可引用咨询片段"},
+  "requested_output": {"kind":"answer|candidate", "source_text":"确实要求生成候选的连续原文片段；仅回答时填空字符串"},
   "confidence": 0.0
 }
 
 统一语义约定：
 - analysis_facts是只用于本次条款分析的检测结果、参考/假设数据和工况，不更新模拟设备，可以没有设备编号。保留用户所述实测或参考用途，不把实测强改为假设。例如某电压等级变压器的局放验收测量值、某冷却方式的绕组平均温升用于判断时，不需要在目录选择某台主变；设备类别、电压、冷却方式和物理量应保留在subject/scenario/analysis_facts及检索概念中。context_facts继续记录明确对应某台已登记设备的状态，确认为current时才采用；没有明确设备的分析值不能塞入context_facts或借用相似设备编号。已指明设备的当前故障、供电和许可等不能为了绕过状态校验转为分析数据。操作目标仍只入operations.parameters，执行前提仍入conditions。
 - 每项operations额外填写instruction_basis=direct或clauses，只判断该项操作是否明确要求依据条款生成；另一个查询中的“按条款判断”不能把直接操作变成条款操作。例如“启动某设备，同时按条款判断一项检测结果”，启动的instruction_basis=direct，检测结果另列assessment查询和analysis_facts。scenario.instruction_basis概括操作依据，不因为独立知识查询而改变操作路线。只有操作本身要求按条款生成时才用clauses。
-- requested_output必须单独判断用户要什么输出，不能从instruction_basis或条款含动作反推。仅解释来源、询问应发什么命令、判断能否执行时kind=answer，operations为空，诉求保留在queries；“调度换流阀出水温度保护动作了，按规定该发什么命令？”和“80MW是条款规定的吗？”均仅回答。明确请求指令草案、候选、给我看看指令、按条件生成，或直接指示设备动作时kind=candidate，source_text逐字引用本次实际请求，不能仅引用被咨询的动作名。无须用户使用固定关键词，不推测下发授权；请求预览但不执行仍是candidate。混合问题仅为确实请求生成的部分列operations，其他部分列queries；本字段与request_controls.analysis_only配合，不能把咨询新增成操作。有歧义才clarification，不要求用户重述已明确的请求。
+- requested_output必须单独判断用户要什么输出，不能从instruction_basis或条款含动作反推。kind=answer时source_text填空字符串；candidate时逐字引用一段连续原文，不拼接不同片段或添加省略号。仅解释来源、询问应发什么命令、判断能否执行时kind=answer，operations为空，诉求保留在queries；“调度换流阀出水温度保护动作了，按规定该发什么命令？”和“80MW是条款规定的吗？”均仅回答。明确请求指令草案、候选、给我看看指令、按条件生成，或直接指示设备动作时kind=candidate，source_text逐字引用本次实际请求，不能仅引用被咨询的动作名。无须用户使用固定关键词，不推测下发授权；请求预览但不执行仍是candidate。混合问题仅为确实请求生成的部分列operations，其他部分列queries；本字段与request_controls.analysis_only配合，不能把咨询新增成操作。有歧义才clarification，不要求用户重述已明确的请求。
 - scenario.instruction_basis必须填写direct|clauses|none：用户直接指定操作用direct；要求依据条款/标准判断并生成建议指令用clauses（包括先判断能否形成指令）；仅查询或分析用none。该字段控制处理路线，不代表已满足授权、来源或设备条件。
 - “只生成候选指令/预览，不实际执行/下发”允许生成，analysis_only=false；“只分析，不要生成指令”才是analysis_only=true。生成候选与实际下发是不同诉求，不得混为一谈。
 - 逐项operations/queries/prohibitions是任务的权威记录，intent、actions、scenario.query_kind是其摘要，后台统一推导。先完整识别所有诉求，再填写摘要，不因整句只能有一个query_kind而丢掉其他查询或操作。
@@ -71,7 +71,7 @@ JSON字段：
 - 数值和单位的等价换算由程序统一核对，不因与模板单位不同就要求澄清。严格区分SI前缀大小写：MW为兆瓦、mW为毫瓦、kW为千瓦；120mW=0.00012kW，0.12MW=120kW。保留原单位证据，parameters按模板单位填写；不能把小写m擅自改成大写M。
 - 明确用户执行前提保留conditions，并为每个条件提供condition_evidence:[{"expression":"与conditions相同表达式","source_text":"用户明确限制该操作的原文","kind":"user_condition"}]。只是陈述当前无故障后要求启动时context_kind=background、conditions=[]，当前状态放context_facts。模板自带联锁不写成用户条件。
 - owner_id描述目录归属即可，用户没有重复主变名称时也不虚构原文归属；target_text保留能证明目录设备身份的原始名称。查询后承接操作可共同使用包含明确设备和代词的完整原句作为source_text，不改写原话。
-- 设备未知、同名、多候选时，填写相关行clarification，可保留空device_id；这是正常业务澄清，不要输出假设备。设备与动作已确定而原文未写目标值时，保留该操作、parameters为空，不因目标未写就提前clarification：后端统一核对业务参数及设备已登记目标，确实都缺少时再追问；不得自行猜值。其他真实歧义与矛盾仍须说明。
+- 同一设备动作缺口只在对应行clarification填写一次，不再重复写入全局clarifications；后者只记录跨行整体歧义。设备未知、同名、多候选时，填写相关行clarification，可保留空device_id；这是正常业务澄清，不要输出假设备。设备与动作已确定而原文未写目标值时，保留该操作、parameters为空，不因目标未写就提前clarification：后端统一核对业务参数及设备已登记目标，确实都缺少时再追问；不得自行猜值。其他真实歧义与矛盾仍须说明。
 - 通用标准要求、限值或出处咨询属于主题查询，device_id留空，不需要在模拟目录中选择设备实例；例如“主变的顶层油温升允许多少K，给出处”不能因目录有两台主变而要求选择。只有查询具体设备当前状态、执行操作或按具体设备参数评估时才需要确定实例。适用标准的电压等级/设备类别不明时可说明资料范围，不猜测标准。
 - 仅查询某个当前测量值时，只列device_status，不额外添加assessment/standard_query；requested_fields可列目录中所问字段。能力、当前值和前置条件问题应尽量直接形成相应queries，而不因目录归属无需重复就要求用户澄清。
 - 用户只分析某设备动作的执行前提时，operations=[]，queries须保留该设备的device_readiness和requested_action，不得因为禁止生成而同时清空查询。例如“只有A供电正常才能启动，但这次只分析，不要生成指令”是检查A的start前提；analysis_only=true不取消分析诉求。
@@ -82,7 +82,7 @@ synchronize, connect_grid, disconnect_grid, limit_power, adjust_active_power,
 adjust_reactive_power, regulate_voltage, start, stop, load_shedding,
 restore_load, restore_power, issue_dispatch_order。
 提供设备目录时可使用对应目录中的raise、lower、set_tap、open等实际动作码；actions应为operations实际动作码按出现顺序去重后的摘要，不得以start等不相关旧码替换升档动作。没有操作时actions只保留与咨询目标直接相关的动作；不要枚举所有可能处置动作。
-如果原文无法映射到上述动作或所提供目录的实际动作，actions返回空列表，不得自造动作码。
+如果原文无法映射到上述动作或所提供目录的实际动作，actions返回空列表，不得自造动作码，也不能因为目录只有一个动作就用它替代用户要求。对应operations保留原诉求，action填空串，clarification明确说明该设备未配置所需动作、需在自定义模块补充动作及报文映射。不能将同设备或相近目的视为动作等价；有疑义时保留缺口，不强行选最近动作。
 scenario.query_kind必须选择一个值：device_status为当前设备事实或数据查询；device_capability为可用动作查询；
 device_readiness为判断某设备当前是否具备启动等动作前置条件，queries中必须指定requested_action；它是只读诊断，operations必须为空，不应误归入标准合规或设备控制。
 standard_query为标准、条款、依据或要求咨询；assessment为正常与否、合规或假设工况评估；
