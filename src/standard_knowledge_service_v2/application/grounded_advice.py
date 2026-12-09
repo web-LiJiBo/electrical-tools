@@ -129,6 +129,14 @@ class GroundedAdviceService:
         from .advice_parameters import parameter_context
         packet['resolved_parameters'] = parameter_context(request.query, request.parameters, understanding, devices, profiles)
         data['advice_parameter_resolution'] = deepcopy(packet['resolved_parameters'])
+        from .analysis_intervals import analysis_groups, readonly_hypothesis
+        labels = {}
+        for p in getattr(getattr(runtime,'catalog',None),'devices',{}).values():
+            for fields in ('runtime_fact_fields','state_fields'):
+                for key,spec in p.get(fields,{}).items():
+                    if spec.get('display_name'):
+                        labels.setdefault(key,set()).add(spec['display_name'])
+        packet['analysis_intervals'] = analysis_groups(understanding, labels) if readonly_hypothesis(understanding) else []
         if review_context is not None:
             from .operation_review import REVIEW_PROMPT
             prompt += '\n' + REVIEW_PROMPT + '\n本次合并两项任务。操作复核只以operation_review_request为输入：其query才是完整用户原文，operations/queries/catalog/conversation_context也全部读取该嵌套对象；顶层query仅用于advice的条款分析，不能用条款子问题替代原请求核对操作。只输出JSON对象 {"operation_review":复核协议对象,"advice":上述建议协议对象}。原操作清单不可改写。advice.instructions必须为空数组，操作预览只能来自独立校验后的原始清单。'
@@ -158,9 +166,20 @@ class GroundedAdviceService:
                 parsed = parsed['advice']
                 if parsed.get('instruction') is not None or parsed.get('instructions'):
                     raise ValueError('Combined review must not propose executable replacements')
+            checks, text = [], ''
+            if packet['analysis_intervals']:
+                from .analysis_intervals import prepare_numeric_advice
+                parsed, checks, text = prepare_numeric_advice(parsed, packet['analysis_intervals'], packet['clauses'])
+            else:
+                parsed.pop('numeric_assessments', None)
             from .advice_outcomes import validate_candidates
             advice = validate_candidates(parsed, sources, {key: p['actions'] for key, p in profiles.items()},
                 packet['resolved_parameters'],understanding.get('operations',[]),self._validate)
+            if packet['analysis_intervals']:
+                advice['numeric_checks'] = checks
+                if text and advice['answer_supported']:
+                    advice['model_summary'] = advice['summary']
+                    advice['summary'] = text
         except Exception:
             code = 'invalid_model_output'
             data['advice'].update(reason_code=code, error_code=code, notice=MESSAGES[code])

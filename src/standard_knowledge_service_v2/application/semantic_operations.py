@@ -280,6 +280,9 @@ def untraced_text(understanding, query):
 def _bind_plan_targets(understanding, request, devices, profile):
     # Bind in textual order so a query may refer to an earlier operation or
     # query. Targets coordinated in one source remain a set, never last-wins.
+    from .semantic_resolution import local_operation_clarifications
+    local = local_operation_clarifications(understanding, request.query, devices, profile, request.conversation_context)
+    diagnostic_ids = {id(understanding.operations[index]) for index in local}
     rows = [*understanding.operations, *understanding.queries]
     rows = [item for item in rows if 'action' in item or item['query_kind'] in ('device_status', 'device_capability', 'device_readiness')]
     rows.sort(key=lambda item: _compact(request.query).find(_compact(item['source_text'])))
@@ -302,7 +305,8 @@ def _bind_plan_targets(understanding, request, devices, profile):
             key = references[identity]
             reason = '' if item['device_id'].upper() == key else '同一处设备指代对应多个编号，请明确目标。'
         else:
-            key, reason = bind_target(item, request.query, devices, profile, previous=group or previous,
+            identity_item = {**item, 'clarification':''} if id(item) in diagnostic_ids else item
+            key, reason = bind_target(identity_item, request.query, devices, profile, previous=group or previous,
                                       conversation_context=request.conversation_context)
         if reason:
             return {}, reason
@@ -344,6 +348,9 @@ def identity_resolution(pipeline, request, understanding):
     sid = request.parameters.get('simulation_session_id')
     snapshot = view_snapshot(pipeline, request, runtime.snapshot(sid) if sid else default_session(pipeline))
     devices = [runtime.catalog.devices[row['device_id']] for row in snapshot['devices']]
+    if (understanding.clause_context or {}).get('unsupported_operations'):
+        understanding = deepcopy(understanding)
+        understanding.operations = understanding.clause_context['review_operations']
     bindings, reason = _bind_plan_targets(understanding, request, devices,
                                          runtime.catalog.scenarios.get(snapshot.get('scenario_id'), {}))
     if reason:
@@ -454,7 +461,14 @@ def validate_operation_rows(pipeline, request, snapshot, devices, profile, under
     factual_results, reason = factual_plan_queries(understanding, request, snapshot, devices, profile, bindings=bindings)
     if reason:
         return blocked(reason)
-    for item in rows:
+    from .action_parameters import scoped_business_parameters
+    try:
+        business_bindings = scoped_business_parameters(rows, runtime.catalog.devices,
+            request.parameters.get('action_parameters', {}),
+            full_operations=(understanding.clause_context or {}).get('review_operations'))
+    except ValueError as exc:
+        return blocked(str(exc))
+    for index, item in enumerate(rows):
         if item['negated'] or not allow_restrictions and (item['conditions'] or item['order'] is not None):
             return blocked('操作包含否定、执行条件或先后要求，当前不生成省略限制的预览。')
         if (not online or understanding.intent != 'instruction') and IntentClassifier().classify(item['source_text'], 'instruction', [item['action']], query_kind='operation',
@@ -467,10 +481,8 @@ def validate_operation_rows(pipeline, request, snapshot, devices, profile, under
         supplied_action = request.parameters.get('action')
         if supplied_action and supplied_action != action:
             return blocked('业务动作参数与正文理解不一致，请明确所需操作；未覆盖正文动作。')
-        if len(rows) > 1 and request.parameters.get('action_parameters'):
-            return blocked('多条操作不能共用动作参数，请把各项目标写入对应正文。')
         template = available.get(action, {})
-        supplied = request.parameters.get('action_parameters', {})
+        supplied = business_bindings[index]
         from .mixed_operation_preview import _assignment_scope
         from .analysis_facts import describes_analytical_value
         for constraint in understanding.constraints:
@@ -501,6 +513,7 @@ def validate_operation_rows(pipeline, request, snapshot, devices, profile, under
         device = next(device for device in devices if device['device_id'] == device_id)
         parameters, parameter_sources, reason = resolve_operation_parameters(
             item['source_text'], template, item['parameters'], supplied, item, device)
+        reason = item.get('clarification') or reason
         if reason:
             from .advice_outcomes import independent
             if not isolate_parameter_errors or not independent(rows):
@@ -510,6 +523,7 @@ def validate_operation_rows(pipeline, request, snapshot, devices, profile, under
             'action_name': template.get('display_name', action), 'parameter_unit': template.get('unit', ''),
             'parameters': parameters, 'parameter_sources': parameter_sources,
             'parameter_error':reason,
+            'clarification_error':item.get('clarification', ''),
             'source_query': item['source_text'], 'scoped_query': item['source_text'],
             'decomposition': understanding.to_dict(), 'semantic_operation': deepcopy(item), 'unsupported': unsupported})
         previous = device_id

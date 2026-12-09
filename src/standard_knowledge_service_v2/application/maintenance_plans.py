@@ -30,8 +30,10 @@ def prepare_operation_plan(pipeline, request, decomposed):
                    for row in snapshot['devices']]
         profile = runtime.catalog.scenarios.get(snapshot.get('scenario_id'), {})
         from .semantic_operations import validate_operation_rows
+        from .advice_outcomes import independent
+        separate = independent(operations)
         rows, factual_results, reason = validate_operation_rows(pipeline, request, snapshot, devices, profile,
-                                                                decomposed, allow_restrictions=True)
+            decomposed, allow_restrictions=True, isolate_parameter_errors=separate)
         if reason:
             prepared['reason'] = reason
             return prepared
@@ -44,16 +46,16 @@ def prepare_operation_plan(pipeline, request, decomposed):
         for row, original in zip(rows, operations):
             from .clause_proposals import operation_evidence
             row['analysis_evidence'] = operation_evidence(decomposed.clause_context, original)
-            if row.get('unsupported'):
+            if (row.get('unsupported') or row.get('parameter_error')) and (not separate or len(rows) < 2):
                 prepared['reason'] = '设备不支持所请求的动作，未生成部分顺序计划。'
                 return prepared
-            row.pop('unsupported', None)
             row['conditions'] = deepcopy(original.get('conditions', []))
             row['order'] = original.get('order')
             compiled = compile_conditions(row['conditions'], runtime.catalog.devices[row['device_id']])
             entry = next(device for device in snapshot['devices'] if device['device_id'] == row['device_id'])
             row['condition_checks'] = evaluate_conditions(compiled, entry)
         prepared.update(status='prepared', steps=sorted(rows, key=lambda row: row['order']) if ordered else rows,
+                        independent_partition=separate and any(row.get('unsupported') or row.get('parameter_error') for row in rows),
                         factual_results=factual_results, catalog_version=runtime._catalog_version(),
                         execution_support={'conditions': any(row.get('conditions') for row in operations),
                                            'order': ordered, 'operations': deepcopy(operations),

@@ -10,6 +10,7 @@ requested_output决定用户需要回答还是候选。只问“该发什么命�
 二、语义正确与生成可行性分开
 本次只核对设备、动作方向、目标的原文来源及限制是否忠实。设备当前许可、故障、数值范围、联锁、缺少配置和报文可行性由程序逐项处理，不作为整批语义拒绝理由。
 generation_diagnostics是服务器只读预检结果。operations中review_role=diagnostic_only表示保留原请求并明确不生成该项；candidate表示候选项。两者均须核对原文，不能漏掉任一项。诊断项识别及不生成的处置正确时matches_request=true，不代表允许执行；无依赖candidate可以继续。诊断不是遗漏，不要求给它猜参数或生成指令。
+诊断项可保留action空串或附带“目录动作不等于原文所需功能”的clarification；只核对设备身份、原始诉求和不生成的处置，不能把占位动作当作候选批准，也不能因该项缺动作否决其他独立候选。真正身份、授权、遗漏或依赖问题仍须拒绝。
 用户未给动作目标且parameters={}忠实保留了“缺少目标”时，不是语义误识别，程序诊断会追问；不得为此否决其他独立项。用户原文/业务参数已给值而清单改值、凭空补值或丢失已有目标仍须拒绝。已配置目标可作为配置来源，但不能说成条款定值。等价单位换算不是改值，MW与mW必须区分。
 simulation_inputs.applied是程序已按字段和单位采用的当前事实，可与原模拟预设不同；这不是目标来源冲突。business_parameters.action_parameters是用户明确补充的动作目标，原文没有数值但业务区已提供不属于缺来源；正文与业务值真正冲突须拒绝，不能改operations。
 “当前没有许可/有故障”等当前状态陈述不等于用户禁止动作或另加执行条件。背景值保留在context_facts，由程序校验；analysis_facts是通用分析数据，可没有设备编号，不得写成操作许可或因缺编号拒绝分析。设备模板固有条件也不补成用户conditions。只有原文明示“仅在/只有满足某事实才动作”等执行前提才核对conditions；不能因一个否定字就标has_negation。
@@ -28,6 +29,8 @@ analysis_summary、limitations、逐项support理由和引用不能对同一动�
 
 五、唯一输出协议
 所有逐项识别与处置忠实、无遗漏、无禁止或不受支持限制时approved=true。各items.matches_request=true、missing_requests=[]且无三类限制时，不能反而approved=false；拒绝须在逐项结果、遗漏或限制标志中有一致依据。理由用用户能理解的话，说明具体设备、动作或缺口，不输出内部参数名代替业务提示。
+每个items补充issue_kind：正常项为none；仅在用户所需功能未配置、首轮误选了其他功能时为action_not_configured，matches_request=false并说明所需功能和错误替代；身份/目标数值/授权/遗漏/限制等问题为semantic_mismatch。不能用action_not_configured掩盖其他错误。完整保留该项和原动作码，不改写清单；后台仅对无依赖且身份已验证的动作缺口隔离，不能靠approved猜测部分成功。
+source_not_supporting专指条款不支持本项动作或触发。服务器已把该项标为diagnostic_only且diagnostic_code=source_not_supporting时，正确不生成该项就是忠实处置，matches_request=true；不能因“用户要求生成但该项不支持”就否决其他独立候选。若仍判matches_request=false，仅此支持缺口填issue_kind=source_not_supporting，其他真实身份/数值/授权错误仍为semantic_mismatch。未标诊断的候选不能因此获得条款支持。
 只输出一个完整JSON对象，所有字段必填，无Markdown或前后解释：
-{"approved":true,"items":[{"index":0,"matches_request":true,"reason":"该项身份/动作/目标及处置的核对理由","device_id":"输入编号","action":"输入动作码","parameters":{}}],"missing_requests":[],"has_negation":false,"has_conditions":false,"has_order":false,"reason":"整批复核结论"}
+{"approved":true,"items":[{"index":0,"matches_request":true,"issue_kind":"none","reason":"该项身份/动作/目标及处置的核对理由","device_id":"输入编号","action":"输入动作码","parameters":{}}],"missing_requests":[],"has_negation":false,"has_conditions":false,"has_order":false,"reason":"整批复核结论"}
 '''

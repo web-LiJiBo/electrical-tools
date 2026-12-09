@@ -28,6 +28,7 @@ def app_for(monkeypatch, **settings):
             device = 'SIM-IEC-INVERTER-01'
         constraints = settings.get('constraints') or []
         arguments = {}
+        evidence = []
         for c in constraints:
             parameter = c['parameter']
             if parameter == 'tap_position':
@@ -36,18 +37,34 @@ def app_for(monkeypatch, **settings):
                 scale = {'kW':'1','MW':'1000','mW':'0.000001','档':'1'}[c['unit']]
                 number = Decimal(str(c['value'])) * Decimal(scale)
                 arguments[parameter] = int(number) if parameter == 'tap_position' else float(number)
+                evidence.append(dict(parameter=parameter,value_text=str(c['value']),unit_text=c['unit'],
+                    source_text=source,role='target'))
         parsed.update(operations=[], queries=[])
-        if kind == 'operation':
+        generating = settings.get('intent') == 'instruction'
+        if generating:
             action = parsed['actions'][0]
             if device == 'SIM-IEC-TAP-01':
                 action = 'set_tap'
             parsed['operations'] = [{'device_id':device,'target_text':source,'owner_id':'','action':action,
-                'parameters':arguments,'source_text':source,'negated':False,'conditions':[],'order':None,'clarification':''}]
+                'parameters':arguments,'parameter_evidence':evidence,'condition_evidence':[],
+                'source_text':source,'negated':False,'conditions':[],'order':None,'order_evidence':'',
+                'instruction_basis':'clauses' if kind=='standard_query' else 'direct','clarification':''}]
+            parsed['actions']=[action]
         else:
             parsed['queries'] = [{'device_id':device,'target_text':source,'owner_id':'','query_kind':kind,
-                                  'source_text':source,'clarification':''}]
+                                  'source_text':source,'requested_action':'','requested_fields':[],'clarification':''}]
+        parsed['scenario']['instruction_basis']='clauses' if generating and kind=='standard_query' else 'direct' if generating else 'none'
+        parsed['scenario']['context_kind']='none'
+        parsed.update(requested_output=dict(kind='candidate' if generating else 'answer',source_text=source if generating else ''),
+            request_controls=dict(analysis_only=False,source_text=''),context_facts=[],analysis_facts=[],prohibitions=[],clarifications=[])
         return json.dumps(parsed, ensure_ascii=False)
     monkeypatch.setattr(app.decomposer, 'complete', complete)
+    analyze=app.analyze
+    def checked_analysis(*args,**kwargs):
+        result=analyze(*args,**kwargs)
+        assert result.data['decomposition']['source']=='model_api', result.data.get('diagnostics')
+        return result
+    monkeypatch.setattr(app,'analyze',checked_analysis)
     return app, params, before, calls
 
 
@@ -90,12 +107,33 @@ def test_direct_advice_rejects_a_changed_canonical_target():
     snapshot = app.simulation_runtime.create_session('all_devices')
     request.query = '依据标准，将SIM-IEC-INVERTER-01的有功功率设为120kW'
     request.parameters.update(simulation_session_id=snapshot['session_id'],action_parameters={'power_kw':120})
-    data['decomposition'] = {'constraints':[{'parameter':'power_kw','operator':'=','value':120,'unit':'kW'}]}
-    proposal['instruction'] = {'text':'将模拟逆变器的有功功率调整为130kW','device_id':'SIM-IEC-INVERTER-01',
-        'action':'adjust_active_power','parameters':{'power_kw':130},'rule_ids':['r1']}
+    data['decomposition'] = {'requested_output':dict(kind='candidate',source_text=request.query),
+        'operations':[cited_operation(request.query)],'queries':[],
+        'constraints':[{'parameter':'power_kw','operator':'=','value':120,'unit':'kW'}]}
+    unit=app.retriever.repository.unit_for_rule('r1')
+    proposal=cited_proposal(request.query,130,130,unit.rules[0].content)
     GroundedAdviceService(Client(proposal)).enrich(app,request,data)
     assert not (data.get('candidate_instruction') or {}).get('payload')
-    assert data['advice']['conversion']['status'] == 'blocked'
+    assert data['advice']['conversion']['status'] == 'not_proposed'
+    assert data['advice']['generation_issues'][0]['reason_code']=='proposal_validation_failed'
+    assert not app.simulation_runtime._sessions[snapshot['session_id']].commands
+
+
+def cited_operation(query):
+    return dict(device_id='SIM-IEC-INVERTER-01',target_text='SIM-IEC-INVERTER-01',owner_id='',action='adjust_active_power',
+        parameters={'power_kw':120},source_text=query,negated=False,conditions=[],condition_evidence=[],order=None,order_evidence='',clarification='',
+        instruction_basis='clauses',parameter_evidence=[dict(parameter='power_kw',value_text='120',unit_text='kW',source_text=query,role='target')])
+
+
+def cited_proposal(query,parameter_value,text_value,quote):
+    operation=cited_operation(query)
+    return dict(summary='按合成测试来源进行模拟有功调节。',answer_supported=True,unable_reason='',rule_ids=['r1'],
+        support_assessments=[dict(rule_id='r1',supports_answer=True,support_kind='direct_action',reason='合成来源支持调节')],
+        suggestions=[],scope_assessments=[],operation_assessments=[dict(device_id=operation['device_id'],action=operation['action'],
+            source_text=query,order=None,supported=True,reason='调节动作有依据，目标来自用户',rule_ids=['r1'])],
+        instructions=[dict(text=f'将模拟逆变器的有功功率调整为{text_value}kW',device_id=operation['device_id'],action=operation['action'],
+            parameters={'power_kw':parameter_value},rule_ids=['r1'],operation=operation,
+            support=dict(reason='原文支持调节，用户提供目标',quotes=[dict(rule_id='r1',quote=quote)]))])
 
 
 @pytest.mark.parametrize('value,unit,expected', [(4.095, 'kW', 4.095), (0.12, 'mW', 0.00000012), (0.12, 'MW', 120)])
@@ -177,22 +215,26 @@ def test_full_advice_path_reconciles_user_business_and_instruction_values(monkey
     unit = base.retriever.repository.unit_for_rule('r1')
     unit.rules[0].subject = '逆变器'
     unit.rules[0].content = '合成测试来源：逆变器有功功率可调节。'
+    unit.text=unit.rules[0].content
     app, params, before, _ = app_for(monkeypatch, intent='instruction', query_kind='standard_query',
         actions=['adjust_active_power'], entities=[{'name':'SIM-IEC-INVERTER-01','type':'设备'}],
         constraints=[{'parameter':'power_kw','operator':'=','value':120,'unit':'kW','condition':''}])
     app.retriever = SimpleNamespace(repository=base.retriever.repository, last_trace=None,
         match=lambda *_: SimpleNamespace(rules=[SimpleNamespace(rule=unit.rules[0],rank=1,combined_score=1)],matched_entities=[],warnings=[]))
-    proposal['instruction'] = {'text':f'将模拟逆变器的有功功率调整为{text_value}kW',
-        'device_id':'SIM-IEC-INVERTER-01','action':'adjust_active_power','parameters':{'power_kw':proposal_value},'rule_ids':['r1']}
+    query='依据标准，将SIM-IEC-INVERTER-01的有功功率设为120kW'
+    proposal=cited_proposal(query,proposal_value,text_value,unit.rules[0].content)
     from test_grounded_advice import Client
     app.advisor = GroundedAdviceService(Client(proposal))
     params.update(simulation_scenario_id='renewable_grid_integration', action_parameters={'power_kw':business_value})
-    result = app.analyze(AnalysisRequest('依据标准，将SIM-IEC-INVERTER-01的有功功率设为120kW', parameters=params))
+    result = app.analyze(AnalysisRequest(query, parameters=params))
     payload = (result.data.get('candidate_instruction') or {}).get('payload')
     if allowed:
         assert result.status == 'generated', result.data.get('advice')
         assert payload['engineering_value'] == 120
     else:
         assert not payload
-        assert result.data['advice']['conversion']['status'] == 'blocked'
+        if business_value!=120:
+            assert '冲突' in result.data['simulation_inputs']['error']
+        else:
+            assert result.data['advice']['conversion']['status'] in ('not_proposed','blocked')
     assert app.simulation_runtime.snapshot(before['session_id']) == before

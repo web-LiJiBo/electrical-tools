@@ -38,11 +38,10 @@ def advice_context(pipeline, request, *, entities=(), multiple=False):
     try:
         names = [e['name'] for e in entities if isinstance(e, dict) and isinstance(e.get('name'), str)]
         ids = _targets(request.query, parameters, devices, scenario, entity_names=names)
-        if not ids:
-            # Use the same registered base names/ordinals/ownership as the plan
-            # binder; never accept a model-provided ID as a naming fallback.
-            from .semantic_operations import _explicit_targets
-            ids = sorted(_explicit_targets(request.query, devices, scenario))
+        # An explicit ID must not hide another target written by name. Preserve
+        # unknown IDs too, so a known alias cannot silently replace them.
+        from .semantic_operations import _explicit_targets
+        ids = sorted(set(ids) | _explicit_targets(request.query, devices, scenario))
     except ValueError:
         return runtime, snapshot, None, {}, '设备编号格式无效'
     current_ids = {d['device_id'] for d in snapshot['devices']}

@@ -118,7 +118,9 @@ def validate_review(raw, operations, execution_support=None, query=None):
     try:
         if (type(operations) is not list or not operations
                 or any(type(row) is not dict
-                       or any(type(row.get(key)) is not str or not row[key] for key in ('device_id', 'action'))
+                       or type(row.get('device_id')) is not str or not row['device_id']
+                       or type(row.get('action')) is not str
+                       or not row['action'] and not (row.get('review_role') == 'diagnostic_only' and row.get('diagnostic_reason'))
                        or type(row.get('parameters')) is not dict or not _json_value(row['parameters'])
                        for row in operations)):
             return _result('blocked', 'invalid_operation_plan', '原操作清单不完整，无法通过语义复核。')

@@ -37,6 +37,12 @@ def blocked_preview_summary(preview, profile):
     # Retain useful prose, but leave internal expressions to the detail tabs.
     text = preview.get('explanation') or '运行条件未通过，请查看操作建议中的核验详情。'
     import re
+    for action, template in sorted(profile.get('actions', {}).items(), key=lambda item:len(item[0]), reverse=True):
+        label = template.get('display_name')
+        if label and label != action:
+            text = re.sub(r'(?<![A-Za-z0-9_])' + re.escape(action) + r'(?![A-Za-z0-9_])', lambda _:label, text)
     if re.search(r'[A-Za-z]+_[A-Za-z_]+|runtime_facts\.', text):
+        if preview.get('reason_code') == 'action_not_configured':
+            return '未生成指令：该设备未配置所需动作，不能使用其他动作替代；请补充动作及报文映射。'
         return '未生成指令：有运行条件未满足或信息缺失，请查看操作建议中的核验详情。'
     return text

@@ -112,7 +112,8 @@ class AnalysisPipeline:
             from .simulation_access import simulation_runtime
             catalog = simulation_runtime(self).catalog
             decomposed = normalize_plan(decomposed, request.query, catalog, request.parameters, request.conversation_context)
-            questions = clarification_questions(decomposed, catalog)
+            questions = clarification_questions(decomposed, catalog, query=request.query,
+                parameters=request.parameters, conversation_context=request.conversation_context)
             identity_pending = [row['clarification'] for row in [*(decomposed.operations or []), *(decomposed.queries or [])]
                                 if row.get('clarification') and row.get('device_id') not in catalog.devices]
             # Establish clause support before asking for execution details.
@@ -263,15 +264,17 @@ class AnalysisPipeline:
                     data.setdefault('decomposition', decomposed.to_dict())
                     return respond(request, status, data, evidence, warnings)
         knowledge = None
-        if context is not None and prepared is None and not decomposed.clause_context:
+        if context is not None and (prepared is None or prepared.get('independent_partition')) and not decomposed.clause_context:
             from .generation_diagnostics import attach_generation_diagnostics
-            attach_generation_diagnostics(self,request,decomposed,context)
+            attach_generation_diagnostics(self,request,decomposed,context,allow_restrictions=prepared is not None)
         if not clause_route and process_questions and questions and (decomposed.operations or factual):
             knowledge = self._question_response(request, decomposed, questions, context)
         review = knowledge.data.get('operation_review') if knowledge is not None else None
         if needs_review:
             if review is None:
                 review = review_operations(self.decomposer, context)
+            from .generation_diagnostics import apply_review_action_gaps
+            review = apply_review_action_gaps(review, context)
             if review.get('status') != 'approved':
                 reason = review.get('reason') or '操作语义复核未通过，请明确目标和动作后重试。'
                 data = {'simulation_factual': True, 'decomposition': decomposed.to_dict(),

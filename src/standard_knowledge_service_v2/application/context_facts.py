@@ -29,17 +29,17 @@ def apply_user_inputs(pipeline, request, understanding):
     if not isinstance(supplied, dict):
         raise ValueError('action_parameters须为字段对象')
     if supplied:
-        from .action_parameters import resolve_action_parameters
-        if len(operations) != 1:
-            raise ValueError('业务动作目标只能绑定一条明确操作')
-        operation = operations[0]
-        if any(key in operation['parameters'] and operation['parameters'][key] != value
-               for key, value in supplied.items()):
-            raise ValueError('提问与业务参数中的动作目标冲突；未更新模拟状态')
-        template = profiles.get(operation['device_id'], {}).get('actions', {}).get(operation['action'], {})
-        _, reason = resolve_action_parameters(operation['source_text'], template, supplied, {'parameter_evidence': operation.get('parameter_evidence', []), 'model_parameters': operation['parameters'], 'business_parameters': supplied})
-        if reason:
-            raise ValueError(reason)
+        from .action_parameters import bind_business_parameters, resolve_operation_parameters
+        bindings = bind_business_parameters(operations, profiles, supplied)
+        for operation, values in zip(operations, bindings):
+            if not values:
+                continue
+            device = profiles[operation['device_id']]
+            template = device['actions'][operation['action']]
+            _, _, reason = resolve_operation_parameters(operation['source_text'], template,
+                operation['parameters'], values, operation, device)
+            if reason:
+                raise ValueError(reason)
     updates, skipped = collect_inputs(profiles, understanding.context_facts,
         request.parameters.get('device_facts', {}), request.query,
         runtime.catalog.scenarios.get(snapshot.get('scenario_id'), {}))
