@@ -123,6 +123,8 @@ def execute_cited_plan(pipeline, request, data, instruction, sources, snapshot, 
         'review_operations': [{**deepcopy(op), 'review_role':'candidate'} for op in plan.operations] + diagnostics,
         'unsupported_operations': deepcopy(rejected),
         'analysis_summary': data['advice'].get('summary', ''),
+        'drafts': [{key:deepcopy(item.get(key)) for key in ('device_id','action','parameters','text')}
+                   | {'order':(item.get('operation') or {}).get('order')} for item in instructions],
         'limitations': deepcopy([s for s in data['advice'].get('suggestions', []) if s.get('purpose') == 'limitation']),
         'sources': [{'rule_id': rid, 'quote': sources[rid][1].content,
                      'source_text': sources[rid][0].metadata.get('source', {}).get('source_text', sources[rid][1].content)}

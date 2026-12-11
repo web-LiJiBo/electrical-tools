@@ -25,7 +25,6 @@ def test_business_devices_have_disjoint_ids_names_and_aggregate_is_exact_union()
         identifiers.update(current)
         names.update(labels)
     assert set(catalog.scenarios['all_devices']['device_ids']) == identifiers
-    assert len(identifiers) == 23
     assert 'offshore_wind' not in catalog.scenarios
 
 

@@ -49,6 +49,8 @@ def test_readiness_schema_accepts_requested_action_and_controls(monkeypatch):
     plan = diagnostic_plan(source)
     payload = plan.to_dict()
     payload['request_controls'] = {'analysis_only': True, 'source_text': '不要生成控制指令'}
+    from semantic_fixture_helpers import current_request
+    payload = current_request(payload, source + '，不要生成控制指令', candidate=False)
     output = validate_decomposition(payload)
     assert output.valid, output.errors
     client = RemoteModelDecomposer(RemoteModelConfig('https://example.test', 'fixture'))

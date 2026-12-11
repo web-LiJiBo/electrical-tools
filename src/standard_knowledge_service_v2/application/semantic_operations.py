@@ -71,7 +71,7 @@ _ROLES = {'cooling_fan': r'风机|风扇', 'oil_pump': r'(?:冷却)?油泵', 'ta
           'inverter': r'逆变器', 'battery_pcs': r'储能(?:变流器)?'}
 
 
-def _explicit_targets(query, devices, profile):
+def _explicit_targets(query, devices, profile, *, require_ownership=False):
     """Check explicit identities per occurrence without choosing model targets."""
     text = reference_text(query)
     spans = sorted(_mention_spans(query, devices), key=lambda span: span[1:])
@@ -103,9 +103,12 @@ def _explicit_targets(query, devices, profile):
             if re.match(r'(?:以及|和|与|及|、)(?:其|它的)(?:' + pattern + ')', text[end:])}
         if not possessive:
             required.add(key)
-        for group in groups:
-            if group.get('transformer') == key:
-                required.update(group[role] for role in possessive | coordinated if group.get(role))
+        for role in possessive | coordinated:
+            children = {group[role] for group in groups
+                        if group.get('transformer') == key and group.get(role)}
+            if require_ownership and not children:
+                raise ValueError('设备归属关系未登记，请明确附属设备编号')
+            required.update(children)
     return required
 
 

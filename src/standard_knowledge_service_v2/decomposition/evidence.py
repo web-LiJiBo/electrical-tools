@@ -86,6 +86,7 @@ def device_name_key(value):
 def catalog_spans(text, devices, *, nested=False):
     text = reference_text(text)
     matches = set()
+    literal_mentions = set()
     def base_name(device):
         return re.sub(r'[（(](?:IEC61850|Modbus)[）)]$', '', device.get('display_name', ''), flags=re.I)
     for device in devices:
@@ -95,23 +96,36 @@ def catalog_spans(text, devices, *, nested=False):
             if alias:
                 normalized = reference_text(alias)
                 left = r'(?<![a-z0-9-])' if normalized.startswith('sim-') else ''
-                for match in re.finditer(left + re.escape(normalized) + r'(?![a-z0-9-])', text):
+                numbered = re.fullmatch(r'([\u4e00-\u9fff]+?)([0-9]+)', device_name_key(alias))
+                # A/B/C phase labels and a punctuation dash can follow a
+                # Chinese numbered name without becoming part of its identity.
+                # Protocol identifiers retain their strict token boundary.
+                right = (r'(?:(?![a-z0-9-])|(?=[abc]相(?![a-z0-9-]))|(?=-(?:[^a-z0-9-]|$)))'
+                         if numbered else r'(?![a-z0-9-])')
+                for match in re.finditer(left + re.escape(normalized), text):
+                    literal_mentions.add((device['device_id'], match.start(), match.end()))
+                for match in re.finditer(left + re.escape(normalized) + right, text):
                     matches.add((device['device_id'], match.start(), match.end()))
                 # Derive ordinal forms from registered names, not from an open
                 # list of guessed device types. Keep spans in reference_text
                 # coordinates so facts, ownership and operation binding agree.
-                numbered = re.fullmatch(r'([\u4e00-\u9fff]+?)([0-9]+)', device_name_key(alias))
                 if numbered:
                     name, ordinal = numbered.groups()
                     numeral = r'(?P<ordinal>[0-9' + CHINESE + r']+)'
                     for pattern in (re.escape(name) + numeral, numeral + re.escape(name)):
-                        for match in re.finditer(r'(?<![a-z0-9-])' + pattern + r'(?![a-z0-9-])', text):
+                        for match in re.finditer(r'(?<![a-z0-9-])' + pattern + right, text):
                             try:
                                 same = device_name_key(match[0]) == name + ordinal
                             except ValueError:
                                 same = False
                             if same:
                                 matches.add((device['device_id'], match.start(), match.end()))
+    # Phase/dash compatibility must not turn an invalid extension of a longer
+    # registered name into the shorter device. Keep the longer literal mention
+    # as a boundary guard even when its own token boundary was invalid.
+    matches = {row for row in matches if not (re.match(r'[a-z0-9-]', text[row[2]:])
+        and any(other[1] <= row[1] and row[2] < other[2]
+                for other in literal_mentions))}
     if nested:
         return matches
     return {row for row in matches if not any(other[0] != row[0] and other[1] <= row[1]

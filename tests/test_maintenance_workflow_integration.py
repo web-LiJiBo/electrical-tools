@@ -7,7 +7,7 @@ from standard_knowledge_service_v2.contracts import AnalysisRequest
 from standard_knowledge_service_v2.decomposition import RemoteModelConfig,RemoteModelDecomposer
 from standard_knowledge_service_v2.instruction_engine.simulation_runtime import SimulationRuntime
 from standard_knowledge_service_v2.retrieval_engine import JsonClauseRepository,LocalLunwenRetrievalAdapter
-from semantic_fixture_helpers import approve_review_packet
+from semantic_fixture_helpers import approve_review_packet,current_request
 
 
 def pipeline(monkeypatch,query,payload,condition='normal'):
@@ -16,7 +16,8 @@ def pipeline(monkeypatch,query,payload,condition='normal'):
  def complete(system,user):
   calls.append((system,user))
   if 'OPERATION_PLAN_REVIEW' in system:return json.dumps(approve_review_packet(json.loads(user)))
-  return json.dumps(payload,ensure_ascii=False)
+  return json.dumps(current_request(payload,query,candidate=bool(payload.get('operations'))
+                    and not payload.get('request_controls',{}).get('analysis_only')),ensure_ascii=False)
  monkeypatch.setattr(model,'complete',complete)
  app=AnalysisPipeline(LocalLunwenRetrievalAdapter(JsonClauseRepository([])),decomposer=model)
  app.simulation_runtime=SimulationRuntime(event_path=None)
@@ -117,7 +118,7 @@ def test_source_rejection_clears_final_conclusion_and_report():
  from types import SimpleNamespace
  from test_grounded_advice import setup,Client
  from standard_knowledge_service_v2.application.grounded_advice import GroundedAdviceService
- from standard_knowledge_service_v2.decomposition import RawTextFallback
+ from semantic_fixture_helpers import readonly_decomposer
  base,_,_,_=setup();unit=base.retriever.repository.unit_for_rule('r1')
  class Retriever:
   repository=base.retriever.repository
@@ -126,7 +127,7 @@ def test_source_rejection_clears_final_conclusion_and_report():
  unsupported={'summary':'候选断路器条文不支持此试验问题','answer_supported':False,
   'support_assessments':[{'rule_id':'r1','supports_answer':False,'reason':'对象和任务不适用'}],
   'unable_reason':'没有适用依据','rule_ids':[],'suggestions':[],'instruction':None}
- app=AnalysisPipeline(Retriever(),decomposer=RawTextFallback())
+ app=AnalysisPipeline(Retriever(),decomposer=readonly_decomposer())
  app.advisor=GroundedAdviceService(Client(unsupported))
  result=app.analyze(AnalysisRequest('变压器检修后绝缘试验依据是什么？'))
  d=result.data
@@ -150,7 +151,9 @@ def operations_payload(query,ops):
 
 def guarded_operation(query, *, action='start',device='SIM-IEC-FAN-01',conditions=None,order=None):
  return {'device_id':device,'target_text':query,'owner_id':'SIM-TRANSFORMER-01','source_text':query,
-  'action':action,'parameters':{},'conditions':conditions or [],'order':order,'negated':False,'clarification':''}
+  'action':action,'parameters':{},'conditions':conditions or [],'order':order,'negated':False,'clarification':'',
+  'order_evidence':query if order is not None else '',
+  'condition_evidence':[{'kind':'user_condition','expression':value,'source_text':query} for value in conditions or []]}
 
 
 def test_current_fault_blocks_typed_condition_after_two_stage_review(monkeypatch):
@@ -161,10 +164,9 @@ def test_current_fault_blocks_typed_condition_after_two_stage_review(monkeypatch
  assert result.status=='uncertain',d.get('answer')
  assert d['operation_review']['status']=='approved'
  assert len(calls)==2
- first=d['simulation_plan']['steps'][0]['preview']
- assert first['status']=='blocked' and first['command_id'] is None
- assert first['condition_checks'][0]['actual']==1
- assert 'device_fault' in d['answer']['text']
+ assert not (d.get('candidate_instruction') or {}).get('payload')
+ assert not app.simulation_runtime._sessions[before['session_id']].commands
+ assert '故障' in d['answer']['text']
  assert app.simulation_runtime.snapshot(before['session_id'])==before
 
 

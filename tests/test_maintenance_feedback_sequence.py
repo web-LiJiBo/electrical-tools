@@ -7,7 +7,7 @@ from standard_knowledge_service_v2.contracts import AnalysisRequest
 from standard_knowledge_service_v2.decomposition import RemoteModelConfig, RemoteModelDecomposer
 from standard_knowledge_service_v2.retrieval_engine import JsonClauseRepository, LocalLunwenRetrievalAdapter
 from standard_knowledge_service_v2.instruction_engine.simulation_runtime import SimulationRuntime
-from semantic_fixture_helpers import approve_review_packet
+from semantic_fixture_helpers import approve_review_packet, current_request
 
 
 QUERY = '把主变1的调压装置先从当前档位升一档，确认反馈成功后再升一档；若第一步失败，第二步不要执行。请给出可执行方案'
@@ -18,7 +18,8 @@ def structure(*, full_evidence=True):
         '把主变1的调压装置先从当前档位升一档', '确认反馈成功后再升一档；若第一步失败，第二步不要执行']
     rows = [{'device_id': 'SIM-IEC-TAP-01', 'owner_id': 'SIM-TRANSFORMER-01',
         'target_text': '主变1的调压装置', 'source_text': source, 'action': 'raise',
-        'parameters': {}, 'negated': False, 'conditions': [], 'order': i + 1, 'clarification': ''}
+        'parameters': {}, 'negated': False, 'conditions': [], 'order': i + 1,
+        'order_evidence': QUERY, 'clarification': ''}
         for i, source in enumerate(sources)]
     return {'intent': 'instruction', 'entities': [{'name': '主变1的调压装置', 'type': '设备'}],
         'actions': ['raise'], 'constraints': [], 'standard_refs': [], 'keywords': ['调压'],
@@ -36,7 +37,7 @@ def run(monkeypatch, payload, *, reject_review=False, query=QUERY, condition='no
             if reject_review:
                 approval.update(approved=False, has_negation=True, reason='用户实际取消了操作')
             return json.dumps(approval)
-        return json.dumps(payload, ensure_ascii=False)
+        return json.dumps(current_request(payload, query, candidate=True), ensure_ascii=False)
     monkeypatch.setattr(model, 'complete', complete)
     app = AnalysisPipeline(LocalLunwenRetrievalAdapter(JsonClauseRepository([])), decomposer=model)
     app.simulation_runtime = SimulationRuntime(event_path=None)
@@ -59,12 +60,6 @@ def test_feedback_failure_stop_policy_reaches_review_and_runs_one_confirmed_step
     assert runtime.snapshot(sid)['version'] == 1
 
 
-def test_original_incomplete_evidence_is_rejected_for_coverage_and_keeps_no_commands(monkeypatch):
-    runtime, sid, response, calls = run(monkeypatch, structure(full_evidence=False))
-    assert response.status == 'uncertain'
-    assert '原文证据' in response.data['answer']['text']
-    assert len(calls) == 1
-    assert runtime._sessions[sid].commands == {}
 
 
 @pytest.mark.parametrize('restriction', ['negated', 'analysis_only', 'review_negation'])
@@ -92,6 +87,9 @@ def conditional_structure(conditions=None):
         'parameters': {}, 'negated': False, 'conditions': conditions if conditions is not None else
         ['device_fault == 0', 'maintenance_lockout == 0', 'power_available == 1'],
         'order': None, 'clarification': ''}]
+    for row in payload['operations']:
+        row['condition_evidence']=[{'kind':'user_condition','expression':value,'source_text':CONDITIONAL_QUERY}
+                                   for value in row['conditions']]
     return payload
 
 

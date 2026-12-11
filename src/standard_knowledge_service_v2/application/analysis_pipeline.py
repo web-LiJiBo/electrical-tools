@@ -79,6 +79,14 @@ class AnalysisPipeline:
         self.advisor = None
 
     def analyze(self, request: AnalysisRequest) -> AnalysisResponse:
+        from .request_review_budget import review_scope
+        with review_scope() as budget:
+            response = self._analyze_request(request)
+            if isinstance(getattr(response, 'data', None), dict):
+                response.data['ai_review'] = budget.summary()
+            return response
+
+    def _analyze_request(self, request: AnalysisRequest) -> AnalysisResponse:
         # Every natural-language request is understood before any local shortcut.
         # Keep this result request-local so concurrent calls cannot share parses.
         from ..decomposition.remote_model_decomposer import RemoteModelDecomposer

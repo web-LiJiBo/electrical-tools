@@ -44,70 +44,43 @@ def _readiness_state_summary(state):
 
 
 def _targets(query, parameters, devices, profile, *, entity_names=()):
-    # Distribute a shared accessory over explicitly coordinated owners.
-    query = re.sub(r'(主变\s*\d+)\s*(?:和|与|及|、)\s*(主变\s*\d+)的(冷却风机|油泵|调压装置)',
-                   lambda m: m.group(0) if re.sub(r'\s+', '', m[1]) == re.sub(r'\s+', '', m[2])
-                   else f'{m[1]}的{m[3]}和{m[2]}的{m[3]}', query)
-    named = re.findall(r'(?:模拟)?(?:主变(?:压器)?|变压器|(?:冷却)?风机|油泵|断路器|隔离开关|接地开关|(?:有载)?调压装置)\s*\d+', query)
-    known_names = {re.sub(r'\s+', '', alias).casefold() for device in devices
-                   for alias in [device.get('display_name', ''), *device.get('aliases', [])] if alias}
-    unknown_names = [name for name in named if re.sub(r'\s+', '', name).casefold() not in known_names]
+    from ..decomposition.evidence import CHINESE, catalog_spans, reference_text
+    from .semantic_operations import _explicit_targets
+
+    text = reference_text(query)
+    spans = catalog_spans(query, devices)
+    kind = r'(?:主变(?:压器)?|变压器|(?:冷却)?风机|(?:冷却)?油泵|断路器|隔离开关|接地开关|(?:有载)?调压装置)'
+    ordinal = r'(?:[0-9]+|[' + CHINESE + r']+)'
+    named = list(re.finditer(r'(?:模拟)?' + kind + ordinal + r'|' + ordinal + kind, text))
+    # A fragment inside a registered mention is not another device. Check
+    # occurrence spans, so a separate unknown mention still blocks the request.
+    unknown_names = [match[0] for match in named
+                     if not any(start <= match.start() and match.end() <= end for _, start, end in spans)]
     parameter_targets = ([parameters['device_id']] if parameters.get('device_id') else [])
     parameter_targets += parameters.get('device_ids', []) if isinstance(parameters.get('device_ids'), list) else []
-    query_targets = re.findall(r'SIM-[A-Z0-9-]+', query, re.I)
-    explicit = [*parameter_targets, *query_targets]
+    query_targets = re.findall(r'(?<![a-z0-9-])sim-[a-z0-9-]+', text)
+    # Registered IDs in the sentence participate in owner/accessory parsing;
+    # only unknown IDs must be kept outside it. Parameter IDs remain explicit
+    # independent claims, even if they conflict with the sentence.
+    known_ids = {device['device_id'] for device in devices}
+    explicit = [*parameter_targets, *(key for key in query_targets if key.upper() not in known_ids)]
     if explicit and not all(isinstance(v, str) for v in explicit):
-            raise ValueError('模拟设备编号须为文本')
+        raise ValueError('模拟设备编号须为文本')
     selected = list(dict.fromkeys(v.upper() for v in explicit))
     if unknown_names:
         return list(dict.fromkeys([*selected, *unknown_names]))
-    # Business parameters and natural-language targets are independent claims.
-    # Resolve both and keep their union so a conflict can never silently select
-    # the parameter target over the user's sentence.
-    full_names = [(device['device_id'], match.span()) for device in devices
-                  if device.get('display_name')
-                  for match in re.finditer(re.escape(device['display_name']) + r'(?!\d)', query)]
-    for device in devices:
-        aliases = [device.get('display_name', ''), *device.get('aliases', [])]
-        # Resolve every explicit name, including mixed ID/name requests.
-        if any(not any(owner != device['device_id'] and start <= match.start() and match.end() <= end
-                       for owner, (start, end) in full_names)
-               for alias in aliases if alias
-               for match in re.finditer(re.escape(alias) + r'(?!\d)', query)):
-            selected.append(device['device_id'])
-    # Resolve ownership per mention, not per device: in "主变1和主变1的风机"
-    # the first mention is an independent comparison target.
-    role_terms = {'cooling_fan': r'(?:冷却)?风机|冷却风扇', 'oil_pump': r'油泵',
-                  'breaker': r'断路器', 'disconnector': r'隔离开关',
-                  'earthing_switch': r'接地开关', 'tap_changer': r'调压|档位'}
-    groups = profile.get('groups', [])
-    for group in groups.values() if isinstance(groups, dict) else groups:
-        transformer = group.get('transformer')
-        if transformer in selected:
-            owner = next((d for d in devices if d['device_id'] == transformer), {})
-            aliases = [transformer, owner.get('display_name', ''), *owner.get('aliases', [])]
-            roles, independent = set(), False
-            for alias in aliases:
-                if not alias:
-                    continue
-                for match in re.finditer(re.escape(alias) + r'(?!\d)', query):
-                    if any(other != transformer and start <= match.start() and match.end() <= end
-                           for other, (start, end) in full_names):
-                        continue
-                    tail = query[match.end():]
-                    possessive = {role for role, pattern in role_terms.items()
-                                  if re.match(r'\s*(?:的)?\s*(?:' + pattern + ')', tail)}
-                    coordinated = {role for role, pattern in role_terms.items()
-                                   if re.match(r'\s*(?:以及|和|与|及|、)\s*(?:其|它的)\s*(?:' + pattern + ')', tail)}
-                    roles.update(possessive | coordinated)
-                    independent |= not possessive
-            if roles:
-                if not independent:
-                    selected = [v for v in selected if v != transformer]
-                selected.extend(group[role] for role in role_terms if role in roles and group.get(role))
+    # Use the same catalog names, ordinal forms and owner/accessory resolution
+    # as semantic-plan validation. Explicit parameter IDs remain independent
+    # claims and cannot be hidden by a matching natural-language name.
+    try:
+        selected.extend(sorted(_explicit_targets(query, devices, profile, require_ownership=True)))
+    except ValueError:
+        # An explicit owner without a registered accessory cannot be replaced
+        # by whichever device of that type happens to be in a partial session.
+        return []
     if not selected:
         if named:
-            return list(dict.fromkeys(named))
+            return list(dict.fromkeys(match[0] for match in named))
         # Model-resolved follow-up references still have to match a catalog
         # identity/alias in the current view; no invented device is accepted.
         for name in entity_names:

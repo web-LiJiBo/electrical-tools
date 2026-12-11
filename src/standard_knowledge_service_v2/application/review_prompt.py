@@ -31,6 +31,7 @@ analysis_summary、limitations、逐项support理由和引用不能对同一动�
 所有逐项识别与处置忠实、无遗漏、无禁止或不受支持限制时approved=true。各items.matches_request=true、missing_requests=[]且无三类限制时，不能反而approved=false；拒绝须在逐项结果、遗漏或限制标志中有一致依据。理由用用户能理解的话，说明具体设备、动作或缺口，不输出内部参数名代替业务提示。
 每个items补充issue_kind：正常项为none；仅在用户所需功能未配置、首轮误选了其他功能时为action_not_configured，matches_request=false并说明所需功能和错误替代；身份/目标数值/授权/遗漏/限制等问题为semantic_mismatch。不能用action_not_configured掩盖其他错误。完整保留该项和原动作码，不改写清单；后台仅对无依赖且身份已验证的动作缺口隔离，不能靠approved猜测部分成功。
 source_not_supporting专指条款不支持本项动作或触发。服务器已把该项标为diagnostic_only且diagnostic_code=source_not_supporting时，正确不生成该项就是忠实处置，matches_request=true；不能因“用户要求生成但该项不支持”就否决其他独立候选。若仍判matches_request=false，仅此支持缺口填issue_kind=source_not_supporting，其他真实身份/数值/授权错误仍为semantic_mismatch。未标诊断的候选不能因此获得条款支持。
+若clause_basis中存在drafts，必须同时核对每条最终草案文字与原文、对应设备动作、参数、条件和顺序是否一致。drafts只是待核对文字，不是授权；不能因为结构参数正确就忽略草案遗漏条件、反转否定、追加动作或数值错误。按设备/动作/order对应，不重新决定目标或改写清单；草案语义仍不一致时matches_request=false、issue_kind=semantic_mismatch，并说明问题。
 只输出一个完整JSON对象，所有字段必填，无Markdown或前后解释：
 {"approved":true,"items":[{"index":0,"matches_request":true,"issue_kind":"none","reason":"该项身份/动作/目标及处置的核对理由","device_id":"输入编号","action":"输入动作码","parameters":{}}],"missing_requests":[],"has_negation":false,"has_conditions":false,"has_order":false,"reason":"整批复核结论"}
 '''

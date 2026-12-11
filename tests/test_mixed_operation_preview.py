@@ -8,15 +8,15 @@ from standard_knowledge_service_v2.decomposition.model_errors import ModelCallEr
 from test_api_first_analysis import app_for
 
 
-def mixed_app(monkeypatch, *, fail_child=False, target_conditions=False, extra_state=False):
+def mixed_app(monkeypatch, *, fail_child=False, target_conditions=False, extra_state=False, reject_review=False):
     app, params, before, _ = app_for(monkeypatch)
     calls = []
     review_calls = []
     def complete(system, user):
         if 'OPERATION_PLAN_REVIEW' in system:
-            from semantic_fixture_helpers import approve_review_packet
+            from semantic_fixture_helpers import approve_review_packet, reject_review_packet
             review_calls.append((system, user))
-            return json.dumps(approve_review_packet(json.loads(user)), ensure_ascii=False)
+            return json.dumps((reject_review_packet if reject_review else approve_review_packet)(json.loads(user)), ensure_ascii=False)
         q = user.split('用户问题：', 1)[1].split('\n请严格')[0]
         calls.append(q)
         if fail_child:
@@ -105,12 +105,16 @@ def test_global_state_constraint_is_not_dropped_as_a_target_assignment(monkeypat
     '启动冷却风机1和冷却风机2，同时将其输出电压设为400V',
 ])
 def test_restrictions_unknown_conflicting_or_ambiguous_targets_do_not_produce_commands(monkeypatch, query):
-    app, params, before, _ = mixed_app(monkeypatch)
+    app, params, before, _ = mixed_app(monkeypatch, reject_review=True)
     params['simulation_scenario_id'] = 'all_devices'
     response = app.analyze(AnalysisRequest(query, parameters=params))
     assert not response.data.get('simulation_batch')
     assert not (response.data.get('candidate_instruction') or {}).get('payload')
     assert app.simulation_runtime.snapshot(before['session_id']) == before
+    assert not app.simulation_runtime._sessions[before['session_id']].commands
+    if query.startswith('先') or '禁止' in query:
+        assert len(app._test_review_calls)==1
+        assert response.data['operation_review']['status']=='blocked'
 
 
 def test_whole_request_model_failure_does_not_return_a_partial_understood_batch(monkeypatch):

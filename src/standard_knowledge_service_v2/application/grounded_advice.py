@@ -50,6 +50,14 @@ class GroundedAdviceService:
         self.client = client
 
     def enrich(self, pipeline, request, data, *, review_context=None):
+        from .request_review_budget import review_scope
+        with review_scope() as budget:
+            try:
+                return self._enrich(pipeline, request, data, review_context=review_context)
+            finally:
+                data['ai_review'] = budget.summary()
+
+    def _enrich(self, pipeline, request, data, *, review_context=None):
         needs_formal_citation = bool(re.search(r'(?:编号|标准号).*(?:版本|版次)|(?:版本|版次).*(?:编号|标准号)', request.query, re.S))
         data['advice'] = {'status': 'unavailable', 'source': 'not_generated',
                           'summary': '', 'suggestions': [], 'instruction': None,
@@ -143,7 +151,11 @@ class GroundedAdviceService:
             packet['operation_review_request'] = review_context
             data['operation_review'] = {'status': 'failed', 'reason': '操作语义复核尚未完成。', 'reason_code': 'not_completed'}
         try:
-            raw = self.client.complete(prompt, json.dumps(packet, ensure_ascii=False))
+            if review_context is not None:
+                from .request_review_budget import review_completion
+                raw = review_completion(self.client, prompt, json.dumps(packet, ensure_ascii=False), kind='combined')
+            else:
+                raw = self.client.complete(prompt, json.dumps(packet, ensure_ascii=False))
         except Exception as exc:
             # Do not echo provider responses, exception text or secrets to users/audits.
             code = model_error_code(exc)
@@ -175,6 +187,28 @@ class GroundedAdviceService:
             from .advice_outcomes import validate_candidates
             advice = validate_candidates(parsed, sources, {key: p['actions'] for key, p in profiles.items()},
                 packet['resolved_parameters'],understanding.get('operations',[]),self._validate)
+            drafts = advice.get('instructions', [advice['instruction']] if advice['instruction'] else [])
+            if drafts and packet['instruction_requested'] and not analysis_only:
+                from .draft_consistency import review_drafts
+                before_drafts = deepcopy(drafts)
+                drafts, report = review_drafts(self.client, request.query,
+                    request.parameters.get('action_parameters', {}), drafts, profiles,
+                    reserve=1, catalog=list(runtime.catalog.devices.values()))
+                data['draft_consistency'] = report
+                if report['failed_indexes']:
+                    from .advice_outcomes import independent, issue
+                    reason = '该项指令草案未通过后台一致性复核，暂未生成指令，请重新分析。'
+                    failed = [issue({**(before_drafts[i].get('operation') or {}),
+                        'device_id':before_drafts[i]['device_id'],'action':before_drafts[i]['action']},
+                        'draft_review_failed', reason) for i in report['failed_indexes']]
+                    advice['rejected_instructions'] = [*advice.get('rejected_instructions', []), *failed]
+                    advice['generation_issues'] = [*advice.get('generation_issues', []), *failed]
+                    if not independent(understanding.get('operations') or []) or not independent(
+                            [item.get('operation') or {} for item in before_drafts]):
+                        drafts = []
+                        advice['generation_issues'].insert(0, issue({},'dependent_tasks_blocked',
+                            '顺序或共同条件操作中存在未通过复核的草案，本组暂未生成指令。'))
+                advice.update(instructions=drafts, instruction=drafts[0] if len(drafts)==1 else None)
             if packet['analysis_intervals']:
                 advice['numeric_checks'] = checks
                 if text and advice['answer_supported']:

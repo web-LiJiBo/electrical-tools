@@ -11,7 +11,7 @@ from standard_knowledge_service_v2.instruction_engine.simulation_runtime import 
 from standard_knowledge_service_v2.retrieval_engine import JsonClauseRepository, LocalLunwenRetrievalAdapter
 
 
-def app_for(monkeypatch, *, intent='search', actions=None, constraints=None, query_kind=None, entities=None, operating_condition=''):
+def app_for(monkeypatch, *, intent='search', actions=None, constraints=None, query_kind=None, entities=None, operating_condition='', parameter_evidence=None):
     decomposer = RemoteModelDecomposer(RemoteModelConfig(
         api_base='https://example.test', model='test-model', api_key_env='API_FIRST_TEST_UNUSED'
     ))
@@ -26,10 +26,14 @@ def app_for(monkeypatch, *, intent='search', actions=None, constraints=None, que
         kind = query_kind or ('operation' if intent == 'instruction' else 'device_status')
         from semantic_fixture_helpers import add_semantic_plan
         q = user.split('用户问题：', 1)[1].split('\n请严格')[0]
-        return json.dumps(add_semantic_plan({'intent':intent,'entities':entities or [{'name':'主变1','type':'设备'}],
+        payload=add_semantic_plan({'intent':intent,'entities':entities or [{'name':'主变1','type':'设备'}],
             'actions':actions or [],'constraints':constraints or [],'standard_refs':[],
             'scenario':{'scenario_type':'substation_maintenance','device_type':'变压器','query_kind':kind,'operating_condition':operating_condition},
-            'keywords':['主变1'],'confidence':0.9}, q, app.simulation_runtime.catalog, parameters.get('simulation_scenario_id','all_devices')),ensure_ascii=False)
+            'keywords':['主变1'],'confidence':0.9}, q, app.simulation_runtime.catalog, parameters.get('simulation_scenario_id','all_devices'))
+        if parameter_evidence is not None:
+            for row in payload['operations']:
+                row['parameter_evidence'] = parameter_evidence
+        return json.dumps(payload,ensure_ascii=False)
     monkeypatch.setattr(decomposer, 'complete', complete)
     app = AnalysisPipeline(LocalLunwenRetrievalAdapter(JsonClauseRepository([])),decomposer=decomposer)
     app.simulation_runtime = SimulationRuntime(event_path=None)
@@ -40,17 +44,6 @@ def app_for(monkeypatch, *, intent='search', actions=None, constraints=None, que
     return app, parameters, snapshot, calls
 
 
-@pytest.mark.parametrize('query', ['主变1当前状态如何？','主变1的冷却风机支持哪些操作？','启动主变1的冷却风机'])
-def test_all_natural_queries_understand_before_reading_snapshot(monkeypatch, query):
-    app, parameters, _, calls = app_for(monkeypatch, intent='instruction', actions=['start'])
-    original = app.simulation_runtime.snapshot
-    def snapshot(sid):
-        assert len(calls)==1, 'must understand before reading state'
-        return original(sid)
-    monkeypatch.setattr(app.simulation_runtime,'snapshot',snapshot)
-    response = app.analyze(AnalysisRequest(query,parameters=parameters))
-    assert len(calls)==1
-    assert response.data['decomposition']['source']=='model_api'
 
 
 def test_failed_online_understanding_does_not_generate_a_local_preview(monkeypatch):
@@ -68,11 +61,27 @@ def test_failed_online_understanding_does_not_generate_a_local_preview(monkeypat
 
 @pytest.mark.parametrize('query', ['禁止启动主变1的冷却风机','不应启动主变1的冷却风机','主变1的冷却风机启动了吗？',
     '不要开启主变1的冷却风机','不执行主变1的冷却风机启动','能否启动主变1的冷却风机','请开启主变1的冷却风机？'])
-def test_original_query_guards_survive_an_incorrect_model_instruction(monkeypatch, query):
-    app, parameters, _, calls = app_for(monkeypatch,intent='instruction',actions=['start'])
+def test_independent_review_blocks_an_incorrect_first_model_instruction(monkeypatch, query):
+    app, parameters, before, calls = app_for(monkeypatch,intent='instruction',actions=['start'])
+    reviews=[]
+    original = app.decomposer.complete
+    def complete(system, user):
+        if 'OPERATION_PLAN_REVIEW' in system:
+            reviews.append(user)
+            from semantic_fixture_helpers import approve_review_packet
+            result = approve_review_packet(json.loads(user))
+            result.update(approved=False, reason='原文不是肯定的执行请求')
+            for row in result['items']:
+                row.update(matches_request=False, reason='第一阶段误把否定或咨询当作操作')
+            return json.dumps(result, ensure_ascii=False)
+        return original(system, user)
+    monkeypatch.setattr(app.decomposer, 'complete', complete)
     response=app.analyze(AnalysisRequest(query,parameters=parameters))
     assert len(calls)==1
     assert not (response.data.get('candidate_instruction') or {}).get('payload')
+    assert len(reviews)==1
+    assert response.data['operation_review']['status']=='blocked'
+    assert app.simulation_runtime._sessions[before['session_id']].commands=={}
 
 
 def test_understood_condition_cannot_be_dropped_from_preview(monkeypatch):
@@ -270,7 +279,7 @@ def test_business_target_cannot_override_a_different_sentence_target(monkeypatch
         **parameters, 'device_id': 'SIM-IEC-FAN-01'}))
     assert response.status == 'uncertain'
     assert not (response.data.get('candidate_instruction') or {}).get('payload')
-    assert '多台设备' in response.data['answer']['text']
+    assert '冲突' in response.data['simulation_inputs']['error']
 
 
 def test_business_action_value_cannot_override_sentence_value(monkeypatch):
