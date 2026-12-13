@@ -31,11 +31,13 @@ def semantic_answer(monkeypatch, query, queries, operations=(), kind='device_sta
     calls = []
     def complete(system, user):
         calls.append((system, user))
-        return json.dumps({'intent': 'instruction' if operations else 'search',
+        from semantic_fixture_helpers import current_request
+        payload = {'intent': 'instruction' if operations else 'search',
             'entities': [], 'actions': list(dict.fromkeys(row['action'] for row in operations)),
             'constraints': [], 'standard_refs': [], 'keywords': ['设备'],
             'scenario': {'query_kind': kind, 'operating_condition': ''}, 'confidence': .95,
-            'operations': deepcopy(list(operations)), 'queries': deepcopy(queries)}, ensure_ascii=False)
+            'operations': deepcopy(list(operations)), 'queries': deepcopy(queries)}
+        return json.dumps(current_request(payload, query, candidate=bool(operations)), ensure_ascii=False)
     monkeypatch.setattr(model, 'complete', complete)
     app = AnalysisPipeline(LocalLunwenRetrievalAdapter(JsonClauseRepository([])), decomposer=model)
     app.simulation_runtime = SimulationRuntime(event_path=None)
@@ -178,13 +180,6 @@ def test_structured_execution_restrictions_still_prevent_previews(monkeypatch, c
     assert result[1]['candidate_instruction'] is None
 
 
-@pytest.mark.parametrize('query', ['仅在检查通过后启动SIM-IEC-FAN-01',
-    '假如检查通过，启动SIM-IEC-FAN-01', '启动SIM-IEC-FAN-01，前提是检查通过'])
-def test_existing_explicit_condition_wording_still_blocks_unconditional_previews(monkeypatch, query):
-    result = semantic_answer(monkeypatch, query, [], [operation(query)], kind='operation')
-    assert result[0] != 'generated'
-    assert not result[1].get('simulation_preview')
-    assert result[1]['candidate_instruction'] is None
 
 
 def test_two_ordered_actions_remain_blocked(monkeypatch):

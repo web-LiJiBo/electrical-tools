@@ -118,7 +118,9 @@ def validate_review(raw, operations, execution_support=None, query=None):
     try:
         if (type(operations) is not list or not operations
                 or any(type(row) is not dict
-                       or any(type(row.get(key)) is not str or not row[key] for key in ('device_id', 'action'))
+                       or type(row.get('device_id')) is not str or not row['device_id']
+                       or type(row.get('action')) is not str
+                       or not row['action'] and not (row.get('review_role') == 'diagnostic_only' and row.get('diagnostic_reason'))
                        or type(row.get('parameters')) is not dict or not _json_value(row['parameters'])
                        for row in operations)):
             return _result('blocked', 'invalid_operation_plan', '原操作清单不完整，无法通过语义复核。')
@@ -192,6 +194,12 @@ def inconsistent_review(raw):
 
 
 def review_operations(client, packet):
+    from .request_review_budget import review_scope
+    with review_scope():
+        return _review_operations(client, packet)
+
+
+def _review_operations(client, packet):
     """Use one review, with one bounded recheck for contradictory verdict fields."""
     if client is None:
         return _result('failed', 'model_disabled', '未启用操作语义复核模型，未生成预览。')
@@ -203,14 +211,15 @@ def review_operations(client, packet):
     except (TypeError, ValueError, KeyError, RecursionError, OverflowError):
         return _result('failed', 'invalid_operation_plan', '操作复核输入不完整，未生成预览。')
     try:
-        raw = client.complete(REVIEW_PROMPT, payload)
+        from .request_review_budget import review_completion
+        raw = review_completion(client, REVIEW_PROMPT, payload, kind='operation')
     except Exception as exc:
         code = model_error_code(exc)
         return _result('failed', code, MESSAGES[code])
     result = validate_review(raw, operations, snapshot.get('execution_support'), snapshot.get('query'))
     if result['reason_code'] == 'inconsistent_review':
         try:
-            raw = client.complete(REVIEW_PROMPT + '\n上次总判定与逐项结果矛盾。请重新独立核对同一原文，保持设备和参数不变，输出一致的完整复核结果；不能为了通过而忽略真实否定、遗漏或限制。', payload)
+            raw = review_completion(client, REVIEW_PROMPT + '\n上次总判定与逐项结果矛盾。请重新独立核对同一原文，保持设备和参数不变，输出一致的完整复核结果；不能为了通过而忽略真实否定、遗漏或限制。', payload, kind='operation')
             result = validate_review(raw, operations, snapshot.get('execution_support'), snapshot.get('query'))
             result['recheck_count'] = 1
             result['recheck_reason'] = 'inconsistent_review'

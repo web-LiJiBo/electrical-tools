@@ -38,6 +38,40 @@ def matches_action_parameter(name, parameter):
     return bool(parameter) and name in {parameter, *PARAMETER_ALIASES.get(parameter, ())}
 
 
+def bind_business_parameters(operations, profiles, supplied):
+    """Bind each explicit field to exactly one registered operation, never broadcast."""
+    if not isinstance(supplied, dict):
+        raise ValueError('action_parameters须为字段对象')
+    rows = [{} for _ in operations]
+    for field, value in supplied.items():
+        matches = [index for index, op in enumerate(operations)
+                   if profiles.get(op.get('device_id'), {}).get('actions', {}).get(
+                       op.get('action'), {}).get('parameter') == field]
+        if not matches:
+            raise ValueError(f'补充参数{field}未找到对应的设备动作，请核对参数名称和所需动作。')
+        if len(matches) != 1:
+            raise ValueError(f'补充参数{field}适用于多个操作，请在问题中分别明确设备及目标值。')
+        rows[matches[0]][field] = value
+    return rows
+
+
+def scoped_business_parameters(operations, profiles, supplied, *, full_operations=None):
+    """Bind against the complete request before projecting cited survivors."""
+    full = operations if full_operations is None else full_operations
+    bound = bind_business_parameters(full, profiles, supplied)
+    if full is operations or not supplied:
+        return bound if full is operations else [{} for _ in operations]
+    def identity(op):
+        return tuple(op.get(k) for k in ('device_id','action','order','source_text'))
+    rows = []
+    for op in operations:
+        matches = [index for index,item in enumerate(full) if identity(op) == identity(item)]
+        if len(matches) != 1:
+            raise ValueError('候选参数未能唯一对应完整原始操作，请核对设备及步骤。')
+        rows.append(dict(bound[matches[0]]))
+    return rows
+
+
 def _number(value):
     if isinstance(value, bool):
         raise ValueError('目标值必须是有限数值，不能是布尔值')
@@ -92,12 +126,26 @@ def _target_tokens(query, parameter):
             yield match
 
 
+def _template_assignments(query, template):
+    """Verify explicit assignments in a bound action's registered unit."""
+    unit = template.get('unit')
+    if not unit:
+        return []
+    values = []
+    pattern = r'(?<![A-Za-z0-9_.,+-])(' + NUMBER + r')\s*' + re.escape(unit) + r'(?![A-Za-z/·^])'
+    for match in re.finditer(pattern,query.translate(SIGNS)):
+        prefix = re.split(r'[，；;。?？]|(?<!\d),(?!\d)', query[:match.start()])[-1]
+        if re.search(r'(?:设(?:定|置)?|调(?:整|节)?|改|回降|限制|目标|给定)[^，；;。?？]*?(?:为|至|到|=|：|:)\s*$',prefix):
+            values.append(_number(match[1]))
+    return values
+
+
 def resolve_operation_parameters(query, template, model_parameters, business_parameters, operation, device):
     """Resolve one target once, retaining its explicit or configured origin."""
     if not isinstance(model_parameters, dict) or not isinstance(business_parameters, dict):
         return {}, [], '动作参数必须是字段字典'
     if any(k in model_parameters and model_parameters[k] != v for k,v in business_parameters.items()):
-        return {}, [], '正文目标值与业务参数不一致，请核对。'
+        return {}, [], '正文目标值与业务参数冲突，请核对。'
     parameter=template.get('parameter')
     scoped={'constraints': [], 'parameter_evidence': operation.get('parameter_evidence', []),
             'model_parameters': {}, 'business_parameters': {}}
@@ -158,6 +206,8 @@ def resolve_action_parameters(query, template, parameters, understanding=None):
     try:
         convert = lambda value, source, target: _convert(value, source, target, template.get('unit_definitions'))
         stated = target_evidence(query, data.get('parameter_evidence'), parameter, convert, unit)
+        if not stated:
+            stated = _template_assignments(query, template)
         selected = data.get('model_parameters', {}).get(parameter)
         configured = data.get('configured_parameters', {})
         if not stated and parameter in configured and selected == configured[parameter]:

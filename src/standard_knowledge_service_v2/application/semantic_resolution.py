@@ -143,11 +143,46 @@ def normalize_plan(understanding, query, catalog, business_parameters=None, conv
     return result
 
 
-def clarification_questions(understanding, catalog):
+def local_operation_clarifications(understanding, query, devices, profile, conversation_context=()):
+    """Only an independently bound operation can retain a local diagnostic gap."""
+    from .advice_outcomes import independent
+    from .semantic_operations import bind_target
+    operations = understanding.operations or []
+    if not query or not independent(operations):
+        return set()
+    if understanding.clarifications:
+        return set()
+    local = set()
+    for index, row in enumerate(operations):
+        if (not row.get('clarification') or row.get('negated')
+                or row.get('clarification_kind') not in ('action_not_configured','parameter_unresolved')):
+            continue
+        _, error = bind_target({**row, 'clarification':''}, query, devices, profile,
+                               conversation_context=conversation_context)
+        if not error:
+            local.add(index)
+    return local
+
+
+def clarification_questions(understanding, catalog, *, query=None, parameters=None, conversation_context=()):
     if understanding.operations is None or understanding.queries is None:
         return []
-    questions = list(understanding.clarifications)
+    from .analysis_intervals import readonly_hypothesis, analysis_groups
+    numerical_reasons = set()
+    if readonly_hypothesis(understanding):
+        data = understanding.to_dict() if hasattr(understanding,'to_dict') else vars(understanding)
+        indices = {g['query_index'] for g in analysis_groups(data)}
+        numerical_reasons = {row.get('clarification') for index,row in enumerate(understanding.queries)
+            if index in indices and row.get('clarification_kind') == 'hypothesis'}
+    scenario = (parameters or {}).get('simulation_scenario_id') or understanding.scenario.get('scenario_type') or 'all_devices'
+    local = local_operation_clarifications(understanding, query, list(catalog.devices.values()),
+        getattr(catalog,'scenarios',{}).get(scenario, {}), conversation_context)
+    questions = [reason for reason in understanding.clarifications if reason not in numerical_reasons]
     for row in [*(understanding.operations or []), *(understanding.queries or [])]:
+        if any(row is understanding.operations[index] for index in local):
+            continue
+        if row.get('clarification') in numerical_reasons:
+            continue
         if row.get('clarification'):
             questions.append(row['clarification'])
         elif row.get('device_id') not in catalog.devices and (row.get('device_id') or 'action' in row

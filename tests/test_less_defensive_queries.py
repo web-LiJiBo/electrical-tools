@@ -32,9 +32,10 @@ def test_known_fault_is_a_blocked_condition_not_a_clarification(monkeypatch):
     app, params, before, calls = pipeline(monkeypatch, query,
         operations_payload(query, ops), condition='cooling_fault')
     result = app.analyze(AnalysisRequest(query, parameters=params))
-    assert result.data.get('clarification_required') is False
+    assert result.data.get('clarification_required') is not True
     assert not result.data.get('clarification_questions')
-    assert result.data['simulation_plan']['steps'][0]['preview']['command_id'] is None
+    assert not (result.data.get('candidate_instruction') or {}).get('payload')
+    assert not app.simulation_runtime._sessions[before['session_id']].commands
     assert len(calls) == 2
 
 

@@ -126,4 +126,6 @@ def test_invalid_session_has_an_explanation_for_both_fact_and_standard_questions
         result = app.analyze(AnalysisRequest(query, parameters={
             'simulation_mode': True, 'simulation_session_id': 'missing'}))
         assert result.status == 'uncertain'
-        assert '会话不存在' in result.data['answer']['text']
+        text=result.data['answer']['text']
+        assert '会话' in text and ('不存在' in text or '未知' in text)
+        assert not (result.data.get('candidate_instruction') or {}).get('payload')

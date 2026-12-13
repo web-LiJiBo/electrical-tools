@@ -79,4 +79,5 @@ def test_final_invalidation_replaces_stale_answer_text_with_refusal_analysis():
     invalidate_answer(data, '不能用于变压器检修')
     assert '可以合闸' not in data['answer']['text']
     assert '所检索来源是电缆条文' in data['answer']['text']
-    assert '不能用于变压器检修' in data['answer']['text']
+    assert data['control_block_reason'] == '不能用于变压器检修'
+    assert data['advice']['unable_reason'] == '不能用于变压器检修'

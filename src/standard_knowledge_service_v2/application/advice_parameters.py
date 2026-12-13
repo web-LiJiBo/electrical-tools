@@ -1,21 +1,28 @@
 """Program-owned target resolution shared by advice and the execution planner."""
-from .action_parameters import resolve_operation_parameters
+from .action_parameters import bind_business_parameters, resolve_operation_parameters
 
 
 def parameter_context(query, parameters, understanding, devices, profiles):
     rows=[]
     operations=understanding.get('operations', [])
+    try:
+        bindings=bind_business_parameters(operations, profiles, parameters.get('action_parameters', {}))
+        binding_error=''
+    except ValueError as exc:
+        bindings=[{} for _ in operations]
+        binding_error=str(exc)
     for device in devices:
         for action, template in profiles[device['device_id']].get('actions', {}).items():
             if not template.get('parameter'):
                 continue
-            matching=[op for op in operations if op.get('device_id')==device['device_id'] and op.get('action')==action]
-            for op in matching or [{}]:
+            matching=[(op, bindings[index]) for index,op in enumerate(operations)
+                      if op.get('device_id')==device['device_id'] and op.get('action')==action]
+            for op, supplied in matching or [({}, {})]:
                 text=op.get('source_text') or query
                 values, sources, reason=resolve_operation_parameters(text, template, op.get('parameters', {}),
-                    parameters.get('action_parameters', {}), op, device)
-                if len(operations)>1 and parameters.get('action_parameters'):
-                    values,sources,reason={},[],'多条操作不能共用动作参数，请把各项目标写入对应正文。'
+                    supplied, op, device)
+                if binding_error:
+                    values,sources,reason={},[],binding_error
                 configured=device.get('runtime_facts', {}).get(template.get('configured_parameter_fact'))
                 rows.append(dict(device_id=device['device_id'],action=action,order=op.get('order'),
                     source_text=op.get('source_text',''),status='unresolved' if reason else 'resolved',

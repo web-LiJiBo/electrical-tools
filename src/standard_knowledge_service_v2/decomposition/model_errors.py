@@ -15,6 +15,7 @@ MESSAGES = {
     'invalid_response': '模型接口返回结构不符合要求，未接受该响应。',
     'invalid_model_output': '模型输出格式、动作或来源引用不合规，已阻止生成指令。',
     'model_error': '模型调用失败，未生成模型建议；请检查运行环境及模型配置。',
+    'review_limit_reached': '本次AI复核已达到3次上限，未继续生成未通过复核的指令。',
 }
 
 

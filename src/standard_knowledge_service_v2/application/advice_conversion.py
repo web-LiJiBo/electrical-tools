@@ -38,11 +38,17 @@ def advice_context(pipeline, request, *, entities=(), multiple=False):
     try:
         names = [e['name'] for e in entities if isinstance(e, dict) and isinstance(e.get('name'), str)]
         ids = _targets(request.query, parameters, devices, scenario, entity_names=names)
-        if not ids:
-            # Use the same registered base names/ordinals/ownership as the plan
-            # binder; never accept a model-provided ID as a naming fallback.
-            from .semantic_operations import _explicit_targets
-            ids = sorted(_explicit_targets(request.query, devices, scenario))
+        # A registered device outside this scene must not disappear when a
+        # second, in-scene target is valid. A name shared with a visible device
+        # is scoped by that visible occurrence, rather than made ambiguous by
+        # unrelated scenes.
+        from ..decomposition.evidence import catalog_spans
+        visible_spans = catalog_spans(request.query, devices)
+        current_ids = {d['device_id'] for d in devices}
+        outside = {key for key, start, end in catalog_spans(request.query, list(runtime.catalog.devices.values()))
+                   if key not in current_ids
+                   and not any(left <= start and end <= right for _, left, right in visible_spans)}
+        ids = sorted(set(ids) | outside)
     except ValueError:
         return runtime, snapshot, None, {}, '设备编号格式无效'
     current_ids = {d['device_id'] for d in snapshot['devices']}

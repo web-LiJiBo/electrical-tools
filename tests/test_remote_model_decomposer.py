@@ -25,7 +25,9 @@ class _Response:
                 "scenario": {
                     "scenario_type": "海上风电",
                     "device_type": "集电线路",
+                    "instruction_basis": "none",
                 },
+                "requested_output": {"kind": "answer", "source_text": ""},
                 "keywords": ["集电线路", "过流"],
                 "confidence": 0.9,
             },

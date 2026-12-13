@@ -1,6 +1,37 @@
-"""Controlled model replies for legacy tests; never used by the application."""
+"""Controlled model replies for program tests; never used by the application."""
+from copy import deepcopy
 import re
 from decimal import Decimal
+
+
+def current_request(payload, query, *, candidate, basis='direct'):
+    """Declare this fixture's output contract without choosing devices/actions."""
+    payload = deepcopy(payload)
+    payload.setdefault('scenario', {})
+    if payload['scenario'].get('instruction_basis') is None:
+        payload['scenario']['instruction_basis'] = basis if candidate else 'none'
+    payload['scenario'].setdefault('context_kind', 'none')
+    if payload.get('requested_output') is None:
+        payload['requested_output'] = {'kind': 'candidate' if candidate else 'answer',
+                                       'source_text': query if candidate else ''}
+    for field in ('operations', 'queries'):
+        if payload.get(field) is None:
+            payload[field] = []
+    if payload.get('request_controls') is None:
+        payload['request_controls'] = {'analysis_only': False, 'source_text': ''}
+    return payload
+
+
+def readonly_decomposer():
+    """A declared knowledge-only plan, used where model parsing is not under test."""
+    from standard_knowledge_service_v2.decomposition import RemoteModelConfig, RemoteModelDecomposer
+    from standard_knowledge_service_v2.decomposition.models import DecompositionResult
+    model = RemoteModelDecomposer(RemoteModelConfig('https://example.test', 'controlled-readonly'))
+    model.decompose = lambda *args, **kwargs: DecompositionResult(source='model_api', valid=True,
+        intent='search', scenario={'instruction_basis':'none','query_kind':'standard_query'},
+        operations=[], queries=[], requested_output={'kind':'answer','source_text':''},
+        request_controls={'analysis_only':False,'source_text':''})
+    return model
 
 
 def add_semantic_plan(payload, query, catalog, scenario_id="all_devices"):
@@ -61,6 +92,7 @@ def add_semantic_plan(payload, query, catalog, scenario_id="all_devices"):
                 for action in actions or ['start']:
                     if role=='tap_changer' and action=='regulate_voltage': action='set_tap'
                     parameters={}
+                    evidence=[]
                     template=catalog.devices.get(key,{}).get('actions',{}).get(action,{})
                     field=template.get('parameter')
                     for c in payload.get('constraints',[]):
@@ -73,13 +105,17 @@ def add_semantic_plan(payload, query, catalog, scenario_id="all_devices"):
                         if unit in factors and template.get('unit') in factors:
                             number=Decimal(str(c['value']))*factors[unit]/factors[template['unit']]
                             parameters[field]=int(number) if number==number.to_integral_value() else float(number)
-                    operations.append(dict(**common,action=action,parameters=parameters,negated=False,conditions=[],order=None))
+                            evidence.append(dict(parameter=field,value_text=str(c['value']),unit_text=c.get('unit') or '',
+                                                 source_text=source,role='target'))
+                    operations.append(dict(**common,action=action,parameters=parameters,parameter_evidence=evidence,
+                                           negated=False,conditions=[],order=None))
             else:
                 questions.append(dict(**common,query_kind=kind))
         if len(found)==1: prior=found[0]
     if operations: payload['actions']=list(dict.fromkeys(item['action'] for item in operations))
     payload.update(operations=operations,queries=questions)
-    return payload
+    return current_request(payload, query, candidate=bool(operations),
+                           basis='clauses' if payload['scenario']['query_kind']=='standard_query' else 'direct')
 
 
 def approve_review_packet(packet):
@@ -90,3 +126,11 @@ def approve_review_packet(packet):
         'has_negation':any(item.get('negated') for item in packet['operations']),
         'has_conditions':any(item.get('conditions') for item in packet['operations']),
         'has_order':any(item.get('order') is not None for item in packet['operations']),'reason':'受控测试整批通过'}
+
+
+def reject_review_packet(packet):
+    result = approve_review_packet(packet)
+    result.update(approved=False, reason='首轮清单遗漏用户限制或设备要求')
+    for item in result['items']:
+        item.update(matches_request=False, reason='首轮解释不完整')
+    return result

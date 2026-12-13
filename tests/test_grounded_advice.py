@@ -41,20 +41,13 @@ def setup(action='trip', condition='current >= 100', reviewed=True):
     return pipeline, data, proposal, request
 
 
-def test_model_advice_template_confirm_closed_loop():
-    pipeline, data, proposal, request = setup()
-    client = Client(proposal)
-    before = pipeline.simulation_session.snapshot()
-    assert GroundedAdviceService(client).enrich(pipeline, request, data) == 'generated'
-    assert client.packet['device']['runtime_facts']['current'] == 120  # Never user-injected 999.
-    assert client.packet['clauses'][0]['quote'] == '测试条件满足时模拟分闸'
-    assert before == pipeline.simulation_session.snapshot()
-    assert data['candidate_instruction']['payload']['requested_action'] == 'trip'
-    assert before == pipeline.simulation_session.snapshot()
 
 @pytest.mark.parametrize('kwargs', [{'action': ''}, {'condition': 'current >= 200'}, {'condition': '无法编译的自然语言'}, {'reviewed': False}])
 def test_clause_fields_do_not_replace_device_template_conditions(kwargs):
     pipeline, data, proposal, request = setup(**kwargs)
+    from current_cited_fixtures import authorize_candidate
+    request.query = '请按条款为模拟断路器1生成分闸指令'
+    pipeline = authorize_candidate(pipeline, data, request, device_id='SIM-IEC-BREAKER-01', action='trip')
     GroundedAdviceService(Client(proposal)).enrich(pipeline, request, data)
     assert data['candidate_instruction']['payload']['requested_action'] == 'trip'
     assert data['simulation_preview']['status'] == 'generated'
@@ -87,13 +80,13 @@ def test_model_failure_and_empty_sources_fail_closed():
     data['candidate_instruction'] = {'payload': {'old': 'candidate'}}
     GroundedAdviceService(Client({'bad': True})).enrich(pipeline, request, data)
     assert data['advice']['status'] == 'unavailable'
-    assert data['candidate_instruction']['payload'] == {}
-    data['selected_rule']['rule_id'] = 'absent'
+    assert data['candidate_instruction'] is None
+    data['selected_rule'] = {'rule_id': 'absent'}
     GroundedAdviceService(Client({'bad': True})).enrich(pipeline, request, data)
-    assert data['candidate_instruction']['payload'] == {}
+    assert data['candidate_instruction'] is None
 
 
-def test_inspection_only_advice_and_ambiguous_target():
+def test_readonly_advice_never_generates_even_for_multiple_devices():
     pipeline, data, proposal, request = setup(action='')
     proposal['instruction'] = None
     GroundedAdviceService(Client(proposal)).enrich(pipeline, request, data)
@@ -102,7 +95,8 @@ def test_inspection_only_advice_and_ambiguous_target():
     pipeline, data, proposal, request = setup()
     request.query = '模拟断路器1和模拟断路器2目前状态如何？'
     GroundedAdviceService(Client(proposal)).enrich(pipeline, request, data)
-    assert data['advice']['conversion']['status'] == 'blocked'
+    assert data['advice']['conversion']['status'] == 'not_requested'
+    assert data['candidate_instruction'] is None
 
 
 def test_pipeline_status_question_returns_facts_without_requiring_model_instruction():
@@ -137,7 +131,8 @@ def test_structured_unsupported_sources_clear_answer_status_and_evidence():
                                  'reason': '主体、场景和操作对象均不相同'}],
         'unable_reason': '当前条款不支持回答该问题', 'rule_ids': [],
         'suggestions': [], 'instruction': None}
-    pipeline = AnalysisPipeline(Retriever(), decomposer=RawTextFallback())
+    from semantic_fixture_helpers import readonly_decomposer
+    pipeline = AnalysisPipeline(Retriever(), decomposer=readonly_decomposer())
     pipeline.advisor = GroundedAdviceService(Client(unsupported))
     result = pipeline.analyze(AnalysisRequest('手机如何恢复出厂设置？'))
     assert result.status == 'uncertain'

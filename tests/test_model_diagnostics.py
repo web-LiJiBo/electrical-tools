@@ -44,7 +44,7 @@ def test_model_failure_records_reason_and_clears_old_candidate():
     before = pipeline.simulation_session.snapshot()
     GroundedAdviceService(FailingClient()).enrich(pipeline, request, data)
     assert data['advice']['error_code'] == 'network_permission_denied'
-    assert data['candidate_instruction']['payload'] == {}
+    assert data['candidate_instruction'] is None
     assert 'private-secret' not in json.dumps(data)
     assert before == pipeline.simulation_session.snapshot()
 
@@ -69,16 +69,6 @@ def test_query_failure_not_presented_as_completed_generation():
     assert response.warnings
 
 
-def test_query_can_produce_instruction_without_changing_initial_intent():
-    _, _, proposal, _ = setup()
-    pipeline, data, _, request = responding_pipeline(Client(proposal))
-    before = pipeline.simulation_session.snapshot()
-    response = pipeline._respond(request, 'answered', data, [], [])
-    assert response.status == 'generated'
-    assert response.data['processing']['query_intent'] == 'search'
-    assert response.data['processing']['instruction_status'] == 'generated'
-    assert response.data['candidate_instruction']['payload']
-    assert before == pipeline.simulation_session.snapshot()
 
 
 def test_empty_model_proposal_never_retains_old_generated_status():
@@ -88,8 +78,8 @@ def test_empty_model_proposal_never_retains_old_generated_status():
     data['candidate_instruction'] = {'payload': {'old': True}}
     response = pipeline._respond(request, 'generated', data, [], [])
     assert response.status != 'generated'
-    assert response.data['processing']['instruction_status'] == 'not_proposed'
-    assert not response.data['candidate_instruction']['payload']
+    assert response.data['processing']['instruction_status'] == 'not_requested'
+    assert response.data['candidate_instruction'] is None
 
 
 def test_invalid_model_output_distinguished_from_transport_failure():

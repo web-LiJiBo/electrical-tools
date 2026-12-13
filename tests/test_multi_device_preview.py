@@ -1,3 +1,4 @@
+import json
 import pytest
 
 from standard_knowledge_service_v2.contracts import AnalysisRequest
@@ -62,10 +63,23 @@ def test_conflicting_business_device_list_is_not_a_batch_authorization(monkeypat
     '启动冷却风机',
 ])
 def test_unknown_conditional_negated_sequential_or_ambiguous_are_not_batched(monkeypatch, query):
-    app, params, _, _ = app_for(monkeypatch, intent='instruction', actions=['start'])
+    app, params, before, _ = app_for(monkeypatch, intent='instruction', actions=['start'])
+    original=app.decomposer.complete
+    reviews=[]
+    def complete(system,user):
+        if 'OPERATION_PLAN_REVIEW' in system:
+            from semantic_fixture_helpers import reject_review_packet
+            reviews.append(user)
+            return json.dumps(reject_review_packet(json.loads(user)))
+        return original(system,user)
+    monkeypatch.setattr(app.decomposer,'complete',complete)
     response = app.analyze(AnalysisRequest(query, parameters=params))
     assert not response.data.get('simulation_batch')
     assert not (response.data.get('candidate_instruction') or {}).get('payload')
+    assert not app.simulation_runtime._sessions[before['session_id']].commands
+    if query.startswith(('如果','禁止','先')):
+        assert len(reviews)==1
+        assert response.data['operation_review']['status']=='blocked'
 
 
 def test_each_execution_keeps_version_checks_and_pending_item_can_be_repreviewed(monkeypatch):

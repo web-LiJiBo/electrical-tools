@@ -94,7 +94,7 @@ def test_aggregate_condition_api_only_changes_the_selected_business_scene():
         'condition': 'high_temperature', 'scenario_id': 'substation_maintenance'})
     assert changed.status_code == 200
     after = changed.json()
-    assert len(after['devices']) == 23
+    assert {d['device_id'] for d in after['devices']} == {d['device_id'] for d in session['devices']}
     assert after['scenario_conditions']['substation_maintenance'] == 'high_temperature'
     assert after['version'] == session['version'] + 1
     before_other = [d for d in session['devices'] if d['device_id'] == 'SIM-MB-INVERTER-01']

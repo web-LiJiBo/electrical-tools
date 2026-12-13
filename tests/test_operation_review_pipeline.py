@@ -171,10 +171,12 @@ def test_simultaneous_requests_do_not_share_review_decisions(monkeypatch):
             return json.dumps(result)
         query=user.split('用户问题：',1)[1].split('\n请严格')[0]
         device='SIM-MB-FAN-01' if '风机2' in query else 'SIM-IEC-FAN-01'
-        return json.dumps({'intent':'instruction','entities':[{'name':device,'type':'设备'}],
+        from semantic_fixture_helpers import current_request
+        payload={'intent':'instruction','entities':[{'name':device,'type':'设备'}],
             'actions':['start'],'constraints':[],'standard_refs':[],'keywords':['风机'],
             'scenario':{'query_kind':'operation','operating_condition':''},'confidence':.9,
-            'operations':[operation(query,device=device)],'queries':[]})
+            'operations':[operation(query,device=device)],'queries':[]}
+        return json.dumps(current_request(payload,query,candidate=True))
     monkeypatch.setattr(model,'complete',complete)
     app=AnalysisPipeline(LocalLunwenRetrievalAdapter(JsonClauseRepository([])),decomposer=model)
     app.simulation_runtime=SimulationRuntime(event_path=None)

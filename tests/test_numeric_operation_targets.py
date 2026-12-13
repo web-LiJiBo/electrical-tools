@@ -1,4 +1,5 @@
 """Numeric operation targets reach the real template without weakening guards."""
+import re
 import pytest
 
 from standard_knowledge_service_v2.contracts import AnalysisRequest
@@ -18,8 +19,11 @@ from test_api_first_analysis import app_for
 ])
 def test_target_assignment_generates_template_value(monkeypatch, device, action, phrase, field,
                                                     parameter, value, unit, expected, extra):
+    token=re.search(r'设为([+-]?\d+(?:\.\d+)?)(.+)$',phrase)
+    evidence=[dict(parameter=field,value_text=token[1],unit_text=token[2],source_text=phrase,role='target')]
     app, parameters, before, _ = app_for(monkeypatch, intent='instruction', actions=[action],
-        constraints=[{'parameter': parameter, 'operator': '=', 'value': value, 'unit': unit, 'condition': ''}])
+        constraints=[{'parameter': parameter, 'operator': '=', 'value': value, 'unit': unit, 'condition': ''}],
+        parameter_evidence=evidence)
     parameters.update(simulation_scenario_id='renewable_grid_integration', action_parameters=extra)
     response = app.analyze(AnalysisRequest(f'将{device}的{phrase}', parameters=parameters))
     assert response.status == 'generated', response.data.get('answer')

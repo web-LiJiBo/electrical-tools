@@ -20,7 +20,7 @@ def test_analysis_only_blocks_model_instruction_before_conversion(monkeypatch):
     data['decomposition'] = {'request_controls': {'analysis_only': True, 'source_text': '不要生成设备指令'}}
     def forbidden(*args, **kwargs):
         raise AssertionError('analysis-only must not call instruction conversion')
-    monkeypatch.setattr('standard_knowledge_service_v2.application.grounded_advice.convert_advice', forbidden)
+    monkeypatch.setattr('standard_knowledge_service_v2.application.clause_operation_bridge.execute_cited_plan', forbidden)
     result = GroundedAdviceService(Client(proposal)).enrich(pipeline, request, data)
     assert result != 'generated'
     assert data['advice']['instruction'] is None

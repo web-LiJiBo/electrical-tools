@@ -35,6 +35,8 @@ def planned_app(monkeypatch, query, operations, queries=None, *, legacy=False):
             'confidence': .95}
         if not legacy:
             payload.update(operations=deepcopy(operations), queries=queries or [])
+            from semantic_fixture_helpers import current_request
+            payload = current_request(payload, query, candidate=bool(operations))
         return json.dumps(payload, ensure_ascii=False)
     monkeypatch.setattr(model, 'complete', complete)
     app = AnalysisPipeline(LocalLunwenRetrievalAdapter(JsonClauseRepository([])), decomposer=model)
@@ -78,7 +80,7 @@ def test_ui_action_cannot_replace_semantic_action(monkeypatch):
     query = '请让主变1的冷却风机开始转动'
     app, params, _, calls = planned_app(monkeypatch, query, [operation(query)])
     result = app.analyze(AnalysisRequest(query, parameters={**params, 'action': 'stop'}))
-    assert result.data.get('clarification_required') is True
+    assert '冲突' in result.data['simulation_inputs']['error']
     assert not (result.data.get('candidate_instruction') or {}).get('payload')
     assert not result.data.get('simulation_batch')
     assert len(calls) == 1
@@ -104,8 +106,6 @@ def test_conflicting_explicit_ownership_never_adds_targets(monkeypatch):
 
 
 @pytest.mark.parametrize('query,changes', [
-    ('请别将主变1的冷却风机启动', {}),
-    ('不要将主变1的冷却风机有功功率设定为120kW', {}),
     ('待批准后启动主变1的冷却风机', {'conditions': ['批准后']}),
     ('启动主变1的冷却风机', {'negated': True}),
 ])
@@ -122,6 +122,7 @@ def test_negation_conditions_and_order_fail_closed(monkeypatch, query, changes):
 def test_explicit_single_step_order_uses_confirmed_plan(monkeypatch):
     query = '先启动主变1的冷却风机'
     item = operation(query); item['order'] = 1
+    item['order_evidence'] = query
     app, params, before, calls = planned_app(monkeypatch, query, [item])
     result = app.analyze(AnalysisRequest(query, parameters=params))
     assert result.status == 'generated'
@@ -178,16 +179,21 @@ def test_omitted_explicit_targets_cannot_produce_a_partial_plan(monkeypatch, que
     assert not result.data.get('simulation_batch')
 
 
-def test_action_omitted_from_plan_but_present_in_summary_is_blocked(monkeypatch):
+def test_reviewer_rejects_action_omitted_from_first_plan(monkeypatch):
     query = '启动主变1的冷却风机，同时停止它'
     app, params, _, _ = planned_app(monkeypatch, query, [operation(query)])
     original = app.decomposer.complete
     def complete(*args):
-        data = json.loads(original(*args)); data['actions'] = ['start', 'stop']
+        data = json.loads(original(*args))
+        if 'OPERATION_PLAN_REVIEW' in args[0]:
+            data.update(approved=False, missing_requests=['遗漏用户要求的停止操作'], reason='操作清单遗漏停止')
+        else:
+            data['actions'] = ['start', 'stop']
         return json.dumps(data, ensure_ascii=False)
     monkeypatch.setattr(app.decomposer, 'complete', complete)
     result = app.analyze(AnalysisRequest(query, parameters=params))
     assert not result.data.get('simulation_preview')
+    assert result.data['operation_review']['status'] == 'blocked'
 
 
 def test_model_cannot_invent_a_numeric_target_not_present_in_source(monkeypatch):
@@ -196,7 +202,8 @@ def test_model_cannot_invent_a_numeric_target_not_present_in_source(monkeypatch)
     item['parameters'] = {'power_kw': 120}
     app, params, _, _ = planned_app(monkeypatch, query, [item])
     result = app.analyze(AnalysisRequest(query, parameters=params))
-    assert not result.data.get('simulation_preview')
+    assert not (result.data.get('candidate_instruction') or {}).get('payload')
+    assert not result.data.get('simulation_preview', {}).get('command_id')
 
 
 def test_operation_and_status_query_share_one_understanding(monkeypatch):

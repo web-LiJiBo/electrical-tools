@@ -146,7 +146,8 @@ def test_model_analysis_accepts_new_clause_without_control_fields():
                 'rule_ids': [source['rule_id']],
                 'suggestions': [{'text': '核对井管和成井质量记录。', 'rule_ids': [source['rule_id']]}],
                 'instruction': None}, ensure_ascii=False)
-    pipeline = AnalysisPipeline(LocalLunwenRetrievalAdapter(JsonClauseRepository([body])), decomposer=RawTextFallback())
+    from semantic_fixture_helpers import readonly_decomposer
+    pipeline = AnalysisPipeline(LocalLunwenRetrievalAdapter(JsonClauseRepository([body])), decomposer=readonly_decomposer())
     pipeline.advisor = GroundedAdviceService(SourceAnalysisClient())
     response = pipeline.analyze(AnalysisRequest('监测井建设时应如何检查成井质量？'))
     assert response.status == 'answered'
