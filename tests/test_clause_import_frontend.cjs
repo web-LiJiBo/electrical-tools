@@ -7,6 +7,18 @@ function fixture(){
  sessionStorage:{getItem:()=>null,setItem(){}},fetch:async(url)=>url.endsWith('/preview')||url.endsWith('/import')?new Promise(resolve=>previewResolve=resolve):{ok:true,json:async()=>({clauses:[]})}};
  vm.runInNewContext(code,context);return {context,node,resolve:value=>previewResolve({ok:true,json:async()=>value})};
 }
+test('successful import survives list failure and retry never imports twice',async()=>{
+ const f=fixture();f.node('clause-input').value='原文';let pending=f.node('clause-preview').onclick();
+ f.resolve({status:'validated',revision:'r',clauses:[],added:1,unchanged:0});await pending;
+ pending=f.node('clause-publish').onclick();
+ let reads=0;f.context.fetch=async()=>{reads++;if(reads===1)throw Error('list offline');return {ok:true,json:async()=>({clauses:[]})};};
+ f.resolve({status:'published',added:1,unchanged:0});await pending;
+ assert.match(f.node('clause-status').textContent,/已保存在本地.*列表刷新失败/);
+ assert.equal(f.node('clause-status').dataset.error,'false');
+ assert.equal(f.node('clause-publish').disabled,true);
+ await f.node('clause-reload-list').onclick();assert.equal(reads,2);
+ assert.match(f.node('clause-status').textContent,/已保存在本地/);
+});
 test('JSON single row, array and wrapper preserve explicit metadata and accept BOM',()=>{
  const f=fixture(),parse=f.context.window.parseClauseImport;
  for(const value of [{content:'正文'},[{content:'正文'}],{clauses:[{content:'正文'}]}]){

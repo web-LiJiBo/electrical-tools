@@ -40,7 +40,7 @@
     throw Error('同版本同条款号内容不同，本批未保存。请核对版本或条款号后重新预览。');
    }
    if(data.status!== (publish?'published':'validated'))throw Error((data.errors||[]).map(e=>e.message).join('；')||'未收到明确的条款处理结果');
-   if(publish){review=null;status(`本批已处理：新增${data.added||0}条，重复${data.unchanged||0}条。已保存在本地，新问答可使用。`);await load();
+   if(publish){review=null;const receipt=`本批已处理：新增${data.added||0}条，重复${data.unchanged||0}条。已保存在本地，新问答可使用。`;status(receipt);try{await load();}catch(error){status(receipt+' 列表刷新失败，可点击刷新列表重试；不要重复导入。');$('clause-review').innerHTML='<button type="button" id="clause-reload-list">刷新列表（不重复导入）</button>';$('clause-reload-list').onclick=async()=>{try{await load();status(receipt);$('clause-review').innerHTML='';}catch(e){status(receipt+' 列表仍未刷新：'+e.message);}};return;}
     if(sequence!==epoch||snapshot()!==current){status('条款已导入，新输入已保留；如需继续导入请重新预览。');return;}
     $('clause-review').innerHTML='<p>本批导入完成；原问答结果保持不变，重新提问时使用更新后的知识库。</p>';}
    else{review={rows,revision:data.revision,snapshot:current};$('clause-review').innerHTML=`<p>新增${data.added}条，重复${data.unchanged}条。核对原文后确认导入。</p><div class="cards">${rowsHtml(data.clauses)}</div>`;status('预览完成，尚未写入本地文件。');}

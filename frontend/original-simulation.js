@@ -290,16 +290,23 @@
           row.preview = await request(route + '/preview',{step:index + 1,expected_version:plan.expected_version},base);
         }
         // Reading progress never previews or executes any further step.
-        const latest = await request(route,undefined,base);
+        let latest;
+        try { latest = await request(route,undefined,base); }
+        catch(error) {
+          plan.progress_refresh_failed=true;
+          plan.stop_reason='已保留本步回执，但计划进度刷新失败，请只读刷新进度。';
+          validPreview=false;
+          throw Object.assign(error,{receiptPreserved:true});
+        }
         if (result === currentResult && signature() === current) {
           data.simulation_plan = latest;
           void loadDeviceState();
         }
       } catch (error) {
-        if (execute) row.execution = {status:'unknown',explanation:'请求结果未确认，请查询设备状态：' + error.message};
-        plan.execution_unknown = execute;
+        if (execute && !error.receiptPreserved) row.execution = {status:'unknown',explanation:'请求结果未确认，请查询设备状态：' + error.message};
+        plan.execution_unknown = execute && !error.receiptPreserved;
         plan.status = 'stopped';
-        plan.stop_reason = execute ? '执行结果未确认，禁止继续后续步骤。' : '步骤预览未完成：' + error.message;
+        plan.stop_reason = error.receiptPreserved ? '本步回执已保留，计划进度刷新失败；后续步骤锁定。' : execute ? '执行结果未确认，禁止继续后续步骤。' : '步骤预览未完成：' + error.message;
         validPreview = false;
       } finally {
         const latest = data.simulation_plan;
@@ -312,6 +319,14 @@
         document.getElementById('run').disabled = configurationStale();
         if (result === currentResult) render();
       }
+    }
+    if(plan.progress_refresh_failed){
+      document.getElementById('output').insertAdjacentHTML('beforeend','<button id="refresh-plan-progress">只读刷新计划进度（不重发动作）</button>');
+      document.getElementById('refresh-plan-progress').onclick=async()=>{
+        const current=result,currentSignature=signature();
+        try{const latest=await request(route);if(result!==current||signature()!==currentSignature||configurationStale())return;data.simulation_plan=latest;validPreview=true;render();}
+        catch(e){const button=document.getElementById('refresh-plan-progress');if(result===current&&button)button.textContent='刷新失败，请再次点击重试：'+e.message;}
+      };
     }
     plan.steps.forEach((row,index) => {
       const canOpen = validPreview && !executing && !stopped && plan.status === 'active'

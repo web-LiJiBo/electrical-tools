@@ -399,6 +399,9 @@ def process(session, runtime, payload, *, publish=False):
             if payload.get('base_revision') != baseline:
                 raise ValueError('配置已变化，请重新加载后校验；未覆盖现有数据。')
             state = deepcopy(payload.get('state'))
+            content = _encode(dict(schema_version=1, simulation_only=True, state=state))
+            if len(content) > MAX_SIZE:
+                raise ValueError('自定义配置超过文件大小限制（合并后最多1MiB），请拆分或清理草稿。')
             staged, catalog, affected = _prepare(state, previous)
             communication_changes = _communication_changes(runtime.catalog, catalog)
             affected = sorted(set(affected) | {row['device_id'] for row in communication_changes})

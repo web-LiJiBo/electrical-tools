@@ -28,6 +28,16 @@ def setup(tmp_path, monkeypatch):
     return session, runtime
 
 
+def test_preview_checks_final_utf8_file_size_before_publication(setup, monkeypatch):
+    session, runtime = setup
+    payload = dict(state=sample(), base_revision=c.snapshot(session, runtime)['base_revision'])
+    monkeypatch.setattr(c, 'MAX_SIZE', 30)
+    result = c.process(session, runtime, payload)
+    assert result['status'] == 'invalid'
+    assert '文件大小' in str(result['errors'])
+    assert not c.CUSTOM_PATH.exists()
+
+
 def test_publish_restart_and_shared_state(setup):
     session, runtime = setup
     state = sample()

@@ -8,6 +8,23 @@ const vm = require('node:vm');
 const script = fs.readFileSync(path.join(__dirname, '../frontend/original-simulation.js'), 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
+test('confirmed receipt survives progress refresh failure and recovery is read only',async()=>{
+ const app=fixture({fullPage:true});await flush();await app.context.window.originalSimulation.prepare({simulation_mode:true});
+ const plan={plan_id:'receipt',status:'active',next_step:1,expected_version:0,steps:[
+ {device_id:'SIM-IEC-FAN-01',action:'start',conditions:[],preview:{status:'generated',command_id:'c',expected_version:0,simulation_execution_allowed:true}},
+ {device_id:'SIM-MB-FAN-01',action:'start',preview:null}]};
+ app.context.planCase={status:'generated',data:{simulation_session_id:'session-all_devices',simulation_plan:plan}};
+ vm.runInContext("result=planCase;tab='instruction';render()",app.context);
+ let executions=0,fail=true;const original=app.context.fetch;
+ app.context.fetch=async(url,opts)=>{const route=new URL(url).pathname;
+ if(route.endsWith('/execute')){executions++;return {ok:true,json:async()=>({status:'succeeded',explanation:'known'})};}
+ if(route.endsWith('/plans/receipt')){if(fail)throw Error('refresh error');return {ok:true,json:async()=>({...plan,status:'active',next_step:2,expected_version:1,progress_refresh_failed:false})};}
+ return original(url,opts);};
+ await app.element('simulate-plan-execute-0').onclick();
+ assert.equal(plan.steps[0].execution.status,'succeeded');assert.equal(app.element('simulate-plan-preview-1').disabled,true);
+ fail=false;await app.element('refresh-plan-progress').onclick();assert.equal(executions,1);
+ assert.equal(app.element('simulate-plan-preview-1').disabled,false);
+});
 test('configuration change preserves the answer while stopping old operations and new questions',async()=>{
  const app=fixture({fullPage:true});await flush();
  app.context.window.configurationEvents={isStale:()=>false,check:async()=>{}};
