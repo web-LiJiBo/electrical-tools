@@ -4,6 +4,7 @@ import json
 import re
 
 from ..decomposition.evidence import catalog_spans
+from ..decomposition.model_errors import MESSAGES, model_error_code
 from .action_parameters import NUMBER, SIGNS, UNITS, _convert, _number
 from .operation_review import parse_review_json
 from .request_review_budget import LIMIT, review_completion, review_scope
@@ -99,6 +100,7 @@ def review_drafts(client, query, business_parameters, items, profiles, *, reserv
                             if profiles[revised[i]['device_id']]['actions'][revised[i]['action']].get('parameter')
                             in revised[i]['parameters']}
         corrected = set()
+        failure = {}
         for _ in range(LIMIT):
             if not pending or client is None or budget.used >= LIMIT - reserve:
                 break
@@ -139,10 +141,15 @@ def review_drafts(client, query, business_parameters, items, profiles, *, reserv
                         pending.pop(i)
                     else:
                         pending[i] = problems
-            except Exception:
+            except Exception as exc:
                 # Malformed/provider output never changes a draft or any control.
+                code = model_error_code(exc)
+                if code in {'missing_api_key', 'authentication_failed', 'network_permission_denied',
+                            'rate_limited', 'http_error', 'review_limit_reached'}:
+                    failure = {'reason_code': code, 'reason': MESSAGES[code]}
+                    break
                 continue
         report = {'status':'unresolved' if pending else 'corrected' if corrected else 'passed',
                   'checked':len(items), 'flagged':len(flagged), 'corrected':len(corrected),
-                  'calls':budget.used-started, 'failed_indexes':sorted(pending)}
+                  'calls':budget.used-started, 'failed_indexes':sorted(pending), **failure}
         return [item for i, item in enumerate(revised) if i not in pending], report

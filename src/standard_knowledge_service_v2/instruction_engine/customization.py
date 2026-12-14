@@ -11,6 +11,7 @@ from .device_import import _encode, _replace, _identity
 from .simulation import DEFAULT_PROFILES, SimulationInstructionService
 from .simulation_catalog import SimulationCatalog
 from .device_names import DeviceNameRegistry, DeviceNameCollision
+from .configuration_errors import ConfigurationError, configuration_context, error_details
 
 CUSTOM_PATH = DEFAULT_PROFILES.parents[1] / 'data' / 'simulation' / 'customization.json'
 EMPTY = {'devices': [], 'instructions': [], 'bindings': []}
@@ -174,168 +175,185 @@ def _prepare(state, previous, *, base_service=None, strict=True):
                        for field in previous_instructions.get(binding['instruction_id'], {}).get('fields', [])}
     used_instructions = set()
     names = DeviceNameRegistry(base.devices.values())
-    for row in state['devices']:
-        _keys(row, 'device_id display_name scenario_id device_type fields' + (' aliases' if isinstance(row, dict) and 'aliases' in row else ''), '设备字段不完整或含未知字段。')
-        key, name = row['device_id'], row['display_name']
-        if (not isinstance(key, str) or len(key) > 48 or not re.fullmatch(r'SIM-[A-Z0-9]+(?:-[A-Z0-9]+)*', key)
-                or key in custom or key in base.devices):
-            raise ValueError('新设备编号必须唯一，以SIM-开头，最多48个大写字母、数字或连字符。')
-        if (not isinstance(name, str) or not 2 <= len(name) <= 40 or name != name.strip()
-                or any(ord(c) < 32 for c in name) or _identity(name).startswith('sim-')):
-            raise ValueError('设备名称须为2至40字符且不能与已有设备或别名重复。')
-        names.check(key, key)
-        names.check(name, key)
-        names.add(dict(device_id=key, display_name=name))
-        aliases = row.get('aliases', [])
-        if not isinstance(aliases, list) or len(aliases) > 20:
-            raise ValueError('设备别名须为最多20项的文本数组。')
-        literal_aliases = {''.join(name.split()).casefold()}
-        for alias in aliases:
-            if (not isinstance(alias, str) or not 2 <= len(alias) <= 40 or alias != alias.strip()
-                    or any(ord(c) < 32 for c in alias) or _identity(alias).startswith('sim-')):
-                raise ValueError('设备别名无效或与已有编号、名称、别名重复。')
-            names.check(alias, key)
-            spelling = ''.join(alias.split()).casefold()
-            if spelling in literal_aliases:
-                raise ValueError('设备别名与本设备名称或已填写别名重复，请保留一次。')
-            literal_aliases.add(spelling)
-            names.add(dict(device_id=key, display_name=name, aliases=[alias]))
-        custom[key] = row
+    for device_index, row in enumerate(state['devices']):
+        with configuration_context(path=('devices', device_index), entity_type='device', device_id=row.get('device_id') if isinstance(row, dict) else None):
+            _keys(row, 'device_id display_name scenario_id device_type fields' + (' aliases' if isinstance(row, dict) and 'aliases' in row else ''), '设备字段不完整或含未知字段。')
+            key, name = row['device_id'], row['display_name']
+            if (not isinstance(key, str) or len(key) > 48 or not re.fullmatch(r'SIM-[A-Z0-9]+(?:-[A-Z0-9]+)*', key)
+                    or key in custom or key in base.devices):
+                raise ConfigurationError('新设备编号必须唯一，以SIM-开头，最多48个大写字母、数字或连字符。',
+                                         path=('device_id',), code='device_id_invalid', field_label='设备编号', current=key)
+            if (not isinstance(name, str) or not 2 <= len(name) <= 40 or name != name.strip()
+                    or any(ord(c) < 32 for c in name) or _identity(name).startswith('sim-')):
+                raise ConfigurationError('设备名称须为2至40字符且不能与已有设备或别名重复。',
+                                         path=('display_name',), field_label='设备名称', current=name)
+            names.check(key, key)
+            names.check(name, key)
+            names.add(dict(device_id=key, display_name=name))
+            aliases = row.get('aliases', [])
+            if not isinstance(aliases, list) or len(aliases) > 20:
+                raise ValueError('设备别名须为最多20项的文本数组。')
+            literal_aliases = {''.join(name.split()).casefold()}
+            for alias in aliases:
+                if (not isinstance(alias, str) or not 2 <= len(alias) <= 40 or alias != alias.strip()
+                        or any(ord(c) < 32 for c in alias) or _identity(alias).startswith('sim-')):
+                    raise ValueError('设备别名无效或与已有编号、名称、别名重复。')
+                names.check(alias, key)
+                spelling = ''.join(alias.split()).casefold()
+                if spelling in literal_aliases:
+                    raise ValueError('设备别名与本设备名称或已填写别名重复，请保留一次。')
+                literal_aliases.add(spelling)
+                names.add(dict(device_id=key, display_name=name, aliases=[alias]))
+            custom[key] = row
     if {r['device_id'] for r in previous['devices']} - custom.keys():
         raise ValueError('已发布设备不能在本次编辑中删除；请保留设备以保持运行状态。')
     for old in previous['devices']:
-        updated = custom[old['device_id']]
-        if any(old[k] != updated[k] for k in ('scenario_id', 'device_type')):
-            raise ValueError('已发布设备归属场景和类型不能更换，请为其他场景建立独立实例。')
-        specs = {f['key']: f for f in updated['fields']}
-        for field in old['fields']:
-            if field['key'] not in specs or any(field[k] != specs[field['key']][k] for k in ('section', 'type', 'unit')):
-                raise ValueError('已发布设备的现有字段不能删除或更改分区、类型、单位，以保留当前状态。')
-    for row in state['instructions']:
-        _keys(row, 'instruction_id display_name device_type fields action', '指令字段不完整或含未知字段。')
-        key = row['instruction_id']
-        if (not isinstance(key, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}', key)
-                or key.startswith('PRESET:') or key in instructions):
-            raise ValueError('指令编号须唯一，不能使用PRESET:保留前缀。')
-        if not isinstance(row['display_name'], str) or not 1 <= len(row['display_name'].strip()) <= 80:
-            raise ValueError('请填写有效的指令名称。')
-        _compile(dict(device_id='SIM-VALIDATE', display_name='校验设备', scenario_id='substation_maintenance',
-                      device_type=row['device_type'], fields=row['fields']), [row['action']], definitions, device_types)
-        instructions[key] = row
+        location = next(i for i, device in enumerate(state['devices']) if device['device_id'] == old['device_id'])
+        with configuration_context(path=('devices', location), entity_type='device', device_id=old['device_id']):
+            updated = custom[old['device_id']]
+            if any(old[k] != updated[k] for k in ('scenario_id', 'device_type')):
+                raise ValueError('已发布设备归属场景和类型不能更换，请为其他场景建立独立实例。')
+            specs = {f['key']: f for f in updated['fields']}
+            for field in old['fields']:
+                if field['key'] not in specs or any(field[k] != specs[field['key']][k] for k in ('section', 'type', 'unit')):
+                    raise ValueError('已发布设备的现有字段不能删除或更改分区、类型、单位，以保留当前状态。')
+    for instruction_index, row in enumerate(state['instructions']):
+        with configuration_context(path=('instructions', instruction_index), entity_type='instruction', instruction_id=row.get('instruction_id') if isinstance(row, dict) else None, action=row.get('action', {}).get('action') if isinstance(row, dict) and isinstance(row.get('action'), dict) else None):
+            _keys(row, 'instruction_id display_name device_type fields action', '指令字段不完整或含未知字段。')
+            key = row['instruction_id']
+            if (not isinstance(key, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}', key)
+                    or key.startswith('PRESET:') or key in instructions):
+                raise ConfigurationError('指令编号须唯一，不能使用PRESET:保留前缀。',
+                                         path=('instruction_id',), field_label='指令编号', current=key)
+            if not isinstance(row['display_name'], str) or not 1 <= len(row['display_name'].strip()) <= 80:
+                raise ValueError('请填写有效的指令名称。')
+            _compile(dict(device_id='SIM-VALIDATE', display_name='校验设备', scenario_id='substation_maintenance',
+                          device_type=row['device_type'], fields=row['fields']), [row['action']], definitions, device_types)
+            instructions[key] = row
     library = {**presets, **instructions}
     seen = set()
-    for row in state['bindings']:
-        if not isinstance(row, dict) or set(row) not in ({'device_id', 'instruction_id'}, {'device_id', 'instruction_id', 'wire'}):
-            raise ValueError('关联须包含device_id、instruction_id和wire。')
-        key, identifier = row['device_id'], row['instruction_id']
-        if not isinstance(key, str) or not isinstance(identifier, str) or key not in custom and key not in base.devices or identifier not in library:
-            raise ValueError('关联引用了不存在的设备或指令。')
-        instruction = library[identifier]
-        action = instruction['action']
-        identity = (key, action['action'])
-        if identity in seen:
-            raise ValueError('同一设备同一动作不能关联多个指令或重复关联。')
-        seen.add(identity)
-        target = custom.get(key) or base.devices[key]
-        if target['device_type'] != instruction['device_type']:
-            raise ValueError(f'{key}：设备类型与指令不兼容。')
-        fields = target['fields'] if key in custom else device_fields(target)
-        specs = {f['key']: f for f in fields}
-        required = {action['result_field'], *(r['field'] for r in action['conditions'])}
-        declared = {f['key']: f for f in instruction['fields']}
-        if key in base.devices:
-            for field, spec in declared.items():
-                if field not in specs:
-                    old = previous_fields.get((key, field))
-                    if old and any(old[part] != spec[part] for part in ('section', 'type', 'unit')):
-                        raise ValueError(f'{key}：已补充字段{field}的分区、类型或单位不能直接改变。')
-                    prior = field_additions.setdefault(key, {}).get(field)
-                    if prior and any(prior[part] != spec[part] for part in ('section', 'type', 'unit', 'value')):
-                        raise ValueError(f'{key}：新增字段{field}的定义或默认值冲突。')
-                    field_additions[key][field] = deepcopy(spec)
-                    specs[field] = spec
-                elif any(specs[field][part] != spec[part] for part in ('section', 'type', 'unit')):
-                    raise ValueError(f'{key}：不能改变已有字段{field}的分区、类型或单位。')
-        for field in required:
-            if field not in specs or field not in declared or any(specs[field][part] != declared[field][part] for part in ('section', 'type', 'unit')):
-                raise ValueError(f'{key}：字段 {field} 的分区、类型或单位与指令不兼容。')
-        wire = row.get('wire')
-        if wire is None and identifier in presets and presets[identifier]['source_device_id'] == key:
-            wire = presets[identifier]['wire']
-        if strict and wire is None:
-            raise ValueError(f'{key}：指令须同时配置完整通信、写入及读回报文。')
-        if wire is not None:
-            if not isinstance(wire, dict):
-                raise ValueError('wire必须为完整对象。')
-            prior_protocols = {r['wire']['protocol'] for r in previous['bindings'] if r['device_id'] == key and isinstance(r.get('wire'), dict) and 'protocol' in r['wire']}
-            if strict and prior_protocols and wire.get('protocol') not in prior_protocols:
-                raise ValueError(f'{key}：已发布设备不能更换协议。')
-            if key in base.devices and wire.get('protocol') != base.devices[key]['protocol']:
-                raise ValueError(f'{key}：已有设备不能更换协议。')
-            for prior in wires.get(key, {}).values():
-                if prior is not None and (prior.get('protocol') != wire.get('protocol') or prior.get('communication') != wire.get('communication')):
-                    raise ValueError(f'{key}：各动作必须共用相同协议及通信配置。')
-        wires.setdefault(key, {})[action['action']] = wire
-        used_instructions.add(identifier)
-        bound.setdefault(key, []).append(action)
+    for binding_index, row in enumerate(state['bindings']):
+        with configuration_context(path=('bindings', binding_index), entity_type='binding', device_id=row.get('device_id') if isinstance(row, dict) else None, instruction_id=row.get('instruction_id') if isinstance(row, dict) else None):
+            if not isinstance(row, dict) or set(row) not in ({'device_id', 'instruction_id'}, {'device_id', 'instruction_id', 'wire'}):
+                raise ValueError('关联须包含device_id、instruction_id和wire。')
+            key, identifier = row['device_id'], row['instruction_id']
+            if not isinstance(key, str) or not isinstance(identifier, str) or key not in custom and key not in base.devices or identifier not in library:
+                raise ValueError('关联引用了不存在的设备或指令。')
+            instruction = library[identifier]
+            action = instruction['action']
+            identity = (key, action['action'])
+            if identity in seen:
+                raise ValueError('同一设备同一动作不能关联多个指令或重复关联。')
+            seen.add(identity)
+            target = custom.get(key) or base.devices[key]
+            if target['device_type'] != instruction['device_type']:
+                raise ValueError(f'{key}：设备类型与指令不兼容。')
+            fields = target['fields'] if key in custom else device_fields(target)
+            specs = {f['key']: f for f in fields}
+            required = {action['result_field'], *(r['field'] for r in action['conditions'])}
+            declared = {f['key']: f for f in instruction['fields']}
+            if key in base.devices:
+                for field, spec in declared.items():
+                    if field not in specs:
+                        old = previous_fields.get((key, field))
+                        if old and any(old[part] != spec[part] for part in ('section', 'type', 'unit')):
+                            raise ValueError(f'{key}：已补充字段{field}的分区、类型或单位不能直接改变。')
+                        prior = field_additions.setdefault(key, {}).get(field)
+                        if prior and any(prior[part] != spec[part] for part in ('section', 'type', 'unit', 'value')):
+                            raise ValueError(f'{key}：新增字段{field}的定义或默认值冲突。')
+                        field_additions[key][field] = deepcopy(spec)
+                        specs[field] = spec
+                    elif any(specs[field][part] != spec[part] for part in ('section', 'type', 'unit')):
+                        raise ValueError(f'{key}：不能改变已有字段{field}的分区、类型或单位。')
+            for field in required:
+                if field not in specs or field not in declared or any(specs[field][part] != declared[field][part] for part in ('section', 'type', 'unit')):
+                    raise ValueError(f'{key}：字段 {field} 的分区、类型或单位与指令不兼容。')
+            wire = row.get('wire')
+            if wire is None and identifier in presets and presets[identifier]['source_device_id'] == key:
+                wire = presets[identifier]['wire']
+            if strict and wire is None:
+                raise ConfigurationError(f'{key}：指令须同时配置完整通信、写入及读回报文。',
+                                         path=('wire',), code='wire_missing', field_label='模拟报文')
+            if wire is not None:
+                if not isinstance(wire, dict):
+                    raise ValueError('wire必须为完整对象。')
+                prior_protocols = {r['wire']['protocol'] for r in previous['bindings'] if r['device_id'] == key and isinstance(r.get('wire'), dict) and 'protocol' in r['wire']}
+                if strict and prior_protocols and wire.get('protocol') not in prior_protocols:
+                    raise ValueError(f'{key}：已发布设备不能更换协议。')
+                if key in base.devices and wire.get('protocol') != base.devices[key]['protocol']:
+                    raise ValueError(f'{key}：已有设备不能更换协议。')
+                for prior in wires.get(key, {}).values():
+                    if prior is not None and (prior.get('protocol') != wire.get('protocol') or prior.get('communication') != wire.get('communication')):
+                        raise ValueError(f'{key}：各动作必须共用相同协议及通信配置。')
+            wires.setdefault(key, {})[action['action']] = wire
+            used_instructions.add(identifier)
+            bound.setdefault(key, []).append(action)
     if strict and instructions.keys() - used_instructions:
         raise ValueError('自定义指令至少关联一个设备并补齐完整报文。')
     overlays = {}
     for key in custom.keys() | bound.keys():
-        row = custom.get(key)
-        target = base.devices.get(key)
-        if row is None:
-            fields = [*device_fields(target), *field_additions.get(key, {}).values()]
-            if len(fields) > 30:
-                raise ValueError(f'{key}：补充后的字段不能超过30项。')
-            required = {a['result_field'] for a in bound.get(key, [])} | {r['field'] for a in bound.get(key, []) for r in a['conditions']}
-            row = dict(device_id=key, display_name=target['display_name'], scenario_id=_device_scenario(target),
-                       device_type=target['device_type'], fields=[f for f in fields if f['key'] in required])
-        actions = bound.get(key, [])
-        if not actions:
-            raise ValueError(f'{key}：新设备至少关联一个指令。')
-        compiled = _compile(row, actions, definitions, device_types)
-        for action_name, wire in wires.get(key, {}).items():
-            if wire is not None:
-                apply_wire(compiled, action_name, wire, strict=strict)
-            else:
-                compiled['actions'][action_name]['wire_profile_missing_fields'] = ['legacy_wire_configuration']
-        if target is None:
-            compiled['source'] = 'customization'
-            service.devices[key] = compiled
-            service.states[key] = deepcopy(compiled['initial_state'])
-        else:
-            device = deepcopy(target)
-            for field in field_additions.get(key, {}).values():
-                section = 'initial_state' if field['section'] == 'state' else 'runtime_facts'
-                metadata = 'state_fields' if field['section'] == 'state' else 'runtime_fact_fields'
-                device.setdefault(section, {})[field['key']] = deepcopy(field['value'])
-                device.setdefault(metadata, {})[field['key']] = dict(display_name=field['label'], type=field['type'], unit=field['unit'])
-            for action_name, generated in compiled['actions'].items():
-                original = target['actions'].get(action_name)
-                if original:
-                    if generated.get('custom_action'):
-                        raise ValueError(f'{key}：该动作编号已被现有设备使用，请为新增动作填写独立编号。')
-                    original_effects = original.get('simulation_effects', {})
-                    result = next(r['result_field'] for r in actions if r['action'] == action_name)
-                    section = next(f['section'] for f in row['fields'] if f['key'] == result)
-                    if result not in original_effects.get(section, {}):
-                        raise ValueError(f'{key}：修改已有动作不能改变结果字段，以保留原协议反馈。')
-                    merged = deepcopy(original)
-                    for field in ('condition', 'constraints', 'minimum', 'maximum'):
-                        if field in generated:
-                            merged[field] = deepcopy(generated[field])
-                    device['actions'][action_name] = merged
-                else:
-                    device['actions'][action_name] = generated
-                wire = wires.get(key, {}).get(action_name)
+        location = next((i for i, device in enumerate(state['devices']) if device['device_id'] == key), None)
+        path = ('devices', location) if location is not None else ()
+        with configuration_context(path=path, entity_type='device', device_id=key):
+            row = custom.get(key)
+            target = base.devices.get(key)
+            if row is None:
+                fields = [*device_fields(target), *field_additions.get(key, {}).values()]
+                if len(fields) > 30:
+                    raise ValueError(f'{key}：补充后的字段不能超过30项。')
+                required = {a['result_field'] for a in bound.get(key, [])} | {r['field'] for a in bound.get(key, []) for r in a['conditions']}
+                row = dict(device_id=key, display_name=target['display_name'], scenario_id=_device_scenario(target),
+                           device_type=target['device_type'], fields=[f for f in fields if f['key'] in required])
+            actions = bound.get(key, [])
+            if not actions:
+                raise ValueError(f'{key}：新设备至少关联一个指令。')
+            compiled = _compile(row, actions, definitions, device_types)
+            for action_name, wire in wires.get(key, {}).items():
                 if wire is not None:
-                    apply_wire(device, action_name, wire, strict=strict)
-            overlays[key] = device
-            if key in service.devices:
-                service.devices[key] = deepcopy(device)
-                for field, value in device.get('initial_state', {}).items():
-                    service.states[key].setdefault(field, deepcopy(value))
+                    location = next((i for i, binding in enumerate(state['bindings'])
+                                     if binding['device_id'] == key and library[binding['instruction_id']]['action']['action'] == action_name), None)
+                    identifier = state['bindings'][location]['instruction_id'] if location is not None else None
+                    with configuration_context(path=('bindings', location, 'wire') if location is not None else (),
+                                               entity_type='binding', device_id=key, instruction_id=identifier, action=action_name):
+                        apply_wire(compiled, action_name, wire, strict=strict)
+                else:
+                    compiled['actions'][action_name]['wire_profile_missing_fields'] = ['legacy_wire_configuration']
+            if target is None:
+                compiled['source'] = 'customization'
+                service.devices[key] = compiled
+                service.states[key] = deepcopy(compiled['initial_state'])
+            else:
+                device = deepcopy(target)
+                for field in field_additions.get(key, {}).values():
+                    section = 'initial_state' if field['section'] == 'state' else 'runtime_facts'
+                    metadata = 'state_fields' if field['section'] == 'state' else 'runtime_fact_fields'
+                    device.setdefault(section, {})[field['key']] = deepcopy(field['value'])
+                    device.setdefault(metadata, {})[field['key']] = dict(display_name=field['label'], type=field['type'], unit=field['unit'])
+                for action_name, generated in compiled['actions'].items():
+                    original = target['actions'].get(action_name)
+                    if original:
+                        if generated.get('custom_action'):
+                            raise ValueError(f'{key}：该动作编号已被现有设备使用，请为新增动作填写独立编号。')
+                        original_effects = original.get('simulation_effects', {})
+                        result = next(r['result_field'] for r in actions if r['action'] == action_name)
+                        section = next(f['section'] for f in row['fields'] if f['key'] == result)
+                        if result not in original_effects.get(section, {}):
+                            raise ValueError(f'{key}：修改已有动作不能改变结果字段，以保留原协议反馈。')
+                        merged = deepcopy(original)
+                        for field in ('condition', 'constraints', 'minimum', 'maximum'):
+                            if field in generated:
+                                merged[field] = deepcopy(generated[field])
+                        device['actions'][action_name] = merged
+                    else:
+                        device['actions'][action_name] = generated
+                    wire = wires.get(key, {}).get(action_name)
+                    if wire is not None:
+                        apply_wire(device, action_name, wire, strict=strict)
+                overlays[key] = device
+                if key in service.devices:
+                    service.devices[key] = deepcopy(device)
+                    for field, value in device.get('initial_state', {}).items():
+                        service.states[key].setdefault(field, deepcopy(value))
     service.customization_overrides = overlays
     catalog = SimulationCatalog(legacy_service=service)
     return service, catalog, sorted(custom.keys() | bound.keys())
@@ -445,4 +463,4 @@ def process(session, runtime, payload, *, publish=False):
             session.facts = facts
             return dict(result, status='published', changed=True, base_revision=_revision(state, base))
         except (OSError, ValueError, TypeError, KeyError, RecursionError, RuntimeError) as exc:
-            return dict(status='invalid', errors=[dict(message=str(exc))], affected_devices=[])
+            return dict(status='invalid', errors=[error_details(exc)], affected_devices=[])

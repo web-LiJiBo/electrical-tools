@@ -1,7 +1,7 @@
 """Reconcile explicit target assignments in the selected template's units."""
 from decimal import Decimal, InvalidOperation
 import re
-from ..decomposition.evidence import NUMBER_PATTERN, number_text, target_evidence
+from ..decomposition.evidence import CHINESE, NUMBER_PATTERN, number_text, target_evidence
 
 
 PARAMETER_ALIASES = {
@@ -193,6 +193,72 @@ def resolve_operation_parameters(query, template, model_parameters, business_par
     return values,sources,''
 
 
+def _instruction_target_evidence(query, evidence, parameter, convert, unit):
+    """Check full user tokens at the instruction boundary, keeping shared evidence logic intact."""
+    def canonical(text):
+        text = re.sub(r'\s+', '', str(text)).translate(SIGNS)
+        return re.sub(r'[负正](?=[0-9.])', lambda m: '-' if m[0] == '负' else '+', text)
+
+    text = canonical(query)
+    offsets = [index for index, char in enumerate(str(query)) if not char.isspace()]
+    rows = [{**row, **{key: canonical(row.get(key, ''))
+                       for key in ('source_text', 'value_text', 'unit_text')}} for row in evidence or []]
+    values = target_evidence(text, rows, parameter, convert, unit)
+    continuation = r'[A-Za-z0-9_/／∕⁄·⋅×*＊^＾⁰¹²³⁴⁵⁶⁷⁸⁹⁻]'
+
+    def attached_letter(position):
+        return (position > 0 and position < len(text) and re.match(r'[A-Za-z_]', text[position-1])
+                and offsets[position] == offsets[position-1] + 1)
+
+    def full_unit(position):
+        suffix = text[position:]
+        dotted_factor = (re.match(r'\.[A-Za-zΩμ%°℃]', suffix)
+                         and offsets[position+1] == offsets[position] + 1)
+        word_after_space = (re.match(r'[A-Za-z0-9_]', suffix) and position > 0
+                            and offsets[position] > offsets[position-1] + 1)
+        return (not re.match(continuation, suffix) or word_after_space) and not suffix.startswith('每') and not dotted_factor
+
+    for row in rows:
+        if row.get('parameter') != parameter or row.get('role', 'target') != 'target':
+            continue
+        source, numeric = row['source_text'], row['value_text'].removeprefix('第')
+        expected_unit = row['unit_text'] or unit
+        if expected_unit and numeric.endswith(expected_unit):
+            numeric = numeric[:-len(expected_unit)]
+        valid = False
+        for occurrence in re.finditer(re.escape(source), text):
+            for match in re.finditer(re.escape(numeric), source):
+                start, end = occurrence.start() + match.start(), occurrence.start() + match.end()
+                # An omitted positive sign changes no value; a negative sign may not disappear.
+                left = text[:start].removesuffix('+') if not numeric.startswith(('+', '-')) else text[:start]
+                if left and (re.match(r'[0-9_.+\-]', left[-1]) or attached_letter(len(left))
+                             or left[-1] in CHINESE + '点负正'):
+                    continue
+                suffix = text[end:]
+                if (re.match(r'[0-9]|[.,][0-9]|[eE][+\-]?[0-9]', suffix)
+                        or (suffix and suffix[0] in CHINESE and not (expected_unit and suffix.startswith(expected_unit)))):
+                    continue
+                adjacent = suffix.lstrip('（([')
+                if expected_unit and adjacent.startswith(expected_unit):
+                    if not full_unit(end + len(suffix) - len(adjacent) + len(expected_unit)):
+                        continue
+                elif re.match(r'[A-Za-zΩμ%°℃]', adjacent) or any(adjacent.startswith(u) for u in UNITS):
+                    continue  # A different explicit unit cannot be replaced by an inferred one.
+                elif row['unit_text'] and not any(
+                        not attached_letter(occurrence.start()+u.start())
+                        and (not text[:occurrence.start()+u.start()] or not re.match(r'[/／∕⁄·⋅×*＊^＾]', text[occurrence.start()+u.start()-1]))
+                        and full_unit(occurrence.start()+u.end())
+                        for u in re.finditer(re.escape(expected_unit), source)):
+                    continue
+                valid = True
+                break
+            if valid:
+                break
+        if not valid:
+            raise ValueError('动作目标的数值、符号或单位与完整原文不一致，请核对。')
+    return values
+
+
 def resolve_action_parameters(query, template, parameters, understanding=None):
     """Never pick one value when text, model and business parameters disagree."""
     if not isinstance(parameters, dict):
@@ -205,7 +271,7 @@ def resolve_action_parameters(query, template, parameters, understanding=None):
     data = understanding.to_dict() if hasattr(understanding, 'to_dict') else (understanding or {})
     try:
         convert = lambda value, source, target: _convert(value, source, target, template.get('unit_definitions'))
-        stated = target_evidence(query, data.get('parameter_evidence'), parameter, convert, unit)
+        stated = _instruction_target_evidence(query, data.get('parameter_evidence'), parameter, convert, unit)
         if not stated:
             stated = _template_assignments(query, template)
         selected = data.get('model_parameters', {}).get(parameter)

@@ -2,6 +2,7 @@ from copy import deepcopy
 import math
 from .protocol_messages import build_message, numeric
 from .simulation_wire_profiles import _missing_fields
+from .configuration_errors import ConfigurationError
 
 
 def extract_wire(device, action):
@@ -60,7 +61,9 @@ def apply_wire(profile, action, wire, *, strict=True):
     template = profile['actions'][action]
     for section in ('command', 'feedback'):
         if strict and 'unit' in wire[section] and wire[section]['unit'] != template.get('unit', ''):
-            raise ValueError('报文映射工程单位必须与指令单位一致。')
+            raise ConfigurationError('报文映射工程单位必须与指令单位一致。', path=(section, 'unit'),
+                                     code='wire_unit_mismatch', field_label=('写入报文' if section == 'command' else '读回报文') + ' → 工程单位',
+                                     current=wire[section]['unit'], expected=template.get('unit', ''))
     template['mapping'] = deepcopy(wire['command'])
     template['feedback_mapping'] = deepcopy(wire['feedback'])
     template['mapping'].setdefault('unit', template.get('unit', ''))
@@ -68,7 +71,8 @@ def apply_wire(profile, action, wire, *, strict=True):
     missing = _missing_fields(wire['command'], protocol, command=True)
     missing += ['feedback.' + k for k in _missing_fields(wire['feedback'], protocol, command=False)]
     if strict and missing:
-        raise ValueError('报文配置不完整：' + '、'.join(missing))
+        raise ConfigurationError('报文配置不完整：' + '、'.join(missing), code='wire_incomplete',
+                                 field_label='模拟报文必填字段', missing_fields=missing)
     if strict and protocol == 'IEC61850':
         if wire['command'].get('service') != 'Operate':
             raise ValueError('IEC写入service须为Operate，实际通过MMS Write发送Oper控制。')
@@ -88,7 +92,8 @@ def apply_wire(profile, action, wire, *, strict=True):
     section = 'state' if effects.get('state') else 'runtime_facts'
     field = next(iter(effects[section]))
     if strict and wire['feedback'].get('field') != f'{section}.{field}':
-        raise ValueError('读回映射field必须对应动作结果字段。')
+        raise ConfigurationError('读回映射field必须对应动作结果字段。', path=('feedback', 'field'),
+                                 field_label='读回报文 → 反馈字段', current=wire['feedback'].get('field'), expected=f'{section}.{field}')
     if strict and any(wire[k].get('protocol', protocol) != protocol for k in ('command', 'feedback')):
         raise ValueError('写入及读回协议必须与设备协议一致。')
     if strict:

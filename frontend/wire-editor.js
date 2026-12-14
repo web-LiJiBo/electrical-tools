@@ -31,5 +31,6 @@
     draw();
     if(target.protocol){body.querySelector('[data-protocol]').disabled=true;body.insertAdjacentHTML('afterbegin','<p class="hint">已生效设备协议已锁定。通信配置由整台设备共用，修改会影响其他动作；写入和读回点位分别属于当前动作。</p>');}
     d.querySelector('form').onsubmit=e=>{e.preventDefault();try{for(const input of body.querySelectorAll('[data-path]')){const parts=input.dataset.path.split('.'),key=parts.pop();let object=wire;for(const part of parts)object=object[part];object[key]=input.type==='checkbox'?input.checked:input.type==='number'?Number(input.value):input.value.trim();}done(clone(wire));d.close();}catch(error){d.querySelector('.dialog-error').textContent=error.message;}};
+    return d;
   }
 })();

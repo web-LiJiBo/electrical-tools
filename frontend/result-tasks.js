@@ -8,9 +8,10 @@
     const output=document.getElementById('output');
     const rows=result.data?.query_results||[];
     const d=result.data||{};
-    if(['summary','instruction'].includes(tab)&&(d.intent_classification?.intent==='instruction'||d.control_block_reason)&&!Object.keys(d.candidate_instruction?.payload||{}).length&&!Object.keys(d.simulation_preview?.candidate?.payload||{}).length&&!d.simulation_batch&&!d.simulation_plan){
-      const missing=d.candidate_instruction?.missing_fields||d.missing_fields||[];
-      output.insertAdjacentHTML('beforeend',`<section class="section"><h3>未生成时从哪里排查</h3><p>${esc(d.processing?.instruction_reason||d.candidate_instruction?.explanation||'请按下列步骤核对，不要为通过校验随意修改状态。')}</p><ol><li>设备未保存：配置页完成校验与确认保存，再刷新首页。</li><li>设备已保存但无适用动作：检查动作关联和完整模拟报文。</li><li>初始状态缺字段：返回设备编辑页，补齐字段用途核对中列出的必填项。${esc(missing.join('、'))}</li><li>前置条件未通过：核对许可、故障、闭锁及单位；条件满足后才重新预览。</li></ol></section>`);
+    if(typeof instructionFeedback!=='undefined'&&['summary','instruction'].includes(tab)){
+      const feedback=instructionFeedback.rows(d);
+      const html=tab==='instruction'?instructionFeedback.detailsMarkup(feedback.filter(r=>r.status!=='generated'&&r.status!=='executed')):instructionFeedback.summaryMarkup(feedback);
+      if(html)output.insertAdjacentHTML('beforeend',html);
     }
     if(['summary','matching','decomposition'].includes(tab)){
       output.insertAdjacentHTML('beforeend',rows.map((row,index)=>{

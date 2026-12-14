@@ -197,7 +197,7 @@ class GroundedAdviceService:
                 data['draft_consistency'] = report
                 if report['failed_indexes']:
                     from .advice_outcomes import independent, issue
-                    reason = '该项指令草案未通过后台一致性复核，暂未生成指令，请重新分析。'
+                    reason = report.get('reason') or '该项指令草案未通过后台一致性复核，暂未生成指令，请重新分析。'
                     failed = [issue({**(before_drafts[i].get('operation') or {}),
                         'device_id':before_drafts[i]['device_id'],'action':before_drafts[i]['action']},
                         'draft_review_failed', reason) for i in report['failed_indexes']]
