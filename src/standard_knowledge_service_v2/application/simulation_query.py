@@ -10,16 +10,87 @@ from .request_controls import analysis_only_requested, request_controls_error
 ACTION_NAMES = {'start': '启动', 'stop': '停止', 'trip': '分闸', 'open': '分闸',
                 'close': '合闸', 'raise_tap': '升一档', 'lower_tap': '降一档',
                 'raise': '升一档', 'lower': '降一档', 'set_tap': '设定档位',
-                'alarm': '告警', 'reset': '复归', 'lockout': '闭锁'}
+                'alarm': '告警', 'reset': '复归', 'lockout': '闭锁',
+                'adjust_active_power': '调整有功功率', 'adjust_reactive_power': '调整无功功率',
+                'regulate_voltage': '调整电压', 'limit_power': '限制功率', 'runback_power': '功率回降'}
 FIELD_NAMES = {'running': '运行中', 'position': '分合位置', 'operating_state': '运行状态',
                'winding_hotspot_rise_k': '绕组热点温升(K)', 'top_oil_rise_k': '顶层油温升(K)',
                'winding_average_rise_k': '绕组平均温升(K)', 'cooling_mode': '冷却方式',
                'current': '电流(A)', 'current_a': '电流(A)', 'tap_position': '档位',
+               'active_power_kw': '有功功率(kW)', 'reactive_power_kvar': '无功功率(kvar)',
+               'voltage_v': '电压(V)',
                'fault': '故障', 'alarm_active': '告警', 'load_rate': '负载率(%)',
                'start_permission': '启动许可', 'stop_permission': '停止许可',
                'power_available': '供电可用', 'device_fault': '设备故障',
                'maintenance_lockout': '检修闭锁', 'tap_permission': '调档许可',
-               'remote_control_enabled': '远方控制使能', 'control_permission': '控制许可'}
+               'remote_control_enabled': '远方控制使能', 'control_permission': '控制许可',
+               'control_mode': '控制模式', 'redundant_cooling_available': '备用冷却可用',
+               'active_power_mw': '有功功率(MW)', 'dc_blocked': '直流闭锁',
+               'outlet_temperature_protection_operated': '出水温度保护已动作',
+               'runback_permission': '功率回降许可', 'runback_applied': '功率回降已执行',
+               'runback_target_configured': '已配置回降目标', 'runback_target_mw': '回降目标功率(MW)',
+               'close_permission': '合闸许可', 'alarm_required': '需要告警',
+               'voltage_in_range': '电压在允许范围内', 'discharge_complete': '放电完成',
+               'switching_interval_elapsed': '已满足投切间隔', 'ventilation_stop_permitted': '允许停止通风',
+               'control_power_available': '控制电源可用', 'trip_permission': '分闸许可',
+               'breaker_closed': '断路器已合闸', 'spring_charged': '弹簧已储能',
+               'earth_switch_open': '接地开关已分闸', 'truck_in_service': '手车处于工作位置',
+               'closing_circuit_healthy': '合闸回路正常', 'trip_circuit_healthy': '分闸回路正常',
+               'closing_sync_permitted': '同期合闸许可'}
+
+
+def _query_labels(profile):
+    fields = {}
+    for key, spec in {**profile.get('state_fields', {}), **profile.get('runtime_fact_fields', {})}.items():
+        label = spec.get('display_name')
+        if not label or label == key:
+            label = '运行状态' if key == 'running' else FIELD_NAMES.get(key, key)
+        unit = spec.get('unit', '')
+        if unit and not label.endswith((f'({unit})', f'（{unit}）')):
+            label += f'({unit})'
+        fields[key] = label
+    actions = {key: spec.get('display_name') if spec.get('display_name') and spec['display_name'] != key
+               else ACTION_NAMES.get(key, key) for key, spec in profile.get('actions', {}).items()}
+    return {'field_labels': fields, 'action_labels': actions}
+
+
+def _query_value(field, value):
+    if type(value) is bool:
+        return ('运行中' if value else '未运行') if field == 'running' else ('是' if value else '否')
+    labels = {'control_mode': {'remote': '远方控制', 'local': '就地控制', 'auto': '自动', 'manual': '手动'},
+              'position': {'open': '分位', 'closed': '合位'},
+              'operating_state': {'running': '运行中', 'stopped': '已停止'}}
+    return labels.get(field, {}).get(value, value) if isinstance(value, str) else value
+
+
+def _status_answer(entries):
+    """Group already-selected readouts without repeating the user's question."""
+    import json
+    groups = {}
+    for device, fields in entries:
+        key = device['device_id']
+        group = groups.setdefault(key, {'device': device, 'rows': [], 'seen': set()})
+        for field, value in fields.items():
+            identity = (field, type(value).__name__, json.dumps(value, ensure_ascii=False, sort_keys=True))
+            if identity in group['seen']:
+                continue
+            group['seen'].add(identity)
+            label = device.get('field_labels', {}).get(field) or ('运行状态' if field == 'running' else FIELD_NAMES.get(field, field))
+            if value is None:
+                shown = '待核实'
+            elif type(value) is bool:
+                shown = ('运行中' if value else '未运行') if field == 'running' else ('是' if value else '否')
+            elif isinstance(value, (dict, list)):
+                shown = json.dumps(value, ensure_ascii=False)
+            else:
+                shown = str(_query_value(field, value))
+            group['rows'].append(f'• {label}：{shown}')
+    blocks = []
+    for key, group in groups.items():
+        name = group['device'].get('display_name') or key
+        heading = name if key in name else f'{name}（{key}）'
+        blocks.append(heading + '\n' + ('\n'.join(group['rows']) or '暂无可显示的查询字段。'))
+    return '\n\n'.join(blocks)
 
 
 def _readiness_state_summary(state):
@@ -38,7 +109,7 @@ def _readiness_state_summary(state):
         elif key == 'position' and isinstance(value, str):
             shown = {'open': '分位', 'closed': '合位'}.get(value, value)
         else:
-            shown = str(value)
+            shown = str(_query_value(key, value))
         fields.append(f'{label}：{shown}')
     return '；'.join(fields)
 
@@ -304,11 +375,10 @@ def answer_simulation_query(pipeline, request, *, decomposed=None, intent=None):
         name = device.get('display_name') or device['device_id']
         state = device.get('state', {})
         facts = device.get('runtime_facts', {})
-        fields = [f'{FIELD_NAMES.get(k, k)}：{v}' for k, v in {**state, **facts}.items()]
         if not semantic:
-            lines.append(f'{name}（{device["device_id"]}）：' + '；'.join(fields))
+            lines.append(_status_answer([({**device, **_query_labels(runtime.catalog.devices[device['device_id']])}, {**state, **facts})]))
         actions = runtime.catalog.devices[device['device_id']].get('actions', {})
-        capabilities = [{'action': key, 'name': ACTION_NAMES.get(key, key),
+        capabilities = [{'action': key, 'name': item.get('display_name') or ACTION_NAMES.get(key, key),
                          'parameter': item.get('parameter'), 'unit': item.get('unit', ''),
                          'minimum': item.get('minimum'), 'maximum': item.get('maximum'),
                          'condition': item.get('condition', ''), 'template_ref': item.get('template_ref')}
@@ -319,9 +389,19 @@ def answer_simulation_query(pipeline, request, *, decomposed=None, intent=None):
             lines.append('可用操作：' + ('、'.join(a['name'] for a in capabilities) or '本体仅提供状态和测量查询'))
     if semantic:
         base['query_results'] = query_results
+        status_entries = []
+        for item in query_results:
+            if item['query_kind'] in ('device_capability', 'device_readiness'):
+                continue
+            for device in item['devices']:
+                fields = {**(device.get('state') or {}), **(device.get('runtime_facts') or {})}
+                requested = [name.split('.')[-1] for name in item.get('requested_fields', [])]
+                if requested:
+                    fields = {key: value for key, value in fields.items() if key in requested}
+                status_entries.append((device, fields))
+        status_written = False
         for item in query_results:
             device = item['devices'][0]
-            lines.append(item['source_query'] + '：')
             name = device.get('display_name') or device['device_id']
             if item['query_kind'] == 'device_capability':
                 capabilities = capabilities_by_id[device['device_id']]
@@ -330,7 +410,7 @@ def answer_simulation_query(pipeline, request, *, decomposed=None, intent=None):
             elif item['query_kind'] == 'device_readiness':
                 readiness_result = item['readiness']
                 labels = {'ready': '已满足', 'blocked': '不满足', 'unknown': '待核验'}
-                action_name = ACTION_NAMES.get(readiness_result['requested_action'], readiness_result['requested_action'])
+                action_name = device.get('action_labels', {}).get(readiness_result['requested_action']) or ACTION_NAMES.get(readiness_result['requested_action'], readiness_result['requested_action'])
                 lines.append(f'{name}（{device["device_id"]}）{action_name}前置条件：'
                     + labels[readiness_result['status']])
                 lines.append(_readiness_state_summary(device.get('state')))
@@ -338,19 +418,16 @@ def answer_simulation_query(pipeline, request, *, decomposed=None, intent=None):
                     lines.append(readiness_result['reason'])
                 for check in readiness_result['checks']:
                     actual = check.get('actual')
-                    value = '缺少事实' if actual is None else str(actual)
+                    value = '缺少事实' if actual is None else str(_query_value(check.get('field'), actual))
                     field = check.get('field')
-                    label = FIELD_NAMES.get(field, field) or check.get('expression', '未解析条件')
+                    label = device.get('field_labels', {}).get(field) or FIELD_NAMES.get(field, field) or check.get('expression', '未解析条件')
                     lines.append(f"{label}：当前{value}，"
                         + labels[check['status']] + '；' + check['reason'])
                 lines.append('以上仅判断当前动作前置条件，不代表检修许可或实际操作授权；未生成控制指令。')
             else:
-                fields = {**(device.get('state') or {}), **(device.get('runtime_facts') or {})}
-                requested = [name.split('.')[-1] for name in item.get('requested_fields', [])]
-                if requested:
-                    fields = {key: value for key, value in fields.items() if key in requested}
-                lines.append(f'{name}（{device["device_id"]}）：'
-                    + '；'.join(f'{FIELD_NAMES.get(key, key)}：{value}' for key, value in fields.items()))
+                if not status_written:
+                    lines.append(_status_answer(status_entries))
+                    status_written = True
     base['answer'] = {'text': '\n'.join(lines) + '\n以上为当前模拟状态；整体健康或标准符合性需结合适用依据判断。'}
     response_status = 'answered'
     if semantic:

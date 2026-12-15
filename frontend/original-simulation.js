@@ -53,7 +53,10 @@
       });
       catalogs.set(base, pending);
     }
-    return catalogs.get(base);
+    return catalogs.get(base).then(available=>{
+      if(base===api()&&typeof registerDisplayCatalog==='function')registerDisplayCatalog(available);
+      return available;
+    });
   }
   async function ensureSession(available) {
     const base = api(), name = scenario(), key = sessionKey();
@@ -201,7 +204,7 @@
         const preview = row.preview, candidate = preview?.candidate;
         const state = row.execution ? {succeeded: '已执行', blocked: '执行被阻止', failed: '执行失败', unknown: '执行结果未确认'}[row.execution.status]
           : usable(preview) ? '可预览 · 待确认' : '受阻/待澄清';
-        return `<section class="rule" style="margin:16px 0;padding:18px;border:1px solid #dbe4e1;border-radius:6px"><h3>${index + 1}. ${esc(row.display_name)} · ${esc(state || '请核对反馈')}</h3><p><code>${esc(row.device_id)}</code> · ${esc(row.protocol)} · ${esc(row.action_name || row.action || '无匹配动作')}</p>`
+        return `<section class="rule" style="margin:16px 0;padding:18px;border:1px solid #dbe4e1;border-radius:6px"><h3>${index + 1}. ${esc(row.display_name)} · ${esc(state || '请核对反馈')}</h3><p><code>${esc(row.device_id)}</code> · ${esc(row.protocol)} · ${esc(row.action_name || (typeof displayActionName==='function'?displayActionName(row.action,row.device_id):row.action) || '无匹配动作')}</p>`
           + (row.source_query ? `<p class="hint">对应请求：${esc(row.source_query)}</p>` : '')
           + `<p>${esc(row.execution?.explanation || preview?.explanation || '请核对预览')}</p><p>动作参数：${Object.keys(row.parameters || {}).length ? esc(Object.values(row.parameters).map(value => String(value) + (row.parameter_unit || candidate?.payload?.unit || '')).join('、')) : '无需额外参数'}</p>`
           + `<details style="margin:12px 0"><summary>查看协议载荷与联锁校验</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify({payload: candidate?.payload || {}, checks: candidate?.precondition_trace || []}, null, 2))}</pre></details>`
@@ -265,7 +268,7 @@
         const state = row.execution ? {succeeded:'已取得成功反馈',failed:'执行失败',blocked:'执行被阻止',unknown:'结果未确认'}[row.execution.status]
           : usable(preview) ? '等待本步确认' : preview && !usable(preview) ? '受阻/待澄清' : index + 1 === plan.next_step && !stopped ? '步骤草案 · 等待预览' : '步骤草案 · 尚未开放';
         return `<section class="rule" style="margin:16px 0;padding:18px;border:1px solid #dbe4e1;border-radius:6px"><h3>${index + 1}. ${esc(row.display_name || row.device_id)} · ${esc(state || '')}</h3>`
-          + `<p><code>${esc(row.device_id)}</code> · ${esc(row.action_name || row.action)}</p>`
+          + `<p><code>${esc(row.device_id)}</code> · ${esc(row.action_name || (typeof displayActionName==='function'?displayActionName(row.action,row.device_id):row.action))}</p>`
           + (row.source_query ? `<p class="hint">对应请求：${esc(row.source_query)}</p>` : '')
           + `<p>执行条件：${esc((row.conditions || []).join(' 且 ') || '无附加用户条件')}。将在预览和执行前重新核验。</p>`
           + `<p>${esc(row.execution?.explanation || preview?.explanation || '等待前一步成功反馈')}</p>`

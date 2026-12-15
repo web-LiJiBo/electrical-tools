@@ -87,6 +87,8 @@ def test_overall_state_answer_does_not_dump_all_internal_permissions():
     from standard_knowledge_service_v2.application.semantic_operations import factual_answer
     device = dict(device_id='D', display_name='风机', state=dict(running=False), runtime_facts=dict(power_available=0, custom_permission=1))
     row = dict(query_kind='device_status', devices=[device], requested_fields=[])
-    assert factual_answer([row]) == '风机：运行中：未运行'
+    text = factual_answer([row])
+    assert '风机' in text and '运行状态：未运行' in text
+    assert all(label not in text for label in ('power_available', '供电可用', 'custom_permission'))
     row['requested_fields'] = ['power_available']
     assert '供电可用：0' in factual_answer([row])

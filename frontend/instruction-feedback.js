@@ -45,7 +45,7 @@
   }
   function detailsMarkup(items){return items.map(r=>{
     const status={generated:'已生成预览，尚未执行',executed:'已模拟执行',waiting:'等待前一步完成并核验',awaiting_preview:'请先预览本步，核对当前状态后再决定是否模拟执行',unknown:'执行结果待确认，暂不继续',blocked:categories[r.category][0]}[r.status];
-    const title=[r.device_name,r.action].filter(Boolean).join(' → ');
+    const title=[r.device_name,typeof displayActionName==='function'?displayActionName(r.action,r.device_id):r.action].filter(Boolean).join(' → ');
     if(r.status!=='blocked')return `<section class="section instruction-feedback"><h3>${esc(title)}</h3><p>${esc(status)}</p></section>`;
     const details=r.checks.map(c=>c.message||c.reason||c.explanation||JSON.stringify(c.evidence||c)).filter(Boolean);
     return `<section class="section instruction-feedback"><h3>${esc(title)} · ${esc(status)}</h3><p>${esc(r.reason||'本项未生成，尚未返回具体原因。')}</p>${r.missing.length?`<p>需核对字段：${r.missing.map(esc).join('、')}</p>`:''}${details.length?`<ul>${[...new Set(details)].map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<p>下一步：${esc(categories[r.category][1])}</p></section>`;

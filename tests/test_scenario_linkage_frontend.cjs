@@ -8,6 +8,23 @@ const vm = require('node:vm');
 const script = fs.readFileSync(path.join(__dirname, '../frontend/original-simulation.js'), 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
+test('automatic scene and registered query names are readable without changing identifiers',async()=>{
+ const app=fixture({fullPage:true});await flush();
+ app.context.displayCase={status:'answered',data:{context:{scenario:'all_devices'},answer:{text:'读数正常'}}};
+ vm.runInContext("result=displayCase;tab='summary';render()",app.context);
+ assert.match(app.element('output').innerHTML,/全部场景（自动识别）/);
+ assert.doesNotMatch(app.element('output').innerHTML,/all_devices/);
+ app.context.labelCatalog={devices:[{device_id:'CUSTOM-A',state_fields:{flow:{display_name:'循环流量',unit:'m3/h'}},actions:{custom_flush:{display_name:'循环冲洗'}}},{device_id:'CUSTOM-B',state_fields:{flow:{display_name:'补水流量',unit:'L/s'}}}],scenarios:[],device_templates:[]};
+ vm.runInContext('registerDisplayCatalog(labelCatalog)',app.context);
+ assert.equal(vm.runInContext("displayFieldName('state.flow','CUSTOM-A')",app.context),'循环流量(m3/h)');
+ assert.equal(vm.runInContext("displayFieldName('state.flow','CUSTOM-B')",app.context),'补水流量(L/s)');
+ assert.equal(vm.runInContext("displayActionName('custom_flush','CUSTOM-A')",app.context),'循环冲洗');
+ assert.equal(vm.runInContext("displayFieldValue('remote','control_mode')",app.context),'远方控制');
+ assert.equal(vm.runInContext("displayFieldValue(0,'flow')",app.context),'0');
+ assert.equal(app.context.displayCase.data.context.scenario,'all_devices');
+ assert.equal(app.context.labelCatalog.devices[0].actions.custom_flush.display_name,'循环冲洗');
+});
+
 test('confirmed receipt survives progress refresh failure and recovery is read only',async()=>{
  const app=fixture({fullPage:true});await flush();await app.context.window.originalSimulation.prepare({simulation_mode:true});
  const plan={plan_id:'receipt',status:'active',next_step:1,expected_version:0,steps:[

@@ -4,7 +4,7 @@ import json
 import re
 
 from ..decomposition.evidence import literal, reference_text, target_evidence
-from .action_parameters import _convert
+from .action_parameters import _convert, _instruction_target_evidence, bind_business_parameters
 from ..instruction_engine.operation_conditions import compile_conditions
 
 
@@ -48,21 +48,34 @@ def normalize_plan(understanding, query, catalog, business_parameters=None, conv
             operation['clarification'] = error
     supplied = (business_parameters or {}).get('action_parameters', {})
     supplied = supplied if isinstance(supplied, dict) else {}
-    for operation in positive:
+    try:
+        supplied_rows = bind_business_parameters(positive, catalog.devices, supplied)
+    except ValueError:
+        # Leave ambiguous/unmatched fields for the existing binding error;
+        # normalization must not broadcast one value or hide that ambiguity.
+        supplied_rows = [{} for _ in positive]
+    for operation, bound_supplied in zip(positive, supplied_rows):
+        template = catalog.devices.get(operation['device_id'], {}).get('actions', {}).get(operation['action'], {})
+        template_parameter = template.get('parameter')
+        convert = lambda value, source, target: _convert(value, source, target, template.get('unit_definitions'))
         evidence = []
         for item in operation.get('parameter_evidence', []):
             parameter = item.get('parameter')
             valid_literal = (item.get('source_text') and literal(item['source_text']) in literal(query)
                              and item.get('value_text') and literal(item['value_text']) in literal(item['source_text']))
-            if not valid_literal and parameter in supplied and operation['parameters'].get(parameter) == supplied[parameter]:
+            if valid_literal and parameter == template_parameter and item.get('role', 'target') == 'target':
+                try:
+                    valid_literal = bool(_instruction_target_evidence(query, [item], parameter, convert, template.get('unit', '')))
+                except ValueError:
+                    valid_literal = False
+            if (not valid_literal and item.get('role', 'target') == 'target'
+                    and parameter in bound_supplied and operation['parameters'].get(parameter) == bound_supplied[parameter]):
                 result.normalization_notes.append('动作目标采用用户业务参数，不伪造正文数字引用')
             else:
                 evidence.append(item)
         operation['parameter_evidence'] = evidence
-        template = catalog.devices.get(operation['device_id'], {}).get('actions', {}).get(operation['action'], {})
         parameter = template.get('parameter')
         try:
-            convert = lambda value, source, target: _convert(value, source, target, template.get('unit_definitions'))
             values = target_evidence(query, evidence, parameter, convert, template.get('unit', '')) if parameter else []
         except ValueError:
             values = []  # Keep invalid evidence for the validation layer to reject.

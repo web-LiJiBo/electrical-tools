@@ -30,8 +30,17 @@ from .advice_prompt import PROMPT
 
 def _advice_failure(data):
     code=data['advice'].get('error_code','invalid_model_output')
-    reason=('已检索到候选条款，但建议结构或引用校验未通过，未生成指令；请重试。' if code=='invalid_model_output'
-            else MESSAGES.get(code,'模型请求未完成，请稍后重试。')+'本次未生成指令。')
+    reason=('条款分析未完成：建议结构、引用或数值依据核验未通过，请核对后重试。' if code=='invalid_model_output'
+            else '条款分析未完成：'+MESSAGES.get(code,'模型请求未完成，请稍后重试。'))
+    from .request_controls import candidate_requested
+    understanding=data.get('decomposition') or {}
+    if candidate_requested(understanding):
+        operations=understanding.get('operations') or []
+        keys={(r.get('device_id'),r.get('action'),r.get('order')) for r in operations}
+        rows=data.get('advice_parameter_resolution') or []
+        gaps=[row['reason'] for row in rows if row.get('status')=='unresolved' and row.get('reason')
+              and ((row.get('device_id'),row.get('action'),row.get('order')) in keys or not keys and len(rows)==1)]
+        if gaps:reason+='\n已知参数问题：'+'；'.join(dict.fromkeys(gaps))
     data['advice'].update(answer_supported=False, unable_reason=reason)
     invalidate_answer(data,reason)
 
@@ -110,7 +119,7 @@ class GroundedAdviceService:
         profile = profiles.get(device['device_id'], {}) if device else {}
         def templates(p):
             return {a: {k: deepcopy(t.get(k)) for k in ('parameter', 'unit', 'minimum', 'maximum',
-                     'configured_parameter_fact', 'display_name', 'expected_feedback')}
+                     'configured_parameter_fact', 'display_name', 'expected_feedback', 'simulation_effects')}
                     for a, t in p.get('actions', {}).items()}
         from .request_controls import candidate_requested
         packet = {'query': request.query, 'device': device,
@@ -123,6 +132,7 @@ class GroundedAdviceService:
                         'source_scope': t.get('source_scope', 'synthetic_test_fixture'),
                         'expected_feedback': t.get('expected_feedback', {}),
                         'configured_parameter_fact': t.get('configured_parameter_fact'),
+                        'simulation_effects': deepcopy(t.get('simulation_effects', {})),
                         'scope': 'simulation_only', 'display_name': t.get('display_name', action)}
                         for action, t in profile.get('actions', {}).items()},
                   'devices': [{**d, 'allowed_actions': list(profiles[d['device_id']]['actions']),
@@ -170,7 +180,7 @@ class GroundedAdviceService:
                 from .operation_review import parse_review_json
                 parsed = parse_review_json(raw)
             else:
-                parsed = extract_json_object(raw)
+                parsed = raw
             if review_context is not None:
                 from .operation_review import validate_review
                 data['operation_review'] = validate_review(parsed.get('operation_review'), review_context['operations'],
@@ -178,15 +188,29 @@ class GroundedAdviceService:
                 parsed = parsed['advice']
                 if parsed.get('instruction') is not None or parsed.get('instructions'):
                     raise ValueError('Combined review must not propose executable replacements')
-            checks, text = [], ''
-            if packet['analysis_intervals']:
-                from .analysis_intervals import prepare_numeric_advice
-                parsed, checks, text = prepare_numeric_advice(parsed, packet['analysis_intervals'], packet['clauses'])
-            else:
-                parsed.pop('numeric_assessments', None)
-            from .advice_outcomes import validate_candidates
-            advice = validate_candidates(parsed, sources, {key: p['actions'] for key, p in profiles.items()},
-                packet['resolved_parameters'],understanding.get('operations',[]),self._validate)
+            def validate_output(parsed):
+                checks, text = [], ''
+                if packet['analysis_intervals']:
+                    from .analysis_intervals import prepare_numeric_advice
+                    parsed, checks, text = prepare_numeric_advice(parsed, packet['analysis_intervals'], packet['clauses'])
+                else:
+                    parsed.pop('numeric_assessments', None)
+                from .advice_outcomes import validate_candidates
+                advice = validate_candidates(parsed, sources, {key: p['actions'] for key, p in profiles.items()},
+                    packet['resolved_parameters'],understanding.get('operations',[]),self._validate)
+                if packet['analysis_intervals']:
+                    advice['numeric_checks'] = checks
+                    if text and advice['answer_supported']:
+                        advice['model_summary'] = advice['summary']
+                        advice['summary'] = text
+                return advice
+            from .advice_output_review import review_advice_output
+            reserve = int(packet['instruction_requested'] and review_context is None)
+            advice, report = review_advice_output(self.client, PROMPT, packet, parsed, validate_output, reserve=reserve)
+            data['advice_output_review'] = report
+            if advice is None:
+                from ..decomposition.model_errors import ModelCallError
+                raise ModelCallError(report['reason_code'])
             drafts = advice.get('instructions', [advice['instruction']] if advice['instruction'] else [])
             if drafts and packet['instruction_requested'] and not analysis_only:
                 from .draft_consistency import review_drafts
@@ -209,13 +233,9 @@ class GroundedAdviceService:
                         advice['generation_issues'].insert(0, issue({},'dependent_tasks_blocked',
                             '顺序或共同条件操作中存在未通过复核的草案，本组暂未生成指令。'))
                 advice.update(instructions=drafts, instruction=drafts[0] if len(drafts)==1 else None)
-            if packet['analysis_intervals']:
-                advice['numeric_checks'] = checks
-                if text and advice['answer_supported']:
-                    advice['model_summary'] = advice['summary']
-                    advice['summary'] = text
-        except Exception:
-            code = 'invalid_model_output'
+        except Exception as exc:
+            from ..decomposition.model_errors import ModelCallError
+            code = model_error_code(exc) if isinstance(exc, ModelCallError) else 'invalid_model_output'
             data['advice'].update(reason_code=code, error_code=code, notice=MESSAGES[code])
             if review_context is not None:
                 data['operation_review'] = {'status': 'failed', 'reason': '操作语义复核未完成，请稍后重试。', 'reason_code': code}

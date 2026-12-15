@@ -43,7 +43,12 @@ def catalog_context(pipeline, request):
     alternatives = [{'device_type': kind, 'previous_device_id': next(iter(pool & mentioned)),
                      'other_device_id': next(iter(pool - mentioned))}
                     for kind, pool in pools.items() if len(pool) == 2 and len(pool & mentioned) == 1]
-    return {'reference_context': {'source_text': history, 'mentioned_device_ids': sorted(mentioned),
+    from .target_groups import catalog_group_evidence
+    collective = catalog_group_evidence(request.query, devices, scene, role_names=_ROLES)
+    return {'collective_references': [{'reference_text': reference_text(request.query)[left:right],
+                 'device_ids': sorted(members), 'verified_by': 'visible_catalog_membership'}
+                for (left,right),members in collective.items() if members],
+            'reference_context': {'source_text': history, 'mentioned_device_ids': sorted(mentioned),
                                  'unique_alternatives': alternatives},
             'business_parameters': {'action_parameters': deepcopy(request.parameters.get('action_parameters', {}))},
             'devices': [{key: deepcopy(device.get(key, '')) for key in
@@ -71,6 +76,25 @@ _ROLES = {'cooling_fan': r'风机|风扇', 'oil_pump': r'(?:冷却)?油泵', 'ta
           'inverter': r'逆变器', 'battery_pcs': r'储能(?:变流器)?'}
 
 
+def _accessory_roles(text, patterns):
+    """Read a consecutive noun list, without crossing another owner or action."""
+    prefix = re.match(r'的?(?:(?:那|这|该)台|各自的?|分别的?)?', text)
+    tail = text[prefix.end():]
+    roles = set()
+    while True:
+        matches = [(kind, match) for kind, pattern in patterns.items()
+                   if (match := re.match('(?:' + pattern + ')', tail))]
+        if not matches:
+            return roles
+        kind, match = max(matches, key=lambda pair: pair[1].end())
+        roles.add(kind)
+        tail = tail[match.end():]
+        join = re.match(r'(?:以及|和|与|及|、)(?:其|它的)?', tail)
+        if not join:
+            return roles
+        tail = tail[join.end():]
+
+
 def _explicit_targets(query, devices, profile, *, require_ownership=False):
     """Check explicit identities per occurrence without choosing model targets."""
     text = reference_text(query)
@@ -80,11 +104,16 @@ def _explicit_targets(query, devices, profile, *, require_ownership=False):
     groups = list(groups.values()) if isinstance(groups, dict) else groups
     roles = {**_ROLES, 'cooling_fan': r'(?:冷却)?(?:风机|风扇)',
              'tap_changer': r'(?:有载)?调压装置'}
+    from .target_groups import catalog_group_evidence
+    collective = catalog_group_evidence(query, devices, profile, role_names=_ROLES)
     required = set()
     for key, start, end in spans:
         if key not in owners:
             required.add(key)
             continue
+        if any(members and key not in members and left <= start and end <= right
+               for (left, right), members in collective.items()):
+            continue  # The owner describes the collective accessories here.
         # Coordinated owners can share the accessory suffix. Follow only
         # consecutive, explicitly named catalog owners joined by conjunctions.
         suffix, coordinated_owners = end, {key}
@@ -97,8 +126,7 @@ def _explicit_targets(query, devices, profile, *, require_ownership=False):
                 coordinated_owners.add(other)
             else:
                 break
-        possessive = {role for role, pattern in roles.items()
-            if re.match(r'的?(?:(?:那|这|该)台|各自的?|分别的?)?(?:' + pattern + ')', text[suffix:])}
+        possessive = _accessory_roles(text[suffix:], roles)
         coordinated = {role for role, pattern in roles.items()
             if re.match(r'(?:以及|和|与|及|、)(?:其|它的)(?:' + pattern + ')', text[end:])}
         if not possessive:
@@ -109,7 +137,24 @@ def _explicit_targets(query, devices, profile, *, require_ownership=False):
             if require_ownership and not children:
                 raise ValueError('设备归属关系未登记，请明确附属设备编号')
             required.update(children)
+    for members in collective.values():
+        if members:
+            required.update(members)
     return required
+
+
+def _accessory_reference_members(target, source, devices, profile):
+    """Prove the members of one owner/accessory phrase before sharing its span."""
+    owners = [d for d in devices if d['device_type'] == 'transformer']
+    named_owners = _mentions(target, owners, nested=True)
+    if len(named_owners) != 1:
+        return set()
+    groups = profile.get('groups', {})
+    groups = list(groups.values()) if isinstance(groups, dict) else groups
+    children = {value for group in groups if group.get('transformer') in named_owners
+                for role, value in group.items() if role != 'transformer'}
+    targets = _explicit_targets(target, devices, profile)
+    return targets if len(targets) > 1 and targets <= children and targets <= _explicit_targets(source, devices, profile) else set()
 
 
 def _shared_suffix_target(target, source, owner, devices):
@@ -132,13 +177,18 @@ def bind_target(item, query, devices, profile, *, previous=None, conversation_co
     source, target = item.get('source_text', ''), item.get('target_text', '')
     if not source or _compact(source) not in _compact(query):
         return '', '模型提供的原文证据未出现在本次问题中，请重新明确请求。'
+    from .target_groups import validate_group_evidence
+    try:
+        collective = bool(validate_group_evidence([item], query, devices, profile, role_names=_ROLES))
+    except ValueError as exc:
+        return '', str(exc)
     # A source span can include an earlier explicit target in the same request;
     # it cannot choose among multiple devices or rewrite the original wording.
     if (reference_text(target) in reference_text(query)
             and _explicit_targets(query, devices, profile) == {item.get('device_id', '').upper()}):
         source = query
     if not target or (reference_text(target) not in reference_text(source)
-            and not _shared_suffix_target(target, source, item.get('owner_id', '').upper(), devices)):
+            and not collective and not _shared_suffix_target(target, source, item.get('owner_id', '').upper(), devices)):
         return '', '设备目标缺少对应原文证据，请明确设备。'
     key = item.get('device_id', '').upper()
     by_id = {device['device_id']: device for device in devices}
@@ -151,7 +201,7 @@ def bind_target(item, query, devices, profile, *, previous=None, conversation_co
     stated_owners = mentioned & owners
     if owner and owner not in owners:
         return '', '设备所属关系没有对应原文或目录依据，请明确目标。'
-    if len(stated_owners) == 1:
+    if len(stated_owners) == 1 and not collective:
         stated_owner = next(iter(stated_owners))
         if owner and owner != stated_owner:
             return '', '设备所属关系与原文不一致，请明确目标。'
@@ -161,6 +211,8 @@ def bind_target(item, query, devices, profile, *, previous=None, conversation_co
     if owner and device['device_type'] != 'transformer':
         if not any(group.get('transformer') == owner and group.get(device['device_type']) == key for group in groups):
             return '', '设备编号与所属主设备相矛盾，请明确要操作哪台设备。'
+    if collective:
+        return key, ''
     same_type = {value for value in mentioned if by_id[value]['device_type'] == device['device_type']}
     if same_type and key not in same_type:
         return '', '原文设备名称与识别编号不一致，请明确目标。'
@@ -169,6 +221,8 @@ def bind_target(item, query, devices, profile, *, previous=None, conversation_co
     if len(same_type) > 1 and not owner_grounded:
         return '', '原文存在多个同名候选设备，请使用完整名称或唯一编号。'
     role = next((kind for kind, pattern in _ROLES.items() if re.search(pattern, target)), None)
+    if key in _accessory_reference_members(target, source, devices, profile):
+        role = device['device_type']
     if role is None and owner and 'action' not in item:
         source_roles = {kind for kind, pattern in _ROLES.items() if re.search(pattern, source)}
         if len(source_roles) == 1:
@@ -289,6 +343,19 @@ def _bind_plan_targets(understanding, request, devices, profile):
     rows = [*understanding.operations, *understanding.queries]
     rows = [item for item in rows if 'action' in item or item['query_kind'] in ('device_status', 'device_capability', 'device_readiness')]
     rows.sort(key=lambda item: _compact(request.query).find(_compact(item['source_text'])))
+    from .target_groups import validate_group_evidence, group_for_item
+    try:
+        collective = validate_group_evidence(rows, request.query, devices, profile, role_names=_ROLES)
+    except ValueError as exc:
+        return {}, str(exc)
+    covered = {}
+    for item in rows:
+        proof = group_for_item(item,request.query,collective,devices=devices,profile=profile,role_names=_ROLES)
+        if proof:
+            task = ('action',item['action']) if 'action' in item else ('query',item['query_kind'],tuple(sorted(item.get('requested_fields',[]))))
+            covered.setdefault((proof[0],task),set()).add(item['device_id'].upper())
+    if any(collective[span] - members for (span,task),members in covered.items()):
+        return {}, '语义清单未完整覆盖原文设备集合，请核对全部成员。'
     source, group, previous = None, set(), None
     references, bindings = {}, {}
     for item in rows:
@@ -304,6 +371,9 @@ def _bind_plan_targets(understanding, request, devices, profile):
         # "another" must use its original antecedent, not the previous row's result.
         identity = ((occurrences[0] if len(occurrences) == 1 else (fragment, target)),
                     item.get('owner_id', ''))
+        if (group_for_item(item, request.query, collective)
+                or item['device_id'].upper() in _accessory_reference_members(item['target_text'], item['source_text'], devices, profile)):
+            identity = (*identity, item['device_id'].upper())
         if identity in references:
             key = references[identity]
             reason = '' if item['device_id'].upper() == key else '同一处设备指代对应多个编号，请明确目标。'
@@ -334,6 +404,8 @@ def factual_plan_queries(understanding, request, snapshot, devices, profile, *, 
         device = next(device for device in devices if device['device_id'] == key)
         fields = ('device_id', 'display_name', 'device_type', 'state', 'runtime_facts')
         entry = {name: deepcopy(device.get(name)) for name in fields}
+        from .simulation_query import _query_labels
+        entry.update(_query_labels(device))
         if item['query_kind'] == 'device_capability':
             entry['actions'] = list(device.get('actions', {}))
         result = {'query_kind': item['query_kind'], 'source_query': item['source_text'], 'devices': [entry], 'requested_fields': item.get('requested_fields', [])}
@@ -367,28 +439,31 @@ def identity_resolution(pipeline, request, understanding):
 
 
 def factual_answer(results):
-    from .simulation_query import FIELD_NAMES, ACTION_NAMES, _readiness_state_summary
+    from .simulation_query import ACTION_NAMES, _readiness_state_summary, _status_answer
     lines = []
+    status_entries = []
+    for item in results:
+        if item['query_kind'] in ('device_capability', 'device_readiness'):
+            continue
+        for device in item.get('devices', []):
+            values = {**device.get('state', {}), **device.get('runtime_facts', {})}
+            requested = item.get('requested_fields') or list(device.get('state', {}))
+            status_entries.append((device, {key: values[key] for key in requested if key in values}))
+    status_written = False
     for item in results:
         for device in item.get('devices', []):
             name = device.get('display_name') or device['device_id']
             if item['query_kind'] == 'device_capability':
-                lines.append(name + '可用操作：' + '、'.join(ACTION_NAMES.get(a, a) for a in device.get('actions', [])))
+                lines.append(name + '可用操作：' + '、'.join(device.get('action_labels', {}).get(a) or ACTION_NAMES.get(a, a) for a in device.get('actions', [])))
             elif item['query_kind'] == 'device_readiness':
                 readiness = item['readiness']
                 lines.append(name + '前置条件：' + {'ready':'已满足','blocked':'不满足','unknown':'待核验'}[readiness['status']])
                 lines.append(_readiness_state_summary(device.get('state')))
                 lines.extend(check.get('reason', '') for check in readiness.get('checks', []))
             else:
-                values = {**device.get('state', {}), **device.get('runtime_facts', {})}
-                requested = item.get('requested_fields') or list(device.get('state', {}))
-                def shown(key):
-                    if values[key] is None:
-                        return '待核实'
-                    if key == 'running' and type(values[key]) is bool:
-                        return '运行中' if values[key] else '未运行'
-                    return values[key]
-                lines.append(name + '：' + '；'.join(f'{FIELD_NAMES.get(key, key)}：{shown(key)}' for key in requested if key in values))
+                if not status_written:
+                    lines.append(_status_answer(status_entries))
+                    status_written = True
     return '\n'.join(lines)
 
 

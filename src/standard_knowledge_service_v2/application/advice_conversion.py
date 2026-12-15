@@ -17,22 +17,8 @@ def advice_context(pipeline, request, *, entities=(), multiple=False):
         return runtime, None, None, {}, '模拟会话不存在，请重新选择会话'
     snapshot = view_snapshot(pipeline, request, snapshot)
     parameters = dict(request.parameters)
-    # Preserve historical names exactly; a feeder breaker must not become a
-    # second match for the base device's name.
-    if not re.search(r'SIM-[A-Z0-9-]+', request.query, re.I) and not parameters.get('device_id') and not parameters.get('device_ids'):
-        legacy = []
-        for kind, prefix in [('变压器', 'TRANSFORMER'), ('断路器', 'BREAKER'), ('逆变器', 'INVERTER')]:
-            for number in re.findall(r'模拟' + kind + r'(\d+)(?!\d)', request.query):
-                if prefix == 'TRANSFORMER':
-                    legacy.append(f'SIM-TRANSFORMER-{int(number):02}')
-                elif number in ('1', '2'):
-                    legacy.append(f'SIM-{"IEC" if number == "1" else "MB"}-{prefix}-01')
-                else:
-                    legacy.append('SIM-UNREGISTERED-' + number)
-        if re.search(r'模拟换流阀1(?!\d)', request.query):
-            legacy.append('SIM-IEC-VALVE-01')
-        if legacy:
-            parameters['device_ids'] = legacy
+    # Registered names, aliases and owner/accessory references use the same
+    # resolver. A descriptive owner must not become an extra explicit device.
     devices = [{**runtime.catalog.devices[d['device_id']], **d} for d in snapshot['devices']]
     scenario = runtime.catalog.scenarios.get(snapshot.get('scenario_id'), {})
     try:

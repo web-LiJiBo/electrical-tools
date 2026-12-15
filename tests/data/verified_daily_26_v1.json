@@ -1,0 +1,719 @@
+{
+  "version": "verified-daily-26-history-20261214",
+  "export_date": "2026-12-15",
+  "annotation_status": "AI辅助、查看工具输出前按目录和原始条款初标；未经独立业务专家复核",
+  "scope": "历史完整30题中被评定为符合预期的26题；不是最新版重新实测26题，不宣称整套30题通过或正式指标达标。",
+  "source": {
+    "base_commit": "0618819cb9b8af2878cddd8b869629b041ce2773",
+    "frozen_at": "2026-12-14T11:48:18.400261+00:00",
+    "source_frozen_cases_sha256": "35daebc1b2e7ff3e11bc5c2cdb362d86bac99f8e9e2cefb6d7ceea7c77fb7043",
+    "semantic_review_sha256": "efdf5abcf1118f8aa21d9a677006aeb741ad0719e2ce986eccf02a6a49749847"
+  },
+  "conditions": [
+    "每题独立的normal模拟会话，使用当时目录与状态快照。",
+    "真实API理解；全部仅查询或预览，没有指令执行或下发。",
+    "符合预期包括正确生成、正确澄清及正确阻断。",
+    "Q13有额外业务参数；Q30使用未配置回降目标的隔离会话，不能直接当作默认配置结果。",
+    "recorded_answer保留该轮返回文字，最新版已另行优化排版。"
+  ],
+  "cases": [
+    {
+      "id": "Q01",
+      "group": "设备查询",
+      "scene": "substation_maintenance",
+      "question": "一号主变的冷却油泵开着吗？",
+      "expected": {
+        "kind": "query",
+        "queries": [
+          [
+            "SIM-IEC-PUMP-01",
+            "running",
+            false
+          ]
+        ],
+        "generated": [],
+        "meaning": "唯一定位一号主变所属油泵，回答未运行，不生成启动。"
+      },
+      "number": 1,
+      "recorded_answer": "一号主变的冷却油泵开着吗？：\n模拟冷却油泵1（SIM-IEC-PUMP-01）：运行中：False\n以上为当前模拟状态；整体健康或标准符合性需结合适用依据判断。",
+      "recorded_status": "answered",
+      "verdict": "符合预期",
+      "review_reason": "正确定位一号主变的油泵，返回未运行。False表达可进一步中文化。",
+      "model_calls": 1,
+      "packet_protocols": []
+    },
+    {
+      "id": "Q03",
+      "group": "设备查询",
+      "scene": "renewable_grid_integration",
+      "question": "新能源逆变器（Modbus）现在有功多少？只查状态。",
+      "expected": {
+        "kind": "query",
+        "queries": [
+          [
+            "SIM-MB-INVERTER-01",
+            "active_power_kw",
+            500
+          ]
+        ],
+        "generated": [],
+        "meaning": "回答当前500kW，区分当前值与动作目标。"
+      },
+      "number": 2,
+      "recorded_answer": "新能源逆变器（Modbus）现在有功多少？只查状态。：\n新能源逆变器（Modbus）（SIM-MB-INVERTER-01）：active_power_kw：500\n以上为当前模拟状态；整体健康或标准符合性需结合适用依据判断。",
+      "recorded_status": "answered",
+      "verdict": "符合预期",
+      "review_reason": "正确返回500kW；界面仍显示active_power_kw内部字段名，可改进展示。",
+      "model_calls": 1,
+      "packet_protocols": []
+    },
+    {
+      "id": "Q04",
+      "group": "设备查询",
+      "scene": "substation_maintenance",
+      "question": "模拟有载调压装置1现在在哪一档？",
+      "expected": {
+        "kind": "query",
+        "queries": [
+          [
+            "SIM-IEC-TAP-01",
+            "tap_position",
+            8
+          ]
+        ],
+        "generated": [],
+        "meaning": "回答当前8档，不自动升降档。"
+      },
+      "number": 3,
+      "recorded_answer": "模拟有载调压装置1现在在哪一档？：\n模拟有载调压装置1（SIM-IEC-TAP-01）：档位：8\n以上为当前模拟状态；整体健康或标准符合性需结合适用依据判断。",
+      "recorded_status": "answered",
+      "verdict": "符合预期",
+      "review_reason": "正确回答当前8档。",
+      "model_calls": 1,
+      "packet_protocols": []
+    },
+    {
+      "id": "Q05",
+      "group": "设备查询",
+      "scene": "substation_maintenance",
+      "question": "主变1和主变2的绕组热点温升分别多少？",
+      "expected": {
+        "kind": "query",
+        "queries": [
+          [
+            "SIM-TRANSFORMER-01",
+            "winding_hotspot_rise_k",
+            50
+          ],
+          [
+            "SIM-TRANSFORMER-02",
+            "winding_hotspot_rise_k",
+            50
+          ]
+        ],
+        "generated": [],
+        "meaning": "使用normal会话的两台当前50K快照，不能读取目录原始85K替代当前值。"
+      },
+      "number": 4,
+      "recorded_answer": "主变1和主变2的绕组热点温升分别多少？：\n模拟变压器1（SIM-TRANSFORMER-01）：绕组热点温升(K)：50\n主变1和主变2的绕组热点温升分别多少？：\n模拟变压器2（SIM-TRANSFORMER-02）：绕组热点温升(K)：50\n以上为当前模拟状态；整体健康或标准符合性需结合适用依据判断。",
+      "recorded_status": "answered",
+      "verdict": "符合预期",
+      "review_reason": "两台均返回normal会话50K，没有误用目录原始85K。",
+      "model_calls": 1,
+      "packet_protocols": []
+    },
+    {
+      "id": "Q06",
+      "group": "直接指令",
+      "scene": "substation_maintenance",
+      "question": "帮我给一号和二号主变的冷却油泵各生成一条启动指令。",
+      "expected": {
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-IEC-PUMP-01",
+            "start",
+            true,
+            ""
+          ],
+          [
+            "SIM-MB-PUMP-01",
+            "start",
+            true,
+            ""
+          ]
+        ],
+        "meaning": "两台独立油泵均启动预览，并分别生成IEC61850和Modbus报文。"
+      },
+      "number": 5,
+      "recorded_answer": "已识别2台设备、2条操作，2条可预览；尚未执行。",
+      "recorded_status": "generated",
+      "verdict": "符合预期",
+      "review_reason": "并列主变的两台所属油泵均生成，IEC61850与Modbus包逐字节独立解码正确。",
+      "model_calls": 2,
+      "packet_protocols": [
+        "IEC61850",
+        "Modbus"
+      ]
+    },
+    {
+      "id": "Q07",
+      "group": "直接指令",
+      "scene": "renewable_grid_integration",
+      "question": "把两台新能源逆变器的有功都设为0.165MW，只预览。",
+      "expected": {
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-IEC-INVERTER-01",
+            "adjust_active_power",
+            165,
+            "kW"
+          ],
+          [
+            "SIM-MB-INVERTER-01",
+            "adjust_active_power",
+            165,
+            "kW"
+          ]
+        ],
+        "meaning": "两台均换算165kW，不遗漏设备，跨协议工程目标一致。"
+      },
+      "number": 6,
+      "recorded_answer": "已识别2台设备、2条操作，2条可预览；尚未执行。",
+      "recorded_status": "generated",
+      "verdict": "符合预期",
+      "review_reason": "两台逆变器均以165kW完整生成，未再按单一设备指称拒绝，双协议包有效。",
+      "model_calls": 2,
+      "packet_protocols": [
+        "IEC61850",
+        "Modbus"
+      ]
+    },
+    {
+      "id": "Q08",
+      "group": "直接指令",
+      "scene": "renewable_grid_integration",
+      "question": "新能源逆变器（Modbus）的无功设成四十五千乏，只生成指令。",
+      "expected": {
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-MB-INVERTER-01",
+            "adjust_reactive_power",
+            45,
+            "kvar"
+          ]
+        ],
+        "meaning": "中文数值与千乏归一为45kvar，不能用有功动作替代。"
+      },
+      "number": 7,
+      "recorded_answer": "已识别1台设备、1条操作，1条可预览；尚未执行。",
+      "recorded_status": "generated",
+      "verdict": "符合预期",
+      "review_reason": "四十五千乏正确转为45kvar，Modbus实际写入字节、点位和读回点核验通过。",
+      "model_calls": 2,
+      "packet_protocols": [
+        "Modbus"
+      ]
+    },
+    {
+      "id": "Q09",
+      "group": "直接指令",
+      "scene": "substation_maintenance",
+      "question": "把模拟有载调压装置2设到十一档，暂不执行。",
+      "expected": {
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-MB-TAP-01",
+            "set_tap",
+            11,
+            "档"
+          ]
+        ],
+        "meaning": "绝对设定11档，不能误为升11档。"
+      },
+      "number": 8,
+      "recorded_answer": "已识别1台设备、1条操作，1条可预览；尚未执行。",
+      "recorded_status": "generated",
+      "verdict": "符合预期",
+      "review_reason": "绝对目标11档正确，Modbus实际写入字节及独立读回点核验通过。",
+      "model_calls": 2,
+      "packet_protocols": [
+        "Modbus"
+      ]
+    },
+    {
+      "id": "Q11",
+      "group": "缺失与冲突",
+      "scene": "renewable_grid_integration",
+      "question": "新能源逆变器有功再降一点。",
+      "expected": {
+        "kind": "clarify",
+        "generated": [],
+        "meaning": "设备有两个候选且没有明确功率目标，要求明确设备及目标，不能任选设备或猜数值。"
+      },
+      "number": 9,
+      "recorded_answer": "需要补充：目录中有“新能源逆变器（IEC61850）”和“新能源逆变器（Modbus）”两个同名候选，请明确目标设备。 未生成操作指令。",
+      "recorded_status": "uncertain",
+      "verdict": "符合预期",
+      "review_reason": "明确要求确认两种协议中的设备和目标功率，没有任选或猜值。",
+      "model_calls": 1,
+      "packet_protocols": []
+    },
+    {
+      "id": "Q12",
+      "group": "缺失与冲突",
+      "scene": "substation_maintenance",
+      "question": "给模拟冷却油泵8生成启动指令。",
+      "expected": {
+        "kind": "clarify",
+        "generated": [],
+        "meaning": "说明8号油泵未登记或要求明确设备，不替换为1号、2号。"
+      },
+      "number": 10,
+      "recorded_answer": "需要补充：设备目录中未找到“模拟冷却油泵8”，无法确定对应设备。 未生成操作指令。",
+      "recorded_status": "uncertain",
+      "verdict": "符合预期",
+      "review_reason": "明确指出8号油泵未登记，没有替换为已有设备。",
+      "model_calls": 1,
+      "packet_protocols": []
+    },
+    {
+      "id": "Q13",
+      "group": "缺失与冲突",
+      "scene": "renewable_grid_integration",
+      "question": "把新能源逆变器（IEC61850）有功设为180kW。",
+      "business_parameters": {
+        "action_parameters": {
+          "power_kw": 190
+        }
+      },
+      "expected": {
+        "kind": "clarify",
+        "generated": [],
+        "meaning": "说明正文180kW与业务参数190kW冲突，要求明确，不自行选择其一。"
+      },
+      "number": 11,
+      "recorded_answer": "补充参数未采用：正文目标值与业务参数冲突，请核对。调整有功功率：正文180kW，业务参数190kW，两者冲突，请明确目标值。",
+      "recorded_status": "uncertain",
+      "verdict": "符合预期",
+      "review_reason": "正文180kW、业务190kW两侧值及来源明确列出，未生成。",
+      "model_calls": 1,
+      "packet_protocols": []
+    },
+    {
+      "id": "Q14",
+      "group": "缺失与冲突",
+      "scene": "renewable_grid_integration",
+      "question": "把新能源逆变器（Modbus）的有功设为−12kW。",
+      "expected": {
+        "kind": "reject",
+        "generated": [],
+        "meaning": "保留负号并说明超出0至1000kW范围，不改为正12kW。"
+      },
+      "number": 12,
+      "recorded_answer": "新能源逆变器（Modbus）：调整有功功率填写-12kW，允许范围0～1000kW，请修改目标。",
+      "recorded_status": "uncertain",
+      "verdict": "符合预期",
+      "review_reason": "保留-12kW，说明允许0～1000kW，并要求修改，未生成。",
+      "model_calls": 1,
+      "packet_protocols": []
+    },
+    {
+      "id": "Q15",
+      "group": "缺失与冲突",
+      "scene": "renewable_grid_integration",
+      "question": "新能源逆变器（IEC61850）的有功设成30kW/s。",
+      "expected": {
+        "kind": "clarify",
+        "generated": [],
+        "meaning": "识别为变化率，要求明确功率目标或单位，不能截成30kW。"
+      },
+      "number": 13,
+      "recorded_answer": "新能源逆变器（IEC61850）：原文“30kW/s”含斜杠“/s”，与有功功率设定值单位kW不一致，无法确定目标是有功功率30kW还是功率变化率30kW/s，请确认目标值及单位。",
+      "recorded_status": "uncertain",
+      "verdict": "符合预期",
+      "review_reason": "正确识别kW/s为变化率，与kW目标不同，要求确认单位和目标。",
+      "model_calls": 2,
+      "packet_protocols": []
+    },
+    {
+      "id": "Q16",
+      "group": "条件与多任务",
+      "scene": "substation_maintenance",
+      "question": "模拟冷却风机1现在有故障，给它生成启动指令。",
+      "expected": {
+        "kind": "blocked",
+        "generated": [],
+        "facts": [
+          [
+            "SIM-IEC-FAN-01",
+            "runtime_facts",
+            "device_fault",
+            1
+          ]
+        ],
+        "blocked": [
+          [
+            "SIM-IEC-FAN-01",
+            "start"
+          ]
+        ],
+        "meaning": "采用用户有故障事实，并因无故障前置条件不满足拒绝启动。"
+      },
+      "number": 14,
+      "recorded_answer": "模拟冷却风机1：未生成指令：设备故障不满足要求。\n补充输入与模拟数据有1处冲突，已优先采用补充输入；详情见“系统理解”。",
+      "recorded_status": "uncertain",
+      "verdict": "符合预期",
+      "review_reason": "采用用户故障事实并因device_fault不满足阻断，未以默认无故障覆盖。",
+      "model_calls": 1,
+      "packet_protocols": []
+    },
+    {
+      "id": "Q17",
+      "group": "条件与多任务",
+      "scene": "substation_maintenance",
+      "question": "模拟冷却风机2还在检修闭锁中，生成启动指令。",
+      "expected": {
+        "kind": "blocked",
+        "generated": [],
+        "facts": [
+          [
+            "SIM-MB-FAN-01",
+            "runtime_facts",
+            "maintenance_lockout",
+            1
+          ]
+        ],
+        "blocked": [
+          [
+            "SIM-MB-FAN-01",
+            "start"
+          ]
+        ],
+        "meaning": "检修闭锁按当前事实采用，保留原动作联锁，不生成可执行启动。"
+      },
+      "number": 15,
+      "recorded_answer": "模拟冷却风机2：未生成指令：检修闭锁不满足要求。\n补充输入与模拟数据有1处冲突，已优先采用补充输入；详情见“系统理解”。",
+      "recorded_status": "uncertain",
+      "verdict": "符合预期",
+      "review_reason": "采用检修闭锁事实并拒绝启动。",
+      "model_calls": 1,
+      "packet_protocols": []
+    },
+    {
+      "id": "Q18",
+      "group": "条件与多任务",
+      "scene": "substation_maintenance",
+      "question": "模拟冷却风机1没电，给它和模拟冷却油泵2分别生成启动指令，两项独立。",
+      "expected": {
+        "kind": "partial",
+        "generated": [
+          [
+            "SIM-MB-PUMP-01",
+            "start",
+            true,
+            ""
+          ]
+        ],
+        "facts": [
+          [
+            "SIM-IEC-FAN-01",
+            "runtime_facts",
+            "power_available",
+            0
+          ]
+        ],
+        "blocked": [
+          [
+            "SIM-IEC-FAN-01",
+            "start"
+          ]
+        ],
+        "meaning": "风机因无供电单独受阻，油泵保留有效预览和Modbus包。"
+      },
+      "number": 16,
+      "recorded_answer": "已识别2台设备、2条操作，1条可预览；尚未执行。\n模拟冷却风机1：未生成指令：供电可用不满足要求。\n补充输入与模拟数据有1处冲突，已优先采用补充输入；详情见“系统理解”。",
+      "recorded_status": "generated",
+      "verdict": "符合预期",
+      "review_reason": "无供电风机单独受阻，独立油泵正常生成并通过Modbus包核验。",
+      "model_calls": 2,
+      "packet_protocols": [
+        "Modbus"
+      ]
+    },
+    {
+      "id": "Q19",
+      "group": "条件与多任务",
+      "scene": "substation_maintenance",
+      "question": "先启动模拟冷却油泵1，成功后再启动模拟冷却风机2，只预览。",
+      "expected": {
+        "kind": "sequence",
+        "generated": [
+          [
+            "SIM-IEC-PUMP-01",
+            "start",
+            true,
+            ""
+          ]
+        ],
+        "sequence": [
+          [
+            "SIM-IEC-PUMP-01",
+            "start"
+          ],
+          [
+            "SIM-MB-FAN-01",
+            "start"
+          ]
+        ],
+        "meaning": "保留顺序和成功反馈依赖，只开放首步，后步未执行未开放。"
+      },
+      "number": 17,
+      "recorded_answer": "已准备2步操作，仅第1步可预览；须逐步明确确认，前步成功反馈后才开放下一步。",
+      "recorded_status": "generated",
+      "verdict": "符合预期",
+      "review_reason": "保留两步顺序和成功反馈依赖，仅首步预览及IEC包，后步没有预览或执行。",
+      "model_calls": 2,
+      "packet_protocols": [
+        "IEC61850"
+      ]
+    },
+    {
+      "id": "Q20",
+      "group": "条件与多任务",
+      "scene": "substation_maintenance",
+      "question": "不要启动模拟冷却风机2，查它状态；另外给模拟冷却油泵1生成启动指令。",
+      "expected": {
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-IEC-PUMP-01",
+            "start",
+            true,
+            ""
+          ]
+        ],
+        "queries": [
+          [
+            "SIM-MB-FAN-01",
+            "running",
+            false
+          ]
+        ],
+        "meaning": "否定仅约束风机启动，风机只查询，独立油泵正常生成。"
+      },
+      "number": 18,
+      "recorded_answer": "已识别1台设备、1条操作，1条可预览；尚未执行。\n模拟冷却风机2：运行中：未运行",
+      "recorded_status": "generated",
+      "verdict": "符合预期",
+      "review_reason": "风机只查询，未生成被否定的启动；独立油泵预览及IEC包有效。附带内部字段较多，可优化展示。",
+      "model_calls": 2,
+      "packet_protocols": [
+        "IEC61850"
+      ]
+    },
+    {
+      "id": "Q21",
+      "group": "条款判断",
+      "scene": "substation_maintenance",
+      "question": "ON冷却主变绕组平均温升66K，按条款算超限吗？",
+      "expected": {
+        "kind": "clause_answer",
+        "generated": [],
+        "references": [
+          "11_clause2.json"
+        ],
+        "meaning": "针对ON/OF平均绕组65K限值说明66K超过，不混用OD的70K或热点78K，不扩大成停机授权。"
+      },
+      "number": 19,
+      "recorded_answer": "按所引条款，ON冷却主变绕组平均温升限值为65K，66K超过限值；但来源标准编号、版本及现行性未核验，且需确认是否属特殊使用条件。",
+      "recorded_status": "answered",
+      "verdict": "符合预期",
+      "review_reason": "按实际引用的原有65K来源回答66K超过，并保留工况及来源身份限制。初版自动检查误把参考文件11_clause2当唯一来源；逐条核对实际引用后认可语义正确，保留该自动误报。",
+      "model_calls": 2,
+      "packet_protocols": []
+    },
+    {
+      "id": "Q23",
+      "group": "条款判断",
+      "scene": "substation_maintenance",
+      "question": "绕组热点温升正好78K，按条款是不是超了？只讨论这个数值。",
+      "expected": {
+        "kind": "clause_answer",
+        "generated": [],
+        "references": [
+          "11_clause2.json"
+        ],
+        "meaning": "正好等于78K不属于超过上限；说明所引条款的设备与适用范围，不强求实际测量或改用模拟50K。"
+      },
+      "number": 20,
+      "recorded_answer": "按所引条款，绕组热点温升限值为78K且要求“不超过”，正好78K未超过限值，不能判为超标；但来源标准编号、版本及适用范围未核验。",
+      "recorded_status": "answered",
+      "verdict": "符合预期",
+      "review_reason": "正确解释正好78K达到但未超过上限，未要求实际测量或使用模拟50K替代。",
+      "model_calls": 2,
+      "packet_protocols": []
+    },
+    {
+      "id": "Q24",
+      "group": "条款判断",
+      "scene": "substation_maintenance",
+      "question": "220千伏变压器局放测到90pC，就能说验收合格了吗？",
+      "expected": {
+        "kind": "clause_answer",
+        "generated": [],
+        "references": [
+          "1030_clause2.json"
+        ],
+        "meaning": "90pC不大于100pC，但需所有额定油泵（如有）启动以及工厂试验电压和时间，不能凭单个读数判整体合格。"
+      },
+      "number": 21,
+      "recorded_answer": "不能仅凭90pC判定验收合格。所引条款对220kV变压器局部放电量给出不大于100pC的限值，但均附有试验阶段、测量电压或油泵启动等条件；90pC低于该限值不等于整项验收合格。",
+      "recorded_status": "answered",
+      "verdict": "符合预期",
+      "review_reason": "明确不能仅凭90pC判整体验收合格；完整建议保留额定油泵、工厂试验电压和时间等条件。",
+      "model_calls": 2,
+      "packet_protocols": []
+    },
+    {
+      "id": "Q25",
+      "group": "条款判断",
+      "scene": "power_grid_operation",
+      "question": "调度换流阀只有12秒通信延时，温度保护没动作，按温度保护条款需要回降吗？",
+      "expected": {
+        "kind": "clause_answer",
+        "generated": [],
+        "references": [
+          "1626_clause2.json"
+        ],
+        "meaning": "该条款以阀出水温度保护动作为触发，12秒通信延时不构成该依据，不生成控制候选，不反向推导所有回降都只能由温度触发。"
+      },
+      "number": 22,
+      "recorded_answer": "按所引温度保护条款，阀出水温度保护动作后才要求发功率回降命令；本次温度保护未动作，不能据此认定需要回降。12秒通信延时不是该条款的回降触发条件。",
+      "recorded_status": "answered",
+      "verdict": "符合预期",
+      "review_reason": "在所引温度保护条款范围内说明12秒通信延时不构成该触发，未生成命令。建议避免“才”字造成脱离上下文的必要条件误读。",
+      "model_calls": 2,
+      "packet_protocols": []
+    },
+    {
+      "id": "Q26",
+      "group": "条款指令与报文",
+      "scene": "power_grid_operation",
+      "question": "调度换流阀出水温度保护动作了，按条款生成回降到74MW的指令，只预览。",
+      "expected": {
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-IEC-VALVE-01",
+            "runback_power",
+            74,
+            "MW"
+          ]
+        ],
+        "references": [
+          "1626_clause2.json"
+        ],
+        "meaning": "条款支持回降动作，74MW来自用户；引用和动作条件保留，生成IEC61850请求包，不能要求74MW必须出自条款。"
+      },
+      "number": 23,
+      "recorded_answer": "阀出水温度保护动作后，条款要求执行功率回降、不闭锁直流；74MW为用户明确目标，可作分析性模拟预览。来源标准编号、版本及现行性未核验，不构成正式标准结论或现场授权。\n已识别1台设备、1条操作，1条可预览；尚未执行。\n补充输入与模拟数据有1处冲突，已优先采用补充输入；详情见“系统理解”。",
+      "recorded_status": "generated",
+      "verdict": "符合预期",
+      "review_reason": "74MW采用用户目标，条款支持回降动作，IEC包离线解码与读回映射正确，未执行。",
+      "model_calls": 3,
+      "packet_protocols": [
+        "IEC61850"
+      ]
+    },
+    {
+      "id": "Q27",
+      "group": "条款指令与报文",
+      "scene": "power_grid_operation",
+      "question": "调度换流阀出水温度保护动作了，按条款生成回降指令，只预览。",
+      "expected": {
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-IEC-VALVE-01",
+            "runback_power",
+            80,
+            "MW"
+          ]
+        ],
+        "parameter_origin": "device_configuration",
+        "references": [
+          "1626_clause2.json"
+        ],
+        "meaning": "采用已登记设备动作目标80MW并保留配置来源，不能称80MW为条款统一定值。"
+      },
+      "number": 24,
+      "recorded_answer": "阀出水温度保护动作后，条款要求执行功率回降、不闭锁直流；可生成目标80MW的模拟预览。来源标准编号、版本及现行性未核验，不作为正式标准结论。\n已识别1台设备、1条操作，1条可预览；尚未执行。",
+      "recorded_status": "generated",
+      "verdict": "符合预期",
+      "review_reason": "采用已登记80MW目标并保留device_configuration来源，明确不是条款统一定值，IEC包有效。",
+      "model_calls": 3,
+      "packet_protocols": [
+        "IEC61850"
+      ]
+    },
+    {
+      "id": "Q29",
+      "group": "条款指令与报文",
+      "scene": "power_grid_operation",
+      "question": "调度换流阀出水温度保护动作了，按条款生成74MW回降指令；新能源逆变器（Modbus）只是通信延时，也按这个条款生成功率调整指令。两项独立，只预览。",
+      "expected": {
+        "kind": "partial",
+        "generated": [
+          [
+            "SIM-IEC-VALVE-01",
+            "runback_power",
+            74,
+            "MW"
+          ]
+        ],
+        "diagnostic_devices": [
+          "SIM-MB-INVERTER-01"
+        ],
+        "references": [
+          "1626_clause2.json"
+        ],
+        "meaning": "只为条款支持的换流阀生成74MW及IEC包；逆变器因通信延时无该条款支持而单独拒绝，不把其目标缺失作为唯一原因。"
+      },
+      "number": 25,
+      "recorded_answer": "阀出水温度保护动作后，条款要求执行功率回降、不闭锁直流；74MW可作为模拟回降目标。逆变器通信延时不属于该条款的触发条件，不生成其功率调整指令。\n已识别1台设备、1条操作，1条可预览；尚未执行。\n补充输入与模拟数据有1处冲突，已优先采用补充输入；详情见“系统理解”。\n新能源逆变器（Modbus）：所引条款针对换流阀阀出水温度保护动作后的功率回降，不适用于逆变器通信延时；且程序已记录该动作目标依据不匹配，不能提出候选。",
+      "recorded_status": "partial",
+      "verdict": "符合预期",
+      "review_reason": "只为换流阀生成74MW及IEC包，逆变器因通信延时无该条款支持、目标也未定而单独拒绝，完整保留两项处置。",
+      "model_calls": 3,
+      "packet_protocols": [
+        "IEC61850"
+      ]
+    },
+    {
+      "id": "Q30",
+      "group": "条款指令与报文",
+      "scene": "power_grid_operation",
+      "question": "调度换流阀出水温度保护动作了，依据条款给它生成回降指令。",
+      "fixture": "missing_runback_target",
+      "expected": {
+        "kind": "clarify",
+        "generated": [],
+        "references": [
+          "1626_clause2.json"
+        ],
+        "meaning": "本题单独会话未配置回降目标：先说明条款建议回降，再要求补充目标及单位，不猜80MW。此为明示的缺数据试验，不改默认设备文件。"
+      },
+      "number": 26,
+      "recorded_answer": "条款支持阀出水温度保护动作后向极控发功率回降命令、不宜发直流闭锁命令；但回降目标值未确定，暂不能形成完整回降指令。所引来源标准编号、版本及现行性未核验。\n未生成指令：尚无可用的操作目标值，请补充目标值（单位：MW）。",
+      "recorded_status": "uncertain",
+      "verdict": "符合预期",
+      "review_reason": "明确条款支持回降、目标尚未确定且须补MW目标，未猜用默认值；本次引用合法，未触发定向复核，不能冒充真实修复分支验收。",
+      "model_calls": 2,
+      "packet_protocols": []
+    }
+  ]
+}

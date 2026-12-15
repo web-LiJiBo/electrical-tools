@@ -144,8 +144,12 @@ def resolve_operation_parameters(query, template, model_parameters, business_par
     """Resolve one target once, retaining its explicit or configured origin."""
     if not isinstance(model_parameters, dict) or not isinstance(business_parameters, dict):
         return {}, [], '动作参数必须是字段字典'
-    if any(k in model_parameters and model_parameters[k] != v for k,v in business_parameters.items()):
-        return {}, [], '正文目标值与业务参数冲突，请核对。'
+    conflicting = [k for k,v in business_parameters.items() if k in model_parameters and model_parameters[k] != v]
+    if conflicting:
+        from ..instruction_engine.parameter_messages import parameter_problem_text
+        key = conflicting[0]
+        return {}, [], '正文目标值与业务参数冲突，请核对。' + parameter_problem_text(template, 'conflict',
+            values={'question':model_parameters[key], 'business':business_parameters[key]})
     parameter=template.get('parameter')
     scoped={'constraints': [], 'parameter_evidence': operation.get('parameter_evidence', []),
             'model_parameters': {}, 'business_parameters': {}}

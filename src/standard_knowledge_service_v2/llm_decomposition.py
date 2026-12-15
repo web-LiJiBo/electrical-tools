@@ -29,6 +29,7 @@ retrieval_terms优先保留设备类别、实际事件和待判断的动作等�
 强制类型与来源示例（不是用户请求，不照搬设备身份）：
 operations.conditions必须是字符串数组，例如["device_fault == 0","power_available == 1"]，绝不能把constraints中的parameter/operator/value对象放入conditions。
 并列“设备甲和设备乙各自的风机”查询，两项target_text均引用原文完整“设备甲和设备乙各自的风机”，分别填写对应owner_id；不要仅引用主设备名称来绑定附属风机。
+目录collective_references是程序按本次原文、当前可见目录及归属核实的集合成员。用户明确“两台/全部/各自”等且集合已核实，要为其中每台设备分别列出任务，可共用集合的原文target_text和source_text；不要将“全部成员”误作同名设备二选一。单台未明确身份、台数与目录不符或成员缺失时仍需澄清，不能任选或补造设备。
 同句“设备甲的记录值……，并与系统当前数据分开说明”，当前数据查询source_text必须使用从“设备甲”到“分开说明”的完整连续原文，target_text用其中“设备甲”；不能仅把后半句作为source_text却从前半句引用target_text。
 同句先陈述设备当前状态、再要求“该风机/该断路器”等动作时，操作source_text保留含明确设备名称的完整原句，target_text引用其中明确设备名称。单纯陈述当前值后要求动作时conditions为空；只有“仅在/只有满足…才”等真正前提才编译conditions。
 

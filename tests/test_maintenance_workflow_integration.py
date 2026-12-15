@@ -79,8 +79,8 @@ def test_global_analysis_only_evidence_survives_knowledge_subrequest(monkeypatch
    rule=self.repository.unit_for_rule('r1').rules[0]
    return SimpleNamespace(rules=[SimpleNamespace(rule=rule,rank=1,combined_score=1)],matched_entities=[],warnings=[])
  app.retriever=Retriever()
- proposal.update(instruction=None,answer_supported=False,rule_ids=[],
-  support_assessments=[],unable_reason='测试来源尚待核验')
+ proposal.update(instruction=None,answer_supported=False,rule_ids=[],suggestions=[],
+  support_assessments=[dict(rule_id='r1',supports_answer=False,reason='测试来源尚待核验')],unable_reason='测试来源尚待核验')
  advice_calls=[]
  client=Client(proposal)
  def complete(*args):
