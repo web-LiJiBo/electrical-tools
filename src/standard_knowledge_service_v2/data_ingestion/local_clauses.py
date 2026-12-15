@@ -81,11 +81,14 @@ def load_units():
     return [to_unit(row) for row in read_records()]
 
 
-def prepare_runtime(pipeline, additions):
+def prepare_runtime(pipeline, additions, *, rebuild=False):
     from ..knowledge_graph.local_overlay import add_local_units
     from ..hybrid_reasoning.semantic_reasoner import SemanticReasoner
-    retriever = pipeline.retriever.with_units(additions)
-    graph = add_local_units(pipeline.knowledge_graph, additions, pipeline.retriever.repository.units)
+    if not hasattr(pipeline, 'local_clause_base'):
+        pipeline.local_clause_base = (pipeline.retriever, pipeline.knowledge_graph)
+    source, base_graph = pipeline.local_clause_base if rebuild else (pipeline.retriever, pipeline.knowledge_graph)
+    retriever = source.with_units(additions)
+    graph = add_local_units(base_graph, additions, source.repository.units)
     reasoner = copy(pipeline.reasoner)
     reasoner.semantic_reasoner = SemanticReasoner(graph)
     return retriever, graph, reasoner
@@ -147,3 +150,40 @@ def process(pipeline, payload, *, publish=False):
             return dict(result, status='published', changed=bool(added), total=len(previous)+len(added))
         except (ValueError, TypeError, OSError, KeyError, RuntimeError) as exc:
             return dict(status='invalid', errors=[{'message': str(exc)}], conflicts=[], added=0)
+
+def edit(pipeline, payload, *, publish=False):
+    """Preview and replace one local row against the snapshot the editor opened."""
+    with _lock:
+        try:
+            if not isinstance(payload, dict):
+                raise ValueError('请提供条款原记录及修改内容。')
+            original = normalize(payload.get('original'))
+            updated = normalize(payload.get('updated'))
+            for field in ('standard_id', 'version', 'clause_number'):
+                if updated[field] != original[field]:
+                    raise ValueError('标准编号、版本及条款号只读。')
+            rows = read_records()
+            position = next((i for i, row in enumerate(rows) if identity(row) == identity(original)), None)
+            if position is None:
+                raise ValueError('未找到可编辑的本地条款。')
+            current = rows[position]
+            if current != original:
+                return dict(status='conflict', current=current)
+            changed = [k for k in updated if updated[k] != current[k]]
+            if not changed:
+                raise ValueError('没有需要保存的修改。')
+            revision = hashlib.sha256(encode([current, updated])).hexdigest()
+            if not publish:
+                return dict(status='validated', revision=revision, changed=changed, updated=updated)
+            if payload.get('revision') != revision:
+                raise ValueError('修改已变化，请重新预览。')
+            rows[position] = updated
+            content = encode({'schema_version': 1, 'clauses': rows})
+            if len(content) > MAX_STORE:
+                raise ValueError('修改后的本地条款超过8MB。')
+            runtime = prepare_runtime(pipeline, [to_unit(row) for row in rows], rebuild=True)
+            replace_file(content)
+            pipeline.retriever, pipeline.knowledge_graph, pipeline.reasoner = runtime
+            return dict(status='published', updated=updated)
+        except (ValueError, TypeError, OSError, RuntimeError) as exc:
+            return dict(status='invalid', errors=[{'message': str(exc)}])

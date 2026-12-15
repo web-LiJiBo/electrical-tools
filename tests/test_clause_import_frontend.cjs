@@ -41,3 +41,17 @@ test('editing while importing never hides a failed publication',async()=>{
  f.resolve({status:'invalid',errors:[{message:'磁盘保存失败'}]});await pending;
  assert.match(f.node('clause-status').textContent,/磁盘保存失败/);assert.equal(f.node('clause-input').value,'新输入');
 });
+
+test('search reaches earlier pages and cancelling an edit does not save',async()=>{
+ const f=fixture(),rows=Array.from({length:31},(_,i)=>({standard_id:'TEST',version:'1',clause_number:String(i),content:'正文'+i}));
+ f.context.fetch=async url=>({ok:true,json:async()=>url.endsWith('/preview')?{status:'validated',revision:'1',clauses:rows}:url.endsWith('/import')?{status:'published',added:31}:{clauses:rows}});
+ await f.node('clause-preview').onclick();await f.node('clause-publish').onclick();
+ assert.doesNotMatch(f.node('clause-list').innerHTML,/正文0</);
+ f.node('clause-next').onclick();assert.match(f.node('clause-list').innerHTML,/正文0</);
+ f.node('clause-search').value='正文0';f.node('clause-search').oninput();
+ assert.match(f.node('clause-count').textContent,/匹配 1 条/);
+ f.node('clause-editor').showModal=()=>{};let closed=false;f.node('clause-editor').close=()=>{closed=true;};
+ f.node('clause-list').onclick({target:{closest:()=>({dataset:{editRow:'0'}})}});
+ f.node('clause-edit-content').value='修改';f.node('clause-edit-cancel').onclick();
+ assert.equal(closed,true);assert.match(f.node('clause-list').innerHTML,/正文0</);
+});

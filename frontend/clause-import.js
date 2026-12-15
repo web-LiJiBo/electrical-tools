@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const port=new URLSearchParams(location.search).get('backend_port')==='8001'?'8001':'8000';
  const api='http://127.0.0.1:'+port+'/knowledge/local-clauses',key='electrical-local-clauses-draft:'+port;
- const fields=['standard_id','standard_name','version','clause_number','subject','keywords'];
+ const fields=['standard_id','standard_name','version','clause_number','subject','keywords','action','condition','constraint'];
  let review=null,epoch=0,busy=false;
  window.parseClauseImport=(raw,format,common)=>{
   if(format==='text')return [{...common,content:raw.trim()}];
@@ -18,14 +18,101 @@
  function invalidate(){epoch++;review=null;$('clause-publish').disabled=true;$('clause-review').innerHTML='';persist();}
  function freeze(value){busy=value;$('clause-preview').disabled=value;$('clause-publish').disabled=value||!review;}
  async function request(suffix='',body){
-  const response=await fetch(api+suffix,{signal:AbortSignal.timeout(suffix==='/import'?120000:30000),...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'})});
+  const response=await fetch(api+suffix,{signal:AbortSignal.timeout((suffix==='/import'||suffix==='/edit/save')?120000:30000),...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'})});
   const data=await response.json();if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:'条款请求未完成');return data;
  }
  function rowsHtml(rows){return rows.map(r=>`<article class="card"><h3>${esc(r.standard_id)} · ${esc(r.version)} · ${esc(r.clause_number)}</h3><p>${esc(r.standard_name)}</p><pre>${esc(r.content)}</pre></article>`).join('');}
- async function load(){
-  const data=await request();$('clause-list').innerHTML=rowsHtml((data.clauses||[]).slice(-30).reverse());
-  $('clause-count').textContent=`本地共 ${data.clauses.length} 条；显示最近30条。`;
+ const labels={standard_name:'标准名称',content:'条款正文',subject:'主体',action:'动作',condition:'条件',constraint:'约束',keywords:'关键词'};
+ const editFields=Object.keys(labels);
+ const display=value=>Array.isArray(value)?value.join('、'):value||'';
+ let records=[],page=0,original=null,editReview=null,saving=false,loadSequence=0;
+ function renderList(){
+  const term=$('clause-search').value.trim().toLowerCase();
+  const matches=records.map((row,index)=>({row,index})).reverse().filter(({row})=>
+   [row.standard_id,row.standard_name,row.version,row.clause_number,row.content].some(v=>String(v||'').toLowerCase().includes(term)));
+  const pages=Math.max(1,Math.ceil(matches.length/30));
+  page=Math.min(page,pages-1);
+  $('clause-count').textContent=`本地共 ${records.length} 条，匹配 ${matches.length} 条，第 ${page+1} / ${pages} 页。`;
+  $('clause-prev').disabled=page===0;
+  $('clause-next').disabled=page+1>=pages;
+  $('clause-list').innerHTML=matches.slice(page*30,page*30+30).map(({row,index})=>
+   `<article class="card"><h3>${esc(row.standard_id)} · ${esc(row.version)} · ${esc(row.clause_number)}</h3><p>${esc(row.standard_name)}</p><pre>${esc(row.content)}</pre><button data-edit-row="${index}">编辑条款</button></article>`).join('');
  }
+ async function load(){
+  const sequence=++loadSequence,data=await request();
+  if(sequence===loadSequence){records=data.clauses||[];renderList();}
+ }
+ $('clause-search').oninput=()=>{page=0;renderList();};
+ $('clause-prev').onclick=()=>{if(page>0)page--;renderList();};
+ $('clause-next').onclick=()=>{page++;renderList();};
+ const dialog=$('clause-editor');
+ function clearEditReview(){
+  editReview=null;$('clause-edit-save').disabled=true;
+  $('clause-edit-diff').innerHTML='';$('clause-edit-status').textContent='';
+ }
+ function fillEditor(row){
+  for(const key of editFields)$('clause-edit-'+key).value=display(row[key]);
+ }
+ $('clause-edit-fields').innerHTML=editFields.map(key=>
+  `<label>${labels[key]}<textarea id="clause-edit-${key}" rows="${key==='content'?5:1}"></textarea></label>`).join('');
+ $('clause-list').onclick=event=>{
+  const button=event.target.closest('[data-edit-row]');
+  if(!button)return;
+  original=records[Number(button.dataset.editRow)];
+  clearEditReview();fillEditor(original);
+  $('clause-edit-id').textContent=[original.standard_id,original.version,original.clause_number].join(' · ');
+  dialog.showModal();
+ };
+ $('clause-edit-fields').oninput=clearEditReview;
+ $('clause-edit-cancel').onclick=()=>dialog.close();
+ dialog.oncancel=event=>{if(saving)event.preventDefault();};
+ function editDraft(){
+  const row={...original};
+  for(const key of editFields){
+   const value=$('clause-edit-'+key).value.trim();
+   row[key]=key==='keywords'?(value===display(original.keywords)?original.keywords:value.split(/[,，、\n]/).map(s=>s.trim()).filter(Boolean)):value;
+  }
+  return row;
+ }
+ function diffHtml(keys,before,after){
+  return keys.map(key=>`<article class="card"><strong>${labels[key]}</strong><p>原值</p><pre>${esc(display(before[key])||'（空）')}</pre><p>修改后</p><pre>${esc(display(after[key])||'（已清空）')}</pre></article>`).join('');
+ }
+ async function submitEdit(publish){
+  if(saving||!original||publish&&!editReview)return;
+  const draft=editDraft(),payload={original,updated:draft};
+  if(publish)payload.revision=editReview.revision;
+  clearEditReview();
+  saving=true;
+  for(const id of ['fields','preview','cancel'])$('clause-edit-'+id).disabled=true;
+  try{
+   const result=await request(publish?'/edit/save':'/edit/preview',payload);
+   if(result.status==='conflict'){
+    const latest=result.current;
+    const keys=editFields.filter(k=>JSON.stringify(latest[k])!==JSON.stringify(original[k]));
+    $('clause-edit-status').textContent='本条款已在其他窗口修改。请核对下列变更后继续。';
+    $('clause-edit-diff').innerHTML=diffHtml(keys,original,latest)+'<button id="clause-edit-merge">载入最新值并保留我的修改</button>';
+    $('clause-edit-merge').onclick=()=>{
+     const combined={...latest};
+     for(const k of editFields)if(JSON.stringify(original[k])!==JSON.stringify(draft[k]))combined[k]=draft[k];
+     original=latest;fillEditor(combined);clearEditReview();
+     $('clause-edit-status').textContent='请重新预览并核对修改。';
+    };
+   }else if(result.status===(publish?'published':'validated')){
+    if(publish){
+     ++loadSequence;
+     const index=records.findIndex(row=>['standard_id','version','clause_number'].every(k=>row[k]===original[k]));
+     if(index>=0)records[index]=result.updated;
+     dialog.close();renderList();status('修改已保存，重新提问可使用。');
+    }else{
+     editReview=result;$('clause-edit-save').disabled=false;
+     $('clause-edit-diff').innerHTML=diffHtml(result.changed,original,result.updated);
+    }
+   }else throw Error((result.errors||[]).map(e=>e.message).join('，')||'编辑未完成');
+  }catch(error){$('clause-edit-status').textContent=error.message;}
+  finally{saving=false;for(const id of ['fields','preview','cancel'])$('clause-edit-'+id).disabled=false;}
+ }
+ $('clause-edit-preview').onclick=()=>submitEdit(false);
+ $('clause-edit-save').onclick=()=>submitEdit(true);
  async function perform(publish){
   if(busy||publish&&!review)return;
   const current=snapshot(),sequence=epoch,previous=review;freeze(true);
@@ -59,7 +146,7 @@
   catch(error){status('读取失败：'+error.message,true);}
  };
  $('clause-example').onclick=()=>{
-  const example={clauses:[{standard_id:'填写标准编号',standard_name:'填写标准名称',version:'填写版本',clause_number:'填写条款号',content:'粘贴完整条款原文',subject:'',keywords:[]}]};
+  const example={clauses:[{standard_id:'填写标准编号',standard_name:'填写标准名称',version:'填写版本',clause_number:'填写条款号',content:'粘贴完整条款原文',subject:'',keywords:[],action:'',condition:'',constraint:''}]};
   const url=URL.createObjectURL(new Blob([JSON.stringify(example,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='clause-import-template.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
  try{const saved=JSON.parse(sessionStorage.getItem(key)||'null');if(saved){$('clause-format').value=saved.format;$('clause-input').value=saved.raw;for(const f of fields)$('clause-'+f).value=f==='keywords'?(saved.common[f]||[]).join('、'):saved.common[f]||'';}}catch(_){}
