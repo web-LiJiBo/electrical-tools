@@ -696,6 +696,4870 @@
           "display_name": "set_tap"
         }
       }
+    },
+    {
+      "template_id": "wind_turbine",
+      "device_type": "wind_turbine",
+      "display_name": "风机",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "state_fields": {
+        "running": {
+          "display_name": "运行中",
+          "type": "boolean",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "reactive_setpoint_mvar": {
+          "type": "number",
+          "display_name": "无功功率设定值",
+          "unit": "Mvar",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "runtime_fact_fields": {
+        "wind_speed_mps": {
+          "type": "number",
+          "display_name": "机舱风速",
+          "unit": "m/s",
+          "source": "synthetic_test_fixture"
+        },
+        "active_power_mw": {
+          "type": "number",
+          "display_name": "有功出力",
+          "unit": "MW",
+          "source": "synthetic_test_fixture"
+        },
+        "reactive_power_mvar": {
+          "type": "number",
+          "display_name": "无功出力",
+          "unit": "Mvar",
+          "source": "synthetic_test_fixture"
+        },
+        "power_limit_mw": {
+          "type": "number",
+          "display_name": "当前功率上限",
+          "unit": "MW",
+          "source": "synthetic_test_fixture"
+        },
+        "wind_direction_deg": {
+          "type": "number",
+          "display_name": "风向",
+          "unit": "°",
+          "source": "synthetic_test_fixture"
+        },
+        "nacelle_heading_deg": {
+          "type": "number",
+          "display_name": "机舱朝向",
+          "unit": "°",
+          "source": "synthetic_test_fixture"
+        },
+        "rotor_speed_rpm": {
+          "type": "number",
+          "display_name": "叶轮转速",
+          "unit": "rpm",
+          "source": "synthetic_test_fixture"
+        },
+        "blade_pitch_deg": {
+          "type": "number",
+          "display_name": "桨距角",
+          "unit": "°",
+          "source": "synthetic_test_fixture"
+        },
+        "ambient_temperature_c": {
+          "type": "number",
+          "display_name": "环境温度",
+          "unit": "℃",
+          "source": "synthetic_test_fixture"
+        },
+        "gearbox_oil_temperature_c": {
+          "type": "number",
+          "display_name": "齿轮箱油温",
+          "unit": "℃",
+          "source": "synthetic_test_fixture"
+        },
+        "generator_winding_temperature_c": {
+          "type": "number",
+          "display_name": "发电机绕组温度",
+          "unit": "℃",
+          "source": "synthetic_test_fixture"
+        },
+        "main_bearing_temperature_c": {
+          "type": "number",
+          "display_name": "主轴承温度",
+          "unit": "℃",
+          "source": "synthetic_test_fixture"
+        },
+        "drivetrain_vibration_mm_s": {
+          "type": "number",
+          "display_name": "传动链振动有效值",
+          "unit": "mm/s",
+          "source": "synthetic_test_fixture"
+        },
+        "grid_connected": {
+          "type": "boolean",
+          "display_name": "已并网",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "power_limited": {
+          "type": "boolean",
+          "display_name": "限功率运行",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_active": {
+          "type": "boolean",
+          "display_name": "机组告警",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "remote_control_enabled": {
+          "type": "boolean",
+          "display_name": "远方控制使能",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "maintenance_lockout": {
+          "type": "boolean",
+          "display_name": "检修闭锁",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "startup_permitted": {
+          "type": "boolean",
+          "display_name": "机组启动许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "sync_ready": {
+          "type": "boolean",
+          "display_name": "并网同步条件满足",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "curtailment_release_permitted": {
+          "type": "boolean",
+          "display_name": "调度解除限功率许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "reactive_control_enabled": {
+          "type": "boolean",
+          "display_name": "无功调节使能",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "capabilities": [
+        "query_state",
+        "query_measurements",
+        "limit_power",
+        "stop",
+        "start",
+        "connect_grid",
+        "release_power_limit",
+        "adjust_reactive_power"
+      ],
+      "action_refs": [
+        "wind_turbine.limit_power",
+        "wind_turbine.stop",
+        "wind_turbine.start",
+        "wind_turbine.connect_grid",
+        "wind_turbine.release_power_limit",
+        "wind_turbine.adjust_reactive_power"
+      ],
+      "point_specs": {
+        "running_feedback": {
+          "direction": "read",
+          "field": "state.running",
+          "display_name": "运行中",
+          "type": "boolean",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "wind_speed_mps_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.wind_speed_mps"
+        },
+        "active_power_mw_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.active_power_mw"
+        },
+        "reactive_power_mvar_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.reactive_power_mvar"
+        },
+        "power_limit_mw_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.power_limit_mw"
+        },
+        "wind_direction_deg_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.wind_direction_deg"
+        },
+        "nacelle_heading_deg_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.nacelle_heading_deg"
+        },
+        "rotor_speed_rpm_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.rotor_speed_rpm"
+        },
+        "blade_pitch_deg_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.blade_pitch_deg"
+        },
+        "ambient_temperature_c_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.ambient_temperature_c"
+        },
+        "gearbox_oil_temperature_c_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.gearbox_oil_temperature_c"
+        },
+        "generator_winding_temperature_c_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.generator_winding_temperature_c"
+        },
+        "main_bearing_temperature_c_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.main_bearing_temperature_c"
+        },
+        "drivetrain_vibration_mm_s_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.drivetrain_vibration_mm_s"
+        },
+        "grid_connected_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.grid_connected"
+        },
+        "power_limited_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.power_limited"
+        },
+        "alarm_active_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.alarm_active"
+        },
+        "limit_power_command": {
+          "direction": "write",
+          "display_name": "设置风机有功功率上限"
+        },
+        "stop_command": {
+          "direction": "write",
+          "display_name": "风机模拟停机"
+        },
+        "reactive_setpoint_mvar_feedback": {
+          "direction": "read",
+          "field": "state.reactive_setpoint_mvar",
+          "type": "number",
+          "display_name": "无功功率设定值",
+          "unit": "Mvar",
+          "source": "synthetic_test_fixture"
+        },
+        "remote_control_enabled_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.remote_control_enabled",
+          "type": "boolean",
+          "display_name": "远方控制使能",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "maintenance_lockout_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.maintenance_lockout",
+          "type": "boolean",
+          "display_name": "检修闭锁",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "startup_permitted_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.startup_permitted",
+          "type": "boolean",
+          "display_name": "机组启动许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "sync_ready_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.sync_ready",
+          "type": "boolean",
+          "display_name": "并网同步条件满足",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "curtailment_release_permitted_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.curtailment_release_permitted",
+          "type": "boolean",
+          "display_name": "调度解除限功率许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "reactive_control_enabled_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.reactive_control_enabled",
+          "type": "boolean",
+          "display_name": "无功调节使能",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "start_command": {
+          "direction": "write",
+          "display_name": "启动风机至待并网状态",
+          "unit": ""
+        },
+        "connect_grid_command": {
+          "direction": "write",
+          "display_name": "风机并网",
+          "unit": ""
+        },
+        "release_power_limit_command": {
+          "direction": "write",
+          "display_name": "解除风机限功率，恢复额定功率上限",
+          "unit": ""
+        },
+        "adjust_reactive_power_command": {
+          "direction": "write",
+          "display_name": "调整风机无功功率",
+          "unit": "Mvar"
+        }
+      }
+    },
+    {
+      "template_id": "collector_line",
+      "device_type": "collector_line",
+      "display_name": "集电线路",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "state_fields": {
+        "energized": {
+          "display_name": "带电状态",
+          "type": "boolean",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_notified": {
+          "type": "boolean",
+          "display_name": "值班端模拟告警已发出",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_acknowledged": {
+          "type": "boolean",
+          "display_name": "值班人员已确认模拟告警",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "record_ready": {
+          "type": "boolean",
+          "display_name": "故障录波记录已就绪",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "location_report_ready": {
+          "type": "boolean",
+          "display_name": "故障测距报告已生成",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "pq_monitoring": {
+          "type": "boolean",
+          "display_name": "电能质量监测运行中",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "runtime_fact_fields": {
+        "current": {
+          "type": "number",
+          "display_name": "A 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "current_b_a": {
+          "type": "number",
+          "display_name": "B 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "current_c_a": {
+          "type": "number",
+          "display_name": "C 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "residual_current_a": {
+          "type": "number",
+          "display_name": "残余电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "voltage_kv": {
+          "type": "number",
+          "display_name": "AB 线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "voltage_bc_kv": {
+          "type": "number",
+          "display_name": "BC 线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "voltage_ca_kv": {
+          "type": "number",
+          "display_name": "CA 线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "frequency_hz": {
+          "type": "number",
+          "display_name": "频率",
+          "unit": "Hz",
+          "source": "synthetic_test_fixture"
+        },
+        "active_power_mw": {
+          "type": "number",
+          "display_name": "馈线有功功率",
+          "unit": "MW",
+          "source": "synthetic_test_fixture"
+        },
+        "reactive_power_mvar": {
+          "type": "number",
+          "display_name": "馈线无功功率",
+          "unit": "Mvar",
+          "source": "synthetic_test_fixture"
+        },
+        "relay_healthy": {
+          "type": "boolean",
+          "display_name": "保护装置自检正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "overcurrent_pickup": {
+          "type": "boolean",
+          "display_name": "过流保护启动",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "earth_fault_pickup": {
+          "type": "boolean",
+          "display_name": "接地保护启动",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "recorder_online": {
+          "type": "boolean",
+          "display_name": "录波装置在线",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "record_storage_ok": {
+          "type": "boolean",
+          "display_name": "录波存储空间充足",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "pq_monitor_online": {
+          "type": "boolean",
+          "display_name": "电能质量监测仪在线",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "location_inputs_valid": {
+          "type": "boolean",
+          "display_name": "测距所需故障数据有效",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "record_required": {
+          "type": "boolean",
+          "display_name": "故障录波请求有效",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "capabilities": [
+        "query_state",
+        "query_measurements",
+        "query_alarms",
+        "alarm",
+        "acknowledge_alarm",
+        "trigger_recording",
+        "locate_fault",
+        "start_pq_monitor",
+        "stop_pq_monitor"
+      ],
+      "action_refs": [
+        "collector_line.alarm",
+        "collector_line.acknowledge_alarm",
+        "collector_line.trigger_recording",
+        "collector_line.locate_fault",
+        "collector_line.start_pq_monitor",
+        "collector_line.stop_pq_monitor"
+      ],
+      "point_specs": {
+        "energized_feedback": {
+          "direction": "read",
+          "field": "state.energized",
+          "display_name": "带电状态",
+          "type": "boolean",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "current_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.current"
+        },
+        "current_b_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.current_b_a"
+        },
+        "current_c_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.current_c_a"
+        },
+        "residual_current_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.residual_current_a"
+        },
+        "voltage_kv_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.voltage_kv"
+        },
+        "voltage_bc_kv_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.voltage_bc_kv"
+        },
+        "voltage_ca_kv_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.voltage_ca_kv"
+        },
+        "frequency_hz_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.frequency_hz"
+        },
+        "active_power_mw_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.active_power_mw"
+        },
+        "reactive_power_mvar_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.reactive_power_mvar"
+        },
+        "relay_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.relay_healthy"
+        },
+        "overcurrent_pickup_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.overcurrent_pickup"
+        },
+        "earth_fault_pickup_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.earth_fault_pickup"
+        },
+        "alarm_command": {
+          "direction": "write",
+          "display_name": "发送集电线路过流模拟告警"
+        },
+        "alarm_notified_feedback": {
+          "direction": "read",
+          "field": "state.alarm_notified",
+          "type": "boolean",
+          "display_name": "值班端模拟告警已发出",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "acknowledge_alarm_command": {
+          "direction": "write",
+          "display_name": "确认模拟告警"
+        },
+        "alarm_acknowledged_feedback": {
+          "direction": "read",
+          "field": "state.alarm_acknowledged",
+          "type": "boolean",
+          "display_name": "值班人员已确认模拟告警",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "record_ready_feedback": {
+          "direction": "read",
+          "field": "state.record_ready",
+          "type": "boolean",
+          "display_name": "故障录波记录已就绪",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "location_report_ready_feedback": {
+          "direction": "read",
+          "field": "state.location_report_ready",
+          "type": "boolean",
+          "display_name": "故障测距报告已生成",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "pq_monitoring_feedback": {
+          "direction": "read",
+          "field": "state.pq_monitoring",
+          "type": "boolean",
+          "display_name": "电能质量监测运行中",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "recorder_online_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.recorder_online",
+          "type": "boolean",
+          "display_name": "录波装置在线",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "record_storage_ok_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.record_storage_ok",
+          "type": "boolean",
+          "display_name": "录波存储空间充足",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "pq_monitor_online_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.pq_monitor_online",
+          "type": "boolean",
+          "display_name": "电能质量监测仪在线",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "location_inputs_valid_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.location_inputs_valid",
+          "type": "boolean",
+          "display_name": "测距所需故障数据有效",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "record_required_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.record_required",
+          "type": "boolean",
+          "display_name": "故障录波请求有效",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "trigger_recording_command": {
+          "direction": "write",
+          "display_name": "触发集电线路故障录波",
+          "unit": ""
+        },
+        "locate_fault_command": {
+          "direction": "write",
+          "display_name": "根据故障录波生成集电线路测距报告",
+          "unit": ""
+        },
+        "start_pq_monitor_command": {
+          "direction": "write",
+          "display_name": "启动电能质量监测",
+          "unit": ""
+        },
+        "stop_pq_monitor_command": {
+          "direction": "write",
+          "display_name": "停止电能质量监测",
+          "unit": ""
+        }
+      }
+    },
+    {
+      "template_id": "submarine_cable",
+      "device_type": "submarine_cable",
+      "display_name": "海缆",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "state_fields": {
+        "energized": {
+          "display_name": "带电状态",
+          "type": "boolean",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_notified": {
+          "type": "boolean",
+          "display_name": "值班端模拟告警已发出",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_acknowledged": {
+          "type": "boolean",
+          "display_name": "值班人员已确认模拟告警",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "thermal_profile_ready": {
+          "type": "boolean",
+          "display_name": "海缆全线温度剖面已生成",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "scan_interval_s": {
+          "type": "integer",
+          "display_name": "分布式测温扫描周期",
+          "unit": "s",
+          "source": "synthetic_test_fixture"
+        },
+        "backup_fiber_active": {
+          "type": "boolean",
+          "display_name": "备用测温光纤在用",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "ampacity_report_ready": {
+          "type": "boolean",
+          "display_name": "动态载流量评估报告已生成",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "runtime_fact_fields": {
+        "current": {
+          "type": "number",
+          "display_name": "A 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "voltage_kv": {
+          "type": "number",
+          "display_name": "AB 线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "cable_temperature_c": {
+          "type": "number",
+          "display_name": "沿线光纤最高温度",
+          "unit": "℃",
+          "source": "synthetic_test_fixture"
+        },
+        "joint_temperature_c": {
+          "type": "number",
+          "display_name": "接头测点温度",
+          "unit": "℃",
+          "source": "synthetic_test_fixture"
+        },
+        "seabed_temperature_c": {
+          "type": "number",
+          "display_name": "海床温度",
+          "unit": "℃",
+          "source": "synthetic_test_fixture"
+        },
+        "hotspot_distance_km": {
+          "type": "number",
+          "display_name": "温度最高点距监测端",
+          "unit": "km",
+          "source": "synthetic_test_fixture"
+        },
+        "dynamic_ampacity_a": {
+          "type": "number",
+          "display_name": "动态允许载流量",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "sheath_current_a": {
+          "type": "number",
+          "display_name": "金属护层电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "dts_online": {
+          "type": "boolean",
+          "display_name": "分布式光纤测温在线",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "thermal_alarm": {
+          "type": "boolean",
+          "display_name": "温度告警",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "primary_fiber_healthy": {
+          "type": "boolean",
+          "display_name": "主测温光纤正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "backup_fiber_healthy": {
+          "type": "boolean",
+          "display_name": "备用测温光纤正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "dts_controller_online": {
+          "type": "boolean",
+          "display_name": "测温主机在线",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "thermal_model_ready": {
+          "type": "boolean",
+          "display_name": "热模型参数就绪",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "capabilities": [
+        "query_state",
+        "query_measurements",
+        "query_alarms",
+        "alarm",
+        "acknowledge_alarm",
+        "scan_temperature",
+        "set_scan_interval",
+        "switch_to_backup_fiber",
+        "assess_ampacity"
+      ],
+      "action_refs": [
+        "submarine_cable.alarm",
+        "submarine_cable.acknowledge_alarm",
+        "submarine_cable.scan_temperature",
+        "submarine_cable.set_scan_interval",
+        "submarine_cable.switch_to_backup_fiber",
+        "submarine_cable.assess_ampacity"
+      ],
+      "point_specs": {
+        "energized_feedback": {
+          "direction": "read",
+          "field": "state.energized",
+          "display_name": "带电状态",
+          "type": "boolean",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "current_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.current"
+        },
+        "voltage_kv_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.voltage_kv"
+        },
+        "cable_temperature_c_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.cable_temperature_c"
+        },
+        "joint_temperature_c_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.joint_temperature_c"
+        },
+        "seabed_temperature_c_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.seabed_temperature_c"
+        },
+        "hotspot_distance_km_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.hotspot_distance_km"
+        },
+        "dynamic_ampacity_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.dynamic_ampacity_a"
+        },
+        "sheath_current_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.sheath_current_a"
+        },
+        "dts_online_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.dts_online"
+        },
+        "thermal_alarm_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.thermal_alarm"
+        },
+        "alarm_command": {
+          "direction": "write",
+          "display_name": "发送海缆温度模拟告警"
+        },
+        "alarm_notified_feedback": {
+          "direction": "read",
+          "field": "state.alarm_notified",
+          "type": "boolean",
+          "display_name": "值班端模拟告警已发出",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "acknowledge_alarm_command": {
+          "direction": "write",
+          "display_name": "确认模拟告警"
+        },
+        "alarm_acknowledged_feedback": {
+          "direction": "read",
+          "field": "state.alarm_acknowledged",
+          "type": "boolean",
+          "display_name": "值班人员已确认模拟告警",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "thermal_profile_ready_feedback": {
+          "direction": "read",
+          "field": "state.thermal_profile_ready",
+          "type": "boolean",
+          "display_name": "海缆全线温度剖面已生成",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "scan_interval_s_feedback": {
+          "direction": "read",
+          "field": "state.scan_interval_s",
+          "type": "integer",
+          "display_name": "分布式测温扫描周期",
+          "unit": "s",
+          "source": "synthetic_test_fixture"
+        },
+        "backup_fiber_active_feedback": {
+          "direction": "read",
+          "field": "state.backup_fiber_active",
+          "type": "boolean",
+          "display_name": "备用测温光纤在用",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "ampacity_report_ready_feedback": {
+          "direction": "read",
+          "field": "state.ampacity_report_ready",
+          "type": "boolean",
+          "display_name": "动态载流量评估报告已生成",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "primary_fiber_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.primary_fiber_healthy",
+          "type": "boolean",
+          "display_name": "主测温光纤正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "backup_fiber_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.backup_fiber_healthy",
+          "type": "boolean",
+          "display_name": "备用测温光纤正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "dts_controller_online_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.dts_controller_online",
+          "type": "boolean",
+          "display_name": "测温主机在线",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "thermal_model_ready_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.thermal_model_ready",
+          "type": "boolean",
+          "display_name": "热模型参数就绪",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "scan_temperature_command": {
+          "direction": "write",
+          "display_name": "扫描海缆全线温度剖面",
+          "unit": ""
+        },
+        "set_scan_interval_command": {
+          "direction": "write",
+          "display_name": "调整海缆测温扫描周期",
+          "unit": "s"
+        },
+        "switch_to_backup_fiber_command": {
+          "direction": "write",
+          "display_name": "切换至备用测温光纤",
+          "unit": ""
+        },
+        "assess_ampacity_command": {
+          "direction": "write",
+          "display_name": "根据温度剖面生成动态载流量评估报告",
+          "unit": ""
+        }
+      }
+    },
+    {
+      "template_id": "offshore_breaker",
+      "device_type": "breaker",
+      "display_name": "断路器",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "state_fields": {
+        "position": {
+          "type": "enum",
+          "display_name": "分合位置",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "cabinet_heater_running": {
+          "type": "boolean",
+          "display_name": "机构箱防凝露加热运行中",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "diagnostic_report_ready": {
+          "type": "boolean",
+          "display_name": "断路器机构诊断报告已生成",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "runtime_fact_fields": {
+        "current": {
+          "type": "number",
+          "display_name": "支路电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "remote_control_enabled": {
+          "type": "integer",
+          "display_name": "远方控制使能",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "trip_permission": {
+          "type": "integer",
+          "display_name": "分闸许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "close_permission": {
+          "type": "integer",
+          "display_name": "合闸许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "protection_lockout": {
+          "type": "integer",
+          "display_name": "保护闭锁",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "breaker_closed": {
+          "type": "integer",
+          "display_name": "合位反馈",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "voltage_present": {
+          "type": "integer",
+          "display_name": "支路带电状态",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "spring_charged": {
+          "type": "boolean",
+          "display_name": "合闸弹簧已储能",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "trip_circuit_healthy": {
+          "type": "boolean",
+          "display_name": "分闸回路正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "close_circuit_healthy": {
+          "type": "boolean",
+          "display_name": "合闸回路正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "control_dc_voltage_v": {
+          "type": "number",
+          "display_name": "控制电源电压",
+          "unit": "V",
+          "source": "synthetic_test_fixture"
+        },
+        "last_opening_time_ms": {
+          "type": "number",
+          "display_name": "最近一次分闸时间",
+          "unit": "ms",
+          "source": "synthetic_test_fixture"
+        },
+        "last_closing_time_ms": {
+          "type": "number",
+          "display_name": "最近一次合闸时间",
+          "unit": "ms",
+          "source": "synthetic_test_fixture"
+        },
+        "last_spring_charge_s": {
+          "type": "number",
+          "display_name": "最近一次弹簧储能时间",
+          "unit": "s",
+          "source": "synthetic_test_fixture"
+        },
+        "contact_temperature_c": {
+          "type": "number",
+          "display_name": "触头测点温度",
+          "unit": "℃",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_active": {
+          "type": "boolean",
+          "display_name": "机构或控制回路告警",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "restoration_interlock_ok": {
+          "type": "boolean",
+          "display_name": "恢复送电模拟联锁通过",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "maintenance_lockout": {
+          "type": "boolean",
+          "display_name": "检修闭锁",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "charge_motor_healthy": {
+          "type": "boolean",
+          "display_name": "储能电机正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "charge_power_available": {
+          "type": "boolean",
+          "display_name": "储能电源可用",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "heater_healthy": {
+          "type": "boolean",
+          "display_name": "防凝露加热回路正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "condensation_risk": {
+          "type": "boolean",
+          "display_name": "机构箱凝露风险",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "cabinet_humidity_pct": {
+          "type": "number",
+          "display_name": "机构箱相对湿度",
+          "unit": "%",
+          "source": "synthetic_test_fixture"
+        },
+        "monitor_online": {
+          "type": "boolean",
+          "display_name": "机构监测单元在线",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "capabilities": [
+        "query_state",
+        "query_measurements",
+        "query_alarms",
+        "trip",
+        "close",
+        "charge_spring",
+        "start_heater",
+        "stop_heater",
+        "diagnose_mechanism"
+      ],
+      "action_refs": [
+        "offshore_breaker.trip",
+        "offshore_breaker.close",
+        "offshore_breaker.charge_spring",
+        "offshore_breaker.start_heater",
+        "offshore_breaker.stop_heater",
+        "offshore_breaker.diagnose_mechanism"
+      ],
+      "point_specs": {
+        "position_feedback": {
+          "direction": "read",
+          "field": "state.position",
+          "type": "enum",
+          "display_name": "分合位置",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "trip_command": {
+          "direction": "write",
+          "display_name": "trip"
+        },
+        "close_command": {
+          "direction": "write",
+          "display_name": "close"
+        },
+        "current_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.current"
+        },
+        "remote_control_enabled_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.remote_control_enabled"
+        },
+        "trip_permission_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.trip_permission"
+        },
+        "close_permission_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.close_permission"
+        },
+        "protection_lockout_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.protection_lockout"
+        },
+        "breaker_closed_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.breaker_closed"
+        },
+        "voltage_present_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.voltage_present"
+        },
+        "spring_charged_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.spring_charged"
+        },
+        "trip_circuit_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.trip_circuit_healthy"
+        },
+        "close_circuit_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.close_circuit_healthy"
+        },
+        "control_dc_voltage_v_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.control_dc_voltage_v"
+        },
+        "last_opening_time_ms_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.last_opening_time_ms"
+        },
+        "last_closing_time_ms_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.last_closing_time_ms"
+        },
+        "last_spring_charge_s_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.last_spring_charge_s"
+        },
+        "contact_temperature_c_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.contact_temperature_c"
+        },
+        "alarm_active_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.alarm_active"
+        },
+        "restoration_interlock_ok_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.restoration_interlock_ok",
+          "type": "boolean",
+          "display_name": "恢复送电模拟联锁通过",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "cabinet_heater_running_feedback": {
+          "direction": "read",
+          "field": "state.cabinet_heater_running",
+          "type": "boolean",
+          "display_name": "机构箱防凝露加热运行中",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "diagnostic_report_ready_feedback": {
+          "direction": "read",
+          "field": "state.diagnostic_report_ready",
+          "type": "boolean",
+          "display_name": "断路器机构诊断报告已生成",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "maintenance_lockout_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.maintenance_lockout",
+          "type": "boolean",
+          "display_name": "检修闭锁",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "charge_motor_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.charge_motor_healthy",
+          "type": "boolean",
+          "display_name": "储能电机正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "charge_power_available_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.charge_power_available",
+          "type": "boolean",
+          "display_name": "储能电源可用",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "heater_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.heater_healthy",
+          "type": "boolean",
+          "display_name": "防凝露加热回路正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "condensation_risk_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.condensation_risk",
+          "type": "boolean",
+          "display_name": "机构箱凝露风险",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "cabinet_humidity_pct_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.cabinet_humidity_pct",
+          "type": "number",
+          "display_name": "机构箱相对湿度",
+          "unit": "%",
+          "source": "synthetic_test_fixture"
+        },
+        "monitor_online_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.monitor_online",
+          "type": "boolean",
+          "display_name": "机构监测单元在线",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "charge_spring_command": {
+          "direction": "write",
+          "display_name": "启动断路器弹簧储能",
+          "unit": ""
+        },
+        "start_heater_command": {
+          "direction": "write",
+          "display_name": "启动机构箱防凝露加热",
+          "unit": ""
+        },
+        "stop_heater_command": {
+          "direction": "write",
+          "display_name": "停止机构箱防凝露加热",
+          "unit": ""
+        },
+        "diagnose_mechanism_command": {
+          "direction": "write",
+          "display_name": "生成断路器机构状态诊断报告",
+          "unit": ""
+        }
+      }
+    },
+    {
+      "template_id": "protection_relay",
+      "device_type": "protection_relay",
+      "display_name": "保护装置",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "state_fields": {
+        "relay_healthy": {
+          "type": "boolean",
+          "display_name": "装置自检正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "trip_output": {
+          "type": "boolean",
+          "display_name": "跳闸出口已动作",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_notified": {
+          "type": "boolean",
+          "display_name": "值班端模拟告警已发出",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "earth_alarm_notified": {
+          "type": "boolean",
+          "display_name": "接地告警已上送",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "recording_uploaded": {
+          "type": "boolean",
+          "display_name": "当前录波已上送",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "target_latched": {
+          "type": "boolean",
+          "display_name": "保护动作信号保持",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "clock_synchronized": {
+          "type": "boolean",
+          "display_name": "时钟已同步",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "trip_circuit_checked": {
+          "type": "boolean",
+          "display_name": "跳闸回路监视检查完成",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "runtime_fact_fields": {
+        "current": {
+          "type": "number",
+          "display_name": "A 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "current_b_a": {
+          "type": "number",
+          "display_name": "B 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "current_c_a": {
+          "type": "number",
+          "display_name": "C 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "residual_current_a": {
+          "type": "number",
+          "display_name": "残余电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "voltage_kv": {
+          "type": "number",
+          "display_name": "AB 线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "voltage_bc_kv": {
+          "type": "number",
+          "display_name": "BC 线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "voltage_ca_kv": {
+          "type": "number",
+          "display_name": "CA 线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "frequency_hz": {
+          "type": "number",
+          "display_name": "频率",
+          "unit": "Hz",
+          "source": "synthetic_test_fixture"
+        },
+        "overcurrent_pickup": {
+          "type": "boolean",
+          "display_name": "相过流保护启动",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "overcurrent_operated": {
+          "type": "boolean",
+          "display_name": "相过流保护动作",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "earth_fault_pickup": {
+          "type": "boolean",
+          "display_name": "接地保护启动",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "trip_circuit_healthy": {
+          "type": "boolean",
+          "display_name": "跳闸回路监视正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "breaker_failure_operated": {
+          "type": "boolean",
+          "display_name": "断路器失灵保护动作",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "disturbance_record_ready": {
+          "type": "boolean",
+          "display_name": "故障录波已就绪",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "remote_control_enabled": {
+          "type": "boolean",
+          "display_name": "远方控制投入",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "link_healthy": {
+          "type": "boolean",
+          "display_name": "通信链路正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "maintenance_lockout": {
+          "type": "boolean",
+          "display_name": "检修闭锁",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "recorder_healthy": {
+          "type": "boolean",
+          "display_name": "录波单元正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "recorder_storage_available": {
+          "type": "boolean",
+          "display_name": "录波存储空间充足",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "time_source_valid": {
+          "type": "boolean",
+          "display_name": "对时源有效",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "clock_offset_ms": {
+          "type": "integer",
+          "display_name": "时钟偏差",
+          "unit": "ms",
+          "source": "synthetic_test_fixture"
+        },
+        "fault_cleared": {
+          "type": "boolean",
+          "display_name": "故障已排除",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "reset_permission": {
+          "type": "boolean",
+          "display_name": "动作信号复归许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "capabilities": [
+        "query_state",
+        "query_measurements",
+        "query_alarms",
+        "alarm",
+        "earth_fault_alarm",
+        "trigger_recording",
+        "upload_recording",
+        "reset_target",
+        "sync_clock",
+        "check_trip_circuit"
+      ],
+      "action_refs": [
+        "protection_relay.alarm",
+        "protection_relay.earth_fault_alarm",
+        "protection_relay.trigger_recording",
+        "protection_relay.upload_recording",
+        "protection_relay.reset_target",
+        "protection_relay.sync_clock",
+        "protection_relay.check_trip_circuit"
+      ],
+      "point_specs": {
+        "relay_healthy_feedback": {
+          "direction": "read",
+          "field": "state.relay_healthy",
+          "type": "boolean",
+          "display_name": "装置自检正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "trip_output_feedback": {
+          "direction": "read",
+          "field": "state.trip_output",
+          "type": "boolean",
+          "display_name": "跳闸出口已动作",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_notified_feedback": {
+          "direction": "read",
+          "field": "state.alarm_notified",
+          "type": "boolean",
+          "display_name": "值班端模拟告警已发出",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "current_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.current",
+          "type": "number",
+          "display_name": "A 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "current_b_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.current_b_a",
+          "type": "number",
+          "display_name": "B 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "current_c_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.current_c_a",
+          "type": "number",
+          "display_name": "C 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "residual_current_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.residual_current_a",
+          "type": "number",
+          "display_name": "残余电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "voltage_kv_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.voltage_kv",
+          "type": "number",
+          "display_name": "AB 线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "voltage_bc_kv_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.voltage_bc_kv",
+          "type": "number",
+          "display_name": "BC 线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "voltage_ca_kv_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.voltage_ca_kv",
+          "type": "number",
+          "display_name": "CA 线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "frequency_hz_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.frequency_hz",
+          "type": "number",
+          "display_name": "频率",
+          "unit": "Hz",
+          "source": "synthetic_test_fixture"
+        },
+        "overcurrent_pickup_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.overcurrent_pickup",
+          "type": "boolean",
+          "display_name": "相过流保护启动",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "overcurrent_operated_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.overcurrent_operated",
+          "type": "boolean",
+          "display_name": "相过流保护动作",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "earth_fault_pickup_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.earth_fault_pickup",
+          "type": "boolean",
+          "display_name": "接地保护启动",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "trip_circuit_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.trip_circuit_healthy",
+          "type": "boolean",
+          "display_name": "跳闸回路监视正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "breaker_failure_operated_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.breaker_failure_operated",
+          "type": "boolean",
+          "display_name": "断路器失灵保护动作",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "disturbance_record_ready_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.disturbance_record_ready",
+          "type": "boolean",
+          "display_name": "故障录波已就绪",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_command": {
+          "direction": "write",
+          "display_name": "发送保护装置模拟过流告警"
+        },
+        "earth_alarm_notified_feedback": {
+          "direction": "read",
+          "field": "state.earth_alarm_notified",
+          "type": "boolean",
+          "display_name": "接地告警已上送",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "recording_uploaded_feedback": {
+          "direction": "read",
+          "field": "state.recording_uploaded",
+          "type": "boolean",
+          "display_name": "当前录波已上送",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "target_latched_feedback": {
+          "direction": "read",
+          "field": "state.target_latched",
+          "type": "boolean",
+          "display_name": "保护动作信号保持",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "clock_synchronized_feedback": {
+          "direction": "read",
+          "field": "state.clock_synchronized",
+          "type": "boolean",
+          "display_name": "时钟已同步",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "trip_circuit_checked_feedback": {
+          "direction": "read",
+          "field": "state.trip_circuit_checked",
+          "type": "boolean",
+          "display_name": "跳闸回路监视检查完成",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "remote_control_enabled_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.remote_control_enabled",
+          "type": "boolean",
+          "display_name": "远方控制投入",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "link_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.link_healthy",
+          "type": "boolean",
+          "display_name": "通信链路正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "maintenance_lockout_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.maintenance_lockout",
+          "type": "boolean",
+          "display_name": "检修闭锁",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "recorder_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.recorder_healthy",
+          "type": "boolean",
+          "display_name": "录波单元正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "recorder_storage_available_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.recorder_storage_available",
+          "type": "boolean",
+          "display_name": "录波存储空间充足",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "time_source_valid_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.time_source_valid",
+          "type": "boolean",
+          "display_name": "对时源有效",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "clock_offset_ms_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.clock_offset_ms",
+          "type": "integer",
+          "display_name": "时钟偏差",
+          "unit": "ms",
+          "source": "synthetic_test_fixture"
+        },
+        "fault_cleared_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.fault_cleared",
+          "type": "boolean",
+          "display_name": "故障已排除",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "reset_permission_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.reset_permission",
+          "type": "boolean",
+          "display_name": "动作信号复归许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "earth_fault_alarm_command": {
+          "direction": "write",
+          "display_name": "上送接地故障告警",
+          "unit": ""
+        },
+        "trigger_recording_command": {
+          "direction": "write",
+          "display_name": "触发保护故障录波",
+          "unit": ""
+        },
+        "upload_recording_command": {
+          "direction": "write",
+          "display_name": "上送保护故障录波",
+          "unit": ""
+        },
+        "reset_target_command": {
+          "direction": "write",
+          "display_name": "复归保护动作信号",
+          "unit": ""
+        },
+        "sync_clock_command": {
+          "direction": "write",
+          "display_name": "同步保护装置时钟",
+          "unit": ""
+        },
+        "check_trip_circuit_command": {
+          "direction": "write",
+          "display_name": "检查跳闸回路监视信号",
+          "unit": ""
+        }
+      }
+    },
+    {
+      "template_id": "step_up_transformer",
+      "device_type": "step_up_transformer",
+      "display_name": "升压变压器",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "state_fields": {
+        "energized": {
+          "type": "boolean",
+          "display_name": "带电运行",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "cooling_running": {
+          "type": "boolean",
+          "display_name": "主冷却组强迫风冷运行",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_notified": {
+          "type": "boolean",
+          "display_name": "值班端模拟告警已发出",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_acknowledged": {
+          "type": "boolean",
+          "display_name": "告警已确认",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "backup_cooling_running": {
+          "type": "boolean",
+          "display_name": "备用冷却组运行中",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "auto_voltage_control": {
+          "type": "boolean",
+          "display_name": "自动调压投入",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "runtime_fact_fields": {
+        "low_voltage_kv": {
+          "type": "number",
+          "display_name": "低压侧线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "high_voltage_kv": {
+          "type": "number",
+          "display_name": "高压侧线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "low_side_current_a": {
+          "type": "number",
+          "display_name": "低压侧电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "high_side_current_a": {
+          "type": "number",
+          "display_name": "高压侧电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "active_power_mw": {
+          "type": "number",
+          "display_name": "高压侧有功功率",
+          "unit": "MW",
+          "source": "synthetic_test_fixture"
+        },
+        "reactive_power_mvar": {
+          "type": "number",
+          "display_name": "高压侧无功功率",
+          "unit": "Mvar",
+          "source": "synthetic_test_fixture"
+        },
+        "load_percent": {
+          "type": "number",
+          "display_name": "负载率",
+          "unit": "%",
+          "source": "synthetic_test_fixture"
+        },
+        "frequency_hz": {
+          "type": "number",
+          "display_name": "频率",
+          "unit": "Hz",
+          "source": "synthetic_test_fixture"
+        },
+        "tap_position": {
+          "type": "integer",
+          "display_name": "分接开关档位",
+          "unit": "档",
+          "source": "synthetic_test_fixture"
+        },
+        "top_oil_temperature_c": {
+          "type": "number",
+          "display_name": "顶层油温",
+          "unit": "℃",
+          "source": "synthetic_test_fixture"
+        },
+        "winding_hotspot_c": {
+          "type": "number",
+          "display_name": "绕组热点温度",
+          "unit": "℃",
+          "source": "synthetic_test_fixture"
+        },
+        "oil_level_percent": {
+          "type": "number",
+          "display_name": "储油柜油位",
+          "unit": "%",
+          "source": "synthetic_test_fixture"
+        },
+        "oil_moisture_ppm": {
+          "type": "number",
+          "display_name": "油中微水含量",
+          "unit": "ppm",
+          "source": "synthetic_test_fixture"
+        },
+        "dissolved_hydrogen_ppm": {
+          "type": "number",
+          "display_name": "油中氢气含量",
+          "unit": "ppm",
+          "source": "synthetic_test_fixture"
+        },
+        "cooling_healthy": {
+          "type": "boolean",
+          "display_name": "主冷却系统正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "gas_relay_alarm": {
+          "type": "boolean",
+          "display_name": "轻瓦斯告警",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "differential_operated": {
+          "type": "boolean",
+          "display_name": "差动保护动作",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "thermal_alarm": {
+          "type": "boolean",
+          "display_name": "温度告警",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "remote_control_enabled": {
+          "type": "boolean",
+          "display_name": "远方控制使能",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "maintenance_lockout": {
+          "type": "boolean",
+          "display_name": "检修闭锁",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "backup_cooling_available": {
+          "type": "boolean",
+          "display_name": "备用冷却组可用",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "cooling_stop_permitted": {
+          "type": "boolean",
+          "display_name": "冷却停运许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "tap_permission": {
+          "type": "boolean",
+          "display_name": "有载调压许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "tap_busy": {
+          "type": "boolean",
+          "display_name": "分接开关动作中",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "avr_healthy": {
+          "type": "boolean",
+          "display_name": "自动调压控制器正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "capabilities": [
+        "query_state",
+        "query_measurements",
+        "query_alarms",
+        "alarm",
+        "acknowledge_alarm",
+        "start_cooling",
+        "stop_cooling",
+        "start_backup_cooling",
+        "raise",
+        "lower",
+        "set_tap",
+        "enable_auto_voltage",
+        "disable_auto_voltage"
+      ],
+      "action_refs": [
+        "step_up_transformer.alarm",
+        "step_up_transformer.acknowledge_alarm",
+        "step_up_transformer.start_cooling",
+        "step_up_transformer.stop_cooling",
+        "step_up_transformer.start_backup_cooling",
+        "step_up_transformer.raise",
+        "step_up_transformer.lower",
+        "step_up_transformer.set_tap",
+        "step_up_transformer.enable_auto_voltage",
+        "step_up_transformer.disable_auto_voltage"
+      ],
+      "point_specs": {
+        "energized_feedback": {
+          "direction": "read",
+          "field": "state.energized",
+          "type": "boolean",
+          "display_name": "带电运行",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "cooling_running_feedback": {
+          "direction": "read",
+          "field": "state.cooling_running",
+          "type": "boolean",
+          "display_name": "主冷却组强迫风冷运行",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_notified_feedback": {
+          "direction": "read",
+          "field": "state.alarm_notified",
+          "type": "boolean",
+          "display_name": "值班端模拟告警已发出",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_acknowledged_feedback": {
+          "direction": "read",
+          "field": "state.alarm_acknowledged",
+          "type": "boolean",
+          "display_name": "告警已确认",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "low_voltage_kv_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.low_voltage_kv",
+          "type": "number",
+          "display_name": "低压侧线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "high_voltage_kv_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.high_voltage_kv",
+          "type": "number",
+          "display_name": "高压侧线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "low_side_current_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.low_side_current_a",
+          "type": "number",
+          "display_name": "低压侧电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "high_side_current_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.high_side_current_a",
+          "type": "number",
+          "display_name": "高压侧电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "active_power_mw_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.active_power_mw",
+          "type": "number",
+          "display_name": "高压侧有功功率",
+          "unit": "MW",
+          "source": "synthetic_test_fixture"
+        },
+        "reactive_power_mvar_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.reactive_power_mvar",
+          "type": "number",
+          "display_name": "高压侧无功功率",
+          "unit": "Mvar",
+          "source": "synthetic_test_fixture"
+        },
+        "load_percent_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.load_percent",
+          "type": "number",
+          "display_name": "负载率",
+          "unit": "%",
+          "source": "synthetic_test_fixture"
+        },
+        "frequency_hz_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.frequency_hz",
+          "type": "number",
+          "display_name": "频率",
+          "unit": "Hz",
+          "source": "synthetic_test_fixture"
+        },
+        "tap_position_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.tap_position",
+          "type": "integer",
+          "display_name": "分接开关档位",
+          "unit": "档",
+          "source": "synthetic_test_fixture"
+        },
+        "top_oil_temperature_c_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.top_oil_temperature_c",
+          "type": "number",
+          "display_name": "顶层油温",
+          "unit": "℃",
+          "source": "synthetic_test_fixture"
+        },
+        "winding_hotspot_c_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.winding_hotspot_c",
+          "type": "number",
+          "display_name": "绕组热点温度",
+          "unit": "℃",
+          "source": "synthetic_test_fixture"
+        },
+        "oil_level_percent_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.oil_level_percent",
+          "type": "number",
+          "display_name": "储油柜油位",
+          "unit": "%",
+          "source": "synthetic_test_fixture"
+        },
+        "oil_moisture_ppm_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.oil_moisture_ppm",
+          "type": "number",
+          "display_name": "油中微水含量",
+          "unit": "ppm",
+          "source": "synthetic_test_fixture"
+        },
+        "dissolved_hydrogen_ppm_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.dissolved_hydrogen_ppm",
+          "type": "number",
+          "display_name": "油中氢气含量",
+          "unit": "ppm",
+          "source": "synthetic_test_fixture"
+        },
+        "cooling_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.cooling_healthy",
+          "type": "boolean",
+          "display_name": "主冷却系统正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "gas_relay_alarm_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.gas_relay_alarm",
+          "type": "boolean",
+          "display_name": "轻瓦斯告警",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "differential_operated_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.differential_operated",
+          "type": "boolean",
+          "display_name": "差动保护动作",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "thermal_alarm_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.thermal_alarm",
+          "type": "boolean",
+          "display_name": "温度告警",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_command": {
+          "direction": "write",
+          "display_name": "发送变压器温升模拟告警"
+        },
+        "acknowledge_alarm_command": {
+          "direction": "write",
+          "display_name": "确认变压器温升告警"
+        },
+        "backup_cooling_running_feedback": {
+          "direction": "read",
+          "field": "state.backup_cooling_running",
+          "type": "boolean",
+          "display_name": "备用冷却组运行中",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "auto_voltage_control_feedback": {
+          "direction": "read",
+          "field": "state.auto_voltage_control",
+          "type": "boolean",
+          "display_name": "自动调压投入",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "remote_control_enabled_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.remote_control_enabled",
+          "type": "boolean",
+          "display_name": "远方控制使能",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "maintenance_lockout_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.maintenance_lockout",
+          "type": "boolean",
+          "display_name": "检修闭锁",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "backup_cooling_available_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.backup_cooling_available",
+          "type": "boolean",
+          "display_name": "备用冷却组可用",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "cooling_stop_permitted_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.cooling_stop_permitted",
+          "type": "boolean",
+          "display_name": "冷却停运许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "tap_permission_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.tap_permission",
+          "type": "boolean",
+          "display_name": "有载调压许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "tap_busy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.tap_busy",
+          "type": "boolean",
+          "display_name": "分接开关动作中",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "avr_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.avr_healthy",
+          "type": "boolean",
+          "display_name": "自动调压控制器正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "start_cooling_command": {
+          "direction": "write",
+          "display_name": "启动主冷却组强迫风冷",
+          "unit": ""
+        },
+        "stop_cooling_command": {
+          "direction": "write",
+          "display_name": "停止主冷却组强迫风冷",
+          "unit": ""
+        },
+        "start_backup_cooling_command": {
+          "direction": "write",
+          "display_name": "启动备用冷却组",
+          "unit": ""
+        },
+        "raise_command": {
+          "direction": "write",
+          "display_name": "分接开关升一档",
+          "unit": ""
+        },
+        "lower_command": {
+          "direction": "write",
+          "display_name": "分接开关降一档",
+          "unit": ""
+        },
+        "set_tap_command": {
+          "direction": "write",
+          "display_name": "设定分接开关目标档位",
+          "unit": "档"
+        },
+        "enable_auto_voltage_command": {
+          "direction": "write",
+          "display_name": "投入自动调压",
+          "unit": ""
+        },
+        "disable_auto_voltage_command": {
+          "direction": "write",
+          "display_name": "切回手动调压",
+          "unit": ""
+        }
+      }
+    },
+    {
+      "template_id": "static_var_generator",
+      "device_type": "static_var_generator",
+      "display_name": "静止无功发生器",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "state_fields": {
+        "running": {
+          "type": "boolean",
+          "display_name": "运行中",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "grid_connected": {
+          "type": "boolean",
+          "display_name": "并网状态",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "reactive_power_mvar": {
+          "type": "number",
+          "display_name": "无功功率设定值",
+          "unit": "Mvar",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_notified": {
+          "type": "boolean",
+          "display_name": "值班端模拟告警已发出",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_acknowledged": {
+          "type": "boolean",
+          "display_name": "告警已确认",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "voltage_setpoint_kv": {
+          "type": "number",
+          "display_name": "并网点电压设定值",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "power_factor_target": {
+          "type": "number",
+          "display_name": "功率因数目标",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "backup_pump_running": {
+          "type": "boolean",
+          "display_name": "备用冷却泵运行中",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "runtime_fact_fields": {
+        "voltage_kv": {
+          "type": "number",
+          "display_name": "并网点线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "frequency_hz": {
+          "type": "number",
+          "display_name": "电网频率",
+          "unit": "Hz",
+          "source": "synthetic_test_fixture"
+        },
+        "measured_reactive_power_mvar": {
+          "type": "number",
+          "display_name": "实测无功功率",
+          "unit": "Mvar",
+          "source": "synthetic_test_fixture"
+        },
+        "active_loss_mw": {
+          "type": "number",
+          "display_name": "装置有功损耗",
+          "unit": "MW",
+          "source": "synthetic_test_fixture"
+        },
+        "current": {
+          "type": "number",
+          "display_name": "输出线电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "dc_module_voltage_v": {
+          "type": "number",
+          "display_name": "功率单元平均直流电压",
+          "unit": "V",
+          "source": "synthetic_test_fixture"
+        },
+        "max_module_temperature_c": {
+          "type": "number",
+          "display_name": "最高功率单元温度",
+          "unit": "℃",
+          "source": "synthetic_test_fixture"
+        },
+        "coolant_inlet_c": {
+          "type": "number",
+          "display_name": "冷却液入口温度",
+          "unit": "℃",
+          "source": "synthetic_test_fixture"
+        },
+        "coolant_outlet_c": {
+          "type": "number",
+          "display_name": "冷却液出口温度",
+          "unit": "℃",
+          "source": "synthetic_test_fixture"
+        },
+        "coolant_flow_lpm": {
+          "type": "number",
+          "display_name": "冷却液流量",
+          "unit": "L/min",
+          "source": "synthetic_test_fixture"
+        },
+        "cooling_healthy": {
+          "type": "boolean",
+          "display_name": "水冷系统正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "thermal_alarm": {
+          "type": "boolean",
+          "display_name": "功率单元过温告警",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "remote_control_enabled": {
+          "type": "boolean",
+          "display_name": "远方控制使能",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "constant_q_mode": {
+          "type": "boolean",
+          "display_name": "定无功模式",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "protection_lockout": {
+          "type": "boolean",
+          "display_name": "保护闭锁",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "maintenance_lockout": {
+          "type": "boolean",
+          "display_name": "检修闭锁",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "constant_voltage_mode": {
+          "type": "boolean",
+          "display_name": "定电压模式",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "constant_pf_mode": {
+          "type": "boolean",
+          "display_name": "定功率因数模式",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "startup_permitted": {
+          "type": "boolean",
+          "display_name": "启动并网许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "shutdown_permitted": {
+          "type": "boolean",
+          "display_name": "停机许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "fault_cleared": {
+          "type": "boolean",
+          "display_name": "故障已消除",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "reset_permitted": {
+          "type": "boolean",
+          "display_name": "故障复归许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "main_pump_healthy": {
+          "type": "boolean",
+          "display_name": "主冷却泵正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "backup_pump_available": {
+          "type": "boolean",
+          "display_name": "备用冷却泵可用",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "capabilities": [
+        "query_state",
+        "query_measurements",
+        "query_alarms",
+        "adjust_reactive_power",
+        "alarm",
+        "acknowledge_alarm",
+        "start",
+        "stop",
+        "set_constant_q_mode",
+        "set_constant_voltage_mode",
+        "set_constant_pf_mode",
+        "regulate_voltage",
+        "set_power_factor",
+        "start_backup_pump",
+        "reset"
+      ],
+      "action_refs": [
+        "static_var_generator.adjust_reactive_power",
+        "static_var_generator.alarm",
+        "static_var_generator.acknowledge_alarm",
+        "static_var_generator.start",
+        "static_var_generator.stop",
+        "static_var_generator.set_constant_q_mode",
+        "static_var_generator.set_constant_voltage_mode",
+        "static_var_generator.set_constant_pf_mode",
+        "static_var_generator.regulate_voltage",
+        "static_var_generator.set_power_factor",
+        "static_var_generator.start_backup_pump",
+        "static_var_generator.reset"
+      ],
+      "point_specs": {
+        "running_feedback": {
+          "direction": "read",
+          "field": "state.running",
+          "type": "boolean",
+          "display_name": "运行中",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "grid_connected_feedback": {
+          "direction": "read",
+          "field": "state.grid_connected",
+          "type": "boolean",
+          "display_name": "并网状态",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "reactive_power_mvar_feedback": {
+          "direction": "read",
+          "field": "state.reactive_power_mvar",
+          "type": "number",
+          "display_name": "无功功率设定值",
+          "unit": "Mvar",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_notified_feedback": {
+          "direction": "read",
+          "field": "state.alarm_notified",
+          "type": "boolean",
+          "display_name": "值班端模拟告警已发出",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_acknowledged_feedback": {
+          "direction": "read",
+          "field": "state.alarm_acknowledged",
+          "type": "boolean",
+          "display_name": "告警已确认",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "voltage_kv_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.voltage_kv",
+          "type": "number",
+          "display_name": "并网点线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "frequency_hz_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.frequency_hz",
+          "type": "number",
+          "display_name": "电网频率",
+          "unit": "Hz",
+          "source": "synthetic_test_fixture"
+        },
+        "measured_reactive_power_mvar_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.measured_reactive_power_mvar",
+          "type": "number",
+          "display_name": "实测无功功率",
+          "unit": "Mvar",
+          "source": "synthetic_test_fixture"
+        },
+        "active_loss_mw_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.active_loss_mw",
+          "type": "number",
+          "display_name": "装置有功损耗",
+          "unit": "MW",
+          "source": "synthetic_test_fixture"
+        },
+        "current_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.current",
+          "type": "number",
+          "display_name": "输出线电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "dc_module_voltage_v_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.dc_module_voltage_v",
+          "type": "number",
+          "display_name": "功率单元平均直流电压",
+          "unit": "V",
+          "source": "synthetic_test_fixture"
+        },
+        "max_module_temperature_c_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.max_module_temperature_c",
+          "type": "number",
+          "display_name": "最高功率单元温度",
+          "unit": "℃",
+          "source": "synthetic_test_fixture"
+        },
+        "coolant_inlet_c_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.coolant_inlet_c",
+          "type": "number",
+          "display_name": "冷却液入口温度",
+          "unit": "℃",
+          "source": "synthetic_test_fixture"
+        },
+        "coolant_outlet_c_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.coolant_outlet_c",
+          "type": "number",
+          "display_name": "冷却液出口温度",
+          "unit": "℃",
+          "source": "synthetic_test_fixture"
+        },
+        "coolant_flow_lpm_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.coolant_flow_lpm",
+          "type": "number",
+          "display_name": "冷却液流量",
+          "unit": "L/min",
+          "source": "synthetic_test_fixture"
+        },
+        "cooling_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.cooling_healthy",
+          "type": "boolean",
+          "display_name": "水冷系统正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "thermal_alarm_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.thermal_alarm",
+          "type": "boolean",
+          "display_name": "功率单元过温告警",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "remote_control_enabled_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.remote_control_enabled",
+          "type": "boolean",
+          "display_name": "远方控制使能",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "constant_q_mode_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.constant_q_mode",
+          "type": "boolean",
+          "display_name": "定无功模式",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "protection_lockout_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.protection_lockout",
+          "type": "boolean",
+          "display_name": "保护闭锁",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "adjust_reactive_power_command": {
+          "direction": "write",
+          "display_name": "调整无功功率"
+        },
+        "alarm_command": {
+          "direction": "write",
+          "display_name": "发送功率单元过温模拟告警"
+        },
+        "acknowledge_alarm_command": {
+          "direction": "write",
+          "display_name": "确认功率单元过温告警"
+        },
+        "voltage_setpoint_kv_feedback": {
+          "direction": "read",
+          "field": "state.voltage_setpoint_kv",
+          "type": "number",
+          "display_name": "并网点电压设定值",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "power_factor_target_feedback": {
+          "direction": "read",
+          "field": "state.power_factor_target",
+          "type": "number",
+          "display_name": "功率因数目标",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "backup_pump_running_feedback": {
+          "direction": "read",
+          "field": "state.backup_pump_running",
+          "type": "boolean",
+          "display_name": "备用冷却泵运行中",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "maintenance_lockout_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.maintenance_lockout",
+          "type": "boolean",
+          "display_name": "检修闭锁",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "constant_voltage_mode_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.constant_voltage_mode",
+          "type": "boolean",
+          "display_name": "定电压模式",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "constant_pf_mode_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.constant_pf_mode",
+          "type": "boolean",
+          "display_name": "定功率因数模式",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "startup_permitted_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.startup_permitted",
+          "type": "boolean",
+          "display_name": "启动并网许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "shutdown_permitted_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.shutdown_permitted",
+          "type": "boolean",
+          "display_name": "停机许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "fault_cleared_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.fault_cleared",
+          "type": "boolean",
+          "display_name": "故障已消除",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "reset_permitted_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.reset_permitted",
+          "type": "boolean",
+          "display_name": "故障复归许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "main_pump_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.main_pump_healthy",
+          "type": "boolean",
+          "display_name": "主冷却泵正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "backup_pump_available_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.backup_pump_available",
+          "type": "boolean",
+          "display_name": "备用冷却泵可用",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "start_command": {
+          "direction": "write",
+          "display_name": "启动静止无功发生器并网运行",
+          "unit": ""
+        },
+        "stop_command": {
+          "direction": "write",
+          "display_name": "停止静止无功发生器运行",
+          "unit": ""
+        },
+        "set_constant_q_mode_command": {
+          "direction": "write",
+          "display_name": "切换至定无功模式",
+          "unit": ""
+        },
+        "set_constant_voltage_mode_command": {
+          "direction": "write",
+          "display_name": "切换至定电压模式",
+          "unit": ""
+        },
+        "set_constant_pf_mode_command": {
+          "direction": "write",
+          "display_name": "切换至定功率因数模式",
+          "unit": ""
+        },
+        "regulate_voltage_command": {
+          "direction": "write",
+          "display_name": "调整并网点目标电压",
+          "unit": "kV"
+        },
+        "set_power_factor_command": {
+          "direction": "write",
+          "display_name": "设定目标功率因数",
+          "unit": ""
+        },
+        "start_backup_pump_command": {
+          "direction": "write",
+          "display_name": "启动备用冷却泵",
+          "unit": ""
+        },
+        "reset_command": {
+          "direction": "write",
+          "display_name": "故障消除后复归保护闭锁",
+          "unit": ""
+        }
+      }
+    },
+    {
+      "template_id": "met_mast",
+      "device_type": "met_mast",
+      "display_name": "测风塔",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "state_fields": {
+        "logger_online": {
+          "type": "boolean",
+          "display_name": "采集器在线",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "data_valid": {
+          "type": "boolean",
+          "display_name": "测风数据有效",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_notified": {
+          "type": "boolean",
+          "display_name": "值班端模拟告警已发出",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_acknowledged": {
+          "type": "boolean",
+          "display_name": "告警已确认",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "acquisition_running": {
+          "type": "boolean",
+          "display_name": "测风数据采集运行中",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "sampling_interval_s": {
+          "type": "integer",
+          "display_name": "采集器采样周期",
+          "unit": "s",
+          "source": "synthetic_test_fixture"
+        },
+        "heater_running": {
+          "type": "boolean",
+          "display_name": "风速仪加热运行中",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "backup_anemometer_active": {
+          "type": "boolean",
+          "display_name": "备用风速仪在用",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "backfill_requested": {
+          "type": "boolean",
+          "display_name": "缺失记录补传任务已提交",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "self_test_requested": {
+          "type": "boolean",
+          "display_name": "测风设备自检任务已提交",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "runtime_fact_fields": {
+        "wind_speed_50m_mps": {
+          "type": "number",
+          "display_name": "50 米平均风速",
+          "unit": "m/s",
+          "source": "synthetic_test_fixture"
+        },
+        "wind_speed_80m_mps": {
+          "type": "number",
+          "display_name": "80 米平均风速",
+          "unit": "m/s",
+          "source": "synthetic_test_fixture"
+        },
+        "wind_speed_mps": {
+          "type": "number",
+          "display_name": "100 米平均风速",
+          "unit": "m/s",
+          "source": "synthetic_test_fixture"
+        },
+        "wind_direction_deg": {
+          "type": "number",
+          "display_name": "100 米风向",
+          "unit": "°",
+          "source": "synthetic_test_fixture"
+        },
+        "gust_speed_mps": {
+          "type": "number",
+          "display_name": "100 米三秒阵风峰值",
+          "unit": "m/s",
+          "source": "synthetic_test_fixture"
+        },
+        "wind_std_mps": {
+          "type": "number",
+          "display_name": "100 米风速标准差",
+          "unit": "m/s",
+          "source": "synthetic_test_fixture"
+        },
+        "turbulence_intensity_pct": {
+          "type": "number",
+          "display_name": "100 米湍流强度",
+          "unit": "%",
+          "source": "synthetic_test_fixture"
+        },
+        "ambient_temperature_c": {
+          "type": "number",
+          "display_name": "气温",
+          "unit": "℃",
+          "source": "synthetic_test_fixture"
+        },
+        "relative_humidity_pct": {
+          "type": "number",
+          "display_name": "相对湿度",
+          "unit": "%",
+          "source": "synthetic_test_fixture"
+        },
+        "pressure_hpa": {
+          "type": "number",
+          "display_name": "气压",
+          "unit": "hPa",
+          "source": "synthetic_test_fixture"
+        },
+        "battery_voltage_v": {
+          "type": "number",
+          "display_name": "后备电池电压",
+          "unit": "V",
+          "source": "synthetic_test_fixture"
+        },
+        "availability_pct": {
+          "type": "number",
+          "display_name": "数据完整率",
+          "unit": "%",
+          "source": "synthetic_test_fixture"
+        },
+        "anemometer_healthy": {
+          "type": "boolean",
+          "display_name": "主风速仪正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "gust_alarm": {
+          "type": "boolean",
+          "display_name": "阵风告警",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "pause_permitted": {
+          "type": "boolean",
+          "display_name": "采集暂停许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "icing_detected": {
+          "type": "boolean",
+          "display_name": "结冰信号",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "heater_available": {
+          "type": "boolean",
+          "display_name": "加热电源可用",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "backup_anemometer_healthy": {
+          "type": "boolean",
+          "display_name": "备用风速仪正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "pending_records": {
+          "type": "integer",
+          "display_name": "待补传记录数",
+          "unit": "条",
+          "source": "synthetic_test_fixture"
+        },
+        "link_healthy": {
+          "type": "boolean",
+          "display_name": "数据链路正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "clock_offset_s": {
+          "type": "integer",
+          "display_name": "采集器时钟偏差",
+          "unit": "s",
+          "source": "synthetic_test_fixture"
+        },
+        "time_source_valid": {
+          "type": "boolean",
+          "display_name": "授时源有效",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "capabilities": [
+        "query_state",
+        "query_measurements",
+        "query_alarms",
+        "alarm",
+        "acknowledge_alarm",
+        "start_acquisition",
+        "stop_acquisition",
+        "set_sampling_interval",
+        "start_heating",
+        "stop_heating",
+        "switch_anemometer",
+        "backfill_data",
+        "sync_clock",
+        "self_test"
+      ],
+      "action_refs": [
+        "met_mast.alarm",
+        "met_mast.acknowledge_alarm",
+        "met_mast.start_acquisition",
+        "met_mast.stop_acquisition",
+        "met_mast.set_sampling_interval",
+        "met_mast.start_heating",
+        "met_mast.stop_heating",
+        "met_mast.switch_anemometer",
+        "met_mast.backfill_data",
+        "met_mast.sync_clock",
+        "met_mast.self_test"
+      ],
+      "point_specs": {
+        "logger_online_feedback": {
+          "direction": "read",
+          "field": "state.logger_online",
+          "type": "boolean",
+          "display_name": "采集器在线",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "data_valid_feedback": {
+          "direction": "read",
+          "field": "state.data_valid",
+          "type": "boolean",
+          "display_name": "测风数据有效",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_notified_feedback": {
+          "direction": "read",
+          "field": "state.alarm_notified",
+          "type": "boolean",
+          "display_name": "值班端模拟告警已发出",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_acknowledged_feedback": {
+          "direction": "read",
+          "field": "state.alarm_acknowledged",
+          "type": "boolean",
+          "display_name": "告警已确认",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "wind_speed_50m_mps_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.wind_speed_50m_mps",
+          "type": "number",
+          "display_name": "50 米平均风速",
+          "unit": "m/s",
+          "source": "synthetic_test_fixture"
+        },
+        "wind_speed_80m_mps_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.wind_speed_80m_mps",
+          "type": "number",
+          "display_name": "80 米平均风速",
+          "unit": "m/s",
+          "source": "synthetic_test_fixture"
+        },
+        "wind_speed_mps_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.wind_speed_mps",
+          "type": "number",
+          "display_name": "100 米平均风速",
+          "unit": "m/s",
+          "source": "synthetic_test_fixture"
+        },
+        "wind_direction_deg_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.wind_direction_deg",
+          "type": "number",
+          "display_name": "100 米风向",
+          "unit": "°",
+          "source": "synthetic_test_fixture"
+        },
+        "gust_speed_mps_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.gust_speed_mps",
+          "type": "number",
+          "display_name": "100 米三秒阵风峰值",
+          "unit": "m/s",
+          "source": "synthetic_test_fixture"
+        },
+        "wind_std_mps_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.wind_std_mps",
+          "type": "number",
+          "display_name": "100 米风速标准差",
+          "unit": "m/s",
+          "source": "synthetic_test_fixture"
+        },
+        "turbulence_intensity_pct_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.turbulence_intensity_pct",
+          "type": "number",
+          "display_name": "100 米湍流强度",
+          "unit": "%",
+          "source": "synthetic_test_fixture"
+        },
+        "ambient_temperature_c_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.ambient_temperature_c",
+          "type": "number",
+          "display_name": "气温",
+          "unit": "℃",
+          "source": "synthetic_test_fixture"
+        },
+        "relative_humidity_pct_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.relative_humidity_pct",
+          "type": "number",
+          "display_name": "相对湿度",
+          "unit": "%",
+          "source": "synthetic_test_fixture"
+        },
+        "pressure_hpa_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.pressure_hpa",
+          "type": "number",
+          "display_name": "气压",
+          "unit": "hPa",
+          "source": "synthetic_test_fixture"
+        },
+        "battery_voltage_v_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.battery_voltage_v",
+          "type": "number",
+          "display_name": "后备电池电压",
+          "unit": "V",
+          "source": "synthetic_test_fixture"
+        },
+        "availability_pct_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.availability_pct",
+          "type": "number",
+          "display_name": "数据完整率",
+          "unit": "%",
+          "source": "synthetic_test_fixture"
+        },
+        "anemometer_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.anemometer_healthy",
+          "type": "boolean",
+          "display_name": "主风速仪正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "gust_alarm_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.gust_alarm",
+          "type": "boolean",
+          "display_name": "阵风告警",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_command": {
+          "direction": "write",
+          "display_name": "发送阵风模拟告警"
+        },
+        "acknowledge_alarm_command": {
+          "direction": "write",
+          "display_name": "确认阵风告警"
+        },
+        "acquisition_running_feedback": {
+          "direction": "read",
+          "field": "state.acquisition_running",
+          "type": "boolean",
+          "display_name": "测风数据采集运行中",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "sampling_interval_s_feedback": {
+          "direction": "read",
+          "field": "state.sampling_interval_s",
+          "type": "integer",
+          "display_name": "采集器采样周期",
+          "unit": "s",
+          "source": "synthetic_test_fixture"
+        },
+        "heater_running_feedback": {
+          "direction": "read",
+          "field": "state.heater_running",
+          "type": "boolean",
+          "display_name": "风速仪加热运行中",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "backup_anemometer_active_feedback": {
+          "direction": "read",
+          "field": "state.backup_anemometer_active",
+          "type": "boolean",
+          "display_name": "备用风速仪在用",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "backfill_requested_feedback": {
+          "direction": "read",
+          "field": "state.backfill_requested",
+          "type": "boolean",
+          "display_name": "缺失记录补传任务已提交",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "self_test_requested_feedback": {
+          "direction": "read",
+          "field": "state.self_test_requested",
+          "type": "boolean",
+          "display_name": "测风设备自检任务已提交",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "pause_permitted_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.pause_permitted",
+          "type": "boolean",
+          "display_name": "采集暂停许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "icing_detected_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.icing_detected",
+          "type": "boolean",
+          "display_name": "结冰信号",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "heater_available_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.heater_available",
+          "type": "boolean",
+          "display_name": "加热电源可用",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "backup_anemometer_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.backup_anemometer_healthy",
+          "type": "boolean",
+          "display_name": "备用风速仪正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "pending_records_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.pending_records",
+          "type": "integer",
+          "display_name": "待补传记录数",
+          "unit": "条",
+          "source": "synthetic_test_fixture"
+        },
+        "link_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.link_healthy",
+          "type": "boolean",
+          "display_name": "数据链路正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "clock_offset_s_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.clock_offset_s",
+          "type": "integer",
+          "display_name": "采集器时钟偏差",
+          "unit": "s",
+          "source": "synthetic_test_fixture"
+        },
+        "time_source_valid_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.time_source_valid",
+          "type": "boolean",
+          "display_name": "授时源有效",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "start_acquisition_command": {
+          "direction": "write",
+          "display_name": "启动测风数据采集",
+          "unit": ""
+        },
+        "stop_acquisition_command": {
+          "direction": "write",
+          "display_name": "暂停测风数据采集",
+          "unit": ""
+        },
+        "set_sampling_interval_command": {
+          "direction": "write",
+          "display_name": "设置采集器采样周期",
+          "unit": "s"
+        },
+        "start_heating_command": {
+          "direction": "write",
+          "display_name": "启动风速仪加热",
+          "unit": ""
+        },
+        "stop_heating_command": {
+          "direction": "write",
+          "display_name": "停止风速仪加热",
+          "unit": ""
+        },
+        "switch_anemometer_command": {
+          "direction": "write",
+          "display_name": "切换至备用风速仪",
+          "unit": ""
+        },
+        "backfill_data_command": {
+          "direction": "write",
+          "display_name": "请求补传缺失的测风记录",
+          "unit": ""
+        },
+        "sync_clock_command": {
+          "direction": "write",
+          "display_name": "同步采集器时钟",
+          "unit": ""
+        },
+        "self_test_command": {
+          "direction": "write",
+          "display_name": "请求测风设备自检",
+          "unit": ""
+        }
+      }
+    },
+    {
+      "template_id": "recloser",
+      "device_type": "recloser",
+      "display_name": "重合器",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "state_fields": {
+        "position": {
+          "type": "enum",
+          "display_name": "分合位置",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "auto_reclose_enabled": {
+          "type": "boolean",
+          "display_name": "自动重合功能投入",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "lockout": {
+          "type": "boolean",
+          "display_name": "重合闭锁",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "battery_test_completed": {
+          "type": "boolean",
+          "display_name": "后备电池带载测试完成",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "sequence_uploaded": {
+          "type": "boolean",
+          "display_name": "重合闸事件顺序记录已上送",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "runtime_fact_fields": {
+        "current": {
+          "type": "number",
+          "display_name": "A 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "current_b_a": {
+          "type": "number",
+          "display_name": "B 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "current_c_a": {
+          "type": "number",
+          "display_name": "C 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "residual_current_a": {
+          "type": "number",
+          "display_name": "残余电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "voltage_kv": {
+          "type": "number",
+          "display_name": "电源侧线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "load_voltage_kv": {
+          "type": "number",
+          "display_name": "负荷侧线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "frequency_hz": {
+          "type": "number",
+          "display_name": "电源侧频率",
+          "unit": "Hz",
+          "source": "synthetic_test_fixture"
+        },
+        "reclose_attempts": {
+          "type": "integer",
+          "display_name": "本轮重合次数",
+          "unit": "次",
+          "source": "synthetic_test_fixture"
+        },
+        "attempt_limit": {
+          "type": "integer",
+          "display_name": "本轮最大重合次数",
+          "unit": "次",
+          "source": "synthetic_test_fixture"
+        },
+        "overcurrent_pickup": {
+          "type": "boolean",
+          "display_name": "相过流启动",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "earth_fault_pickup": {
+          "type": "boolean",
+          "display_name": "接地保护启动",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "trip_circuit_healthy": {
+          "type": "boolean",
+          "display_name": "分闸回路正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "close_circuit_healthy": {
+          "type": "boolean",
+          "display_name": "合闸回路正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "close_permission": {
+          "type": "boolean",
+          "display_name": "恢复供电许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "fault_cleared": {
+          "type": "boolean",
+          "display_name": "故障已排除",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "remote_control_enabled": {
+          "type": "boolean",
+          "display_name": "远方控制使能",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "mechanism_healthy": {
+          "type": "boolean",
+          "display_name": "操作机构正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "control_dc_voltage_v": {
+          "type": "number",
+          "display_name": "控制电源电压",
+          "unit": "V",
+          "source": "synthetic_test_fixture"
+        },
+        "maintenance_lockout": {
+          "type": "boolean",
+          "display_name": "检修闭锁",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "link_healthy": {
+          "type": "boolean",
+          "display_name": "通信链路正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "mode_change_permission": {
+          "type": "boolean",
+          "display_name": "重合闸投退许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "lockout_reset_permission": {
+          "type": "boolean",
+          "display_name": "闭锁复归许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "reclose_in_progress": {
+          "type": "boolean",
+          "display_name": "自动重合闸周期进行中",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "sequence_available": {
+          "type": "boolean",
+          "display_name": "重合闸事件顺序记录可用",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "aux_supply_healthy": {
+          "type": "boolean",
+          "display_name": "辅助电源正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "battery_connected": {
+          "type": "boolean",
+          "display_name": "后备电池已接入",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "capabilities": [
+        "query_state",
+        "query_measurements",
+        "query_alarms",
+        "trip",
+        "close",
+        "block_reclosing",
+        "enable_reclosing",
+        "reset_lockout",
+        "test_battery",
+        "upload_sequence"
+      ],
+      "action_refs": [
+        "recloser.trip",
+        "recloser.close",
+        "recloser.block_reclosing",
+        "recloser.enable_reclosing",
+        "recloser.reset_lockout",
+        "recloser.test_battery",
+        "recloser.upload_sequence"
+      ],
+      "point_specs": {
+        "position_feedback": {
+          "direction": "read",
+          "field": "state.position",
+          "type": "enum",
+          "display_name": "分合位置",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "auto_reclose_enabled_feedback": {
+          "direction": "read",
+          "field": "state.auto_reclose_enabled",
+          "type": "boolean",
+          "display_name": "自动重合功能投入",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "lockout_feedback": {
+          "direction": "read",
+          "field": "state.lockout",
+          "type": "boolean",
+          "display_name": "重合闭锁",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "current_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.current",
+          "type": "number",
+          "display_name": "A 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "current_b_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.current_b_a",
+          "type": "number",
+          "display_name": "B 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "current_c_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.current_c_a",
+          "type": "number",
+          "display_name": "C 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "residual_current_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.residual_current_a",
+          "type": "number",
+          "display_name": "残余电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "voltage_kv_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.voltage_kv",
+          "type": "number",
+          "display_name": "电源侧线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "load_voltage_kv_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.load_voltage_kv",
+          "type": "number",
+          "display_name": "负荷侧线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "frequency_hz_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.frequency_hz",
+          "type": "number",
+          "display_name": "电源侧频率",
+          "unit": "Hz",
+          "source": "synthetic_test_fixture"
+        },
+        "reclose_attempts_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.reclose_attempts",
+          "type": "integer",
+          "display_name": "本轮重合次数",
+          "unit": "次",
+          "source": "synthetic_test_fixture"
+        },
+        "attempt_limit_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.attempt_limit",
+          "type": "integer",
+          "display_name": "本轮最大重合次数",
+          "unit": "次",
+          "source": "synthetic_test_fixture"
+        },
+        "overcurrent_pickup_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.overcurrent_pickup",
+          "type": "boolean",
+          "display_name": "相过流启动",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "earth_fault_pickup_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.earth_fault_pickup",
+          "type": "boolean",
+          "display_name": "接地保护启动",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "trip_circuit_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.trip_circuit_healthy",
+          "type": "boolean",
+          "display_name": "分闸回路正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "close_circuit_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.close_circuit_healthy",
+          "type": "boolean",
+          "display_name": "合闸回路正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "close_permission_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.close_permission",
+          "type": "boolean",
+          "display_name": "恢复供电许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "fault_cleared_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.fault_cleared",
+          "type": "boolean",
+          "display_name": "故障已排除",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "remote_control_enabled_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.remote_control_enabled",
+          "type": "boolean",
+          "display_name": "远方控制使能",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "mechanism_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.mechanism_healthy",
+          "type": "boolean",
+          "display_name": "操作机构正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "control_dc_voltage_v_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.control_dc_voltage_v",
+          "type": "number",
+          "display_name": "控制电源电压",
+          "unit": "V",
+          "source": "synthetic_test_fixture"
+        },
+        "maintenance_lockout_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.maintenance_lockout",
+          "type": "boolean",
+          "display_name": "检修闭锁",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "trip_command": {
+          "direction": "write",
+          "display_name": "模拟分闸"
+        },
+        "close_command": {
+          "direction": "write",
+          "display_name": "模拟合闸"
+        },
+        "battery_test_completed_feedback": {
+          "direction": "read",
+          "field": "state.battery_test_completed",
+          "type": "boolean",
+          "display_name": "后备电池带载测试完成",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "sequence_uploaded_feedback": {
+          "direction": "read",
+          "field": "state.sequence_uploaded",
+          "type": "boolean",
+          "display_name": "重合闸事件顺序记录已上送",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "link_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.link_healthy",
+          "type": "boolean",
+          "display_name": "通信链路正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "mode_change_permission_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.mode_change_permission",
+          "type": "boolean",
+          "display_name": "重合闸投退许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "lockout_reset_permission_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.lockout_reset_permission",
+          "type": "boolean",
+          "display_name": "闭锁复归许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "reclose_in_progress_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.reclose_in_progress",
+          "type": "boolean",
+          "display_name": "自动重合闸周期进行中",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "sequence_available_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.sequence_available",
+          "type": "boolean",
+          "display_name": "重合闸事件顺序记录可用",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "aux_supply_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.aux_supply_healthy",
+          "type": "boolean",
+          "display_name": "辅助电源正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "battery_connected_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.battery_connected",
+          "type": "boolean",
+          "display_name": "后备电池已接入",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "block_reclosing_command": {
+          "direction": "write",
+          "display_name": "退出自动重合闸",
+          "unit": ""
+        },
+        "enable_reclosing_command": {
+          "direction": "write",
+          "display_name": "投入自动重合闸",
+          "unit": ""
+        },
+        "reset_lockout_command": {
+          "direction": "write",
+          "display_name": "复归重合失败闭锁",
+          "unit": ""
+        },
+        "test_battery_command": {
+          "direction": "write",
+          "display_name": "执行后备电池带载测试",
+          "unit": ""
+        },
+        "upload_sequence_command": {
+          "direction": "write",
+          "display_name": "上送重合闸事件顺序记录",
+          "unit": ""
+        }
+      }
+    },
+    {
+      "template_id": "sectionalizer",
+      "device_type": "sectionalizer",
+      "display_name": "分段器",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "state_fields": {
+        "position": {
+          "type": "enum",
+          "display_name": "分合位置",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "counting_enabled": {
+          "type": "boolean",
+          "display_name": "失电计数投入",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "count_test_mode": {
+          "type": "boolean",
+          "display_name": "计数校验模式",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "test_count": {
+          "type": "integer",
+          "display_name": "独立校验计数",
+          "unit": "次",
+          "source": "synthetic_test_fixture"
+        },
+        "count_log_uploaded": {
+          "type": "boolean",
+          "display_name": "失电计数记录已上送",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "runtime_fact_fields": {
+        "current": {
+          "type": "number",
+          "display_name": "A 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "current_b_a": {
+          "type": "number",
+          "display_name": "B 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "current_c_a": {
+          "type": "number",
+          "display_name": "C 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "residual_current_a": {
+          "type": "number",
+          "display_name": "残余电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "voltage_kv": {
+          "type": "number",
+          "display_name": "区段线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "interruption_count": {
+          "type": "integer",
+          "display_name": "过流后失电计数",
+          "unit": "次",
+          "source": "synthetic_test_fixture"
+        },
+        "counts_to_open": {
+          "type": "integer",
+          "display_name": "分段动作计数定值",
+          "unit": "次",
+          "source": "synthetic_test_fixture"
+        },
+        "overcurrent_pickup": {
+          "type": "boolean",
+          "display_name": "过流启动",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "dead_interval": {
+          "type": "boolean",
+          "display_name": "上游失电间隔有效",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "backfeed_present": {
+          "type": "boolean",
+          "display_name": "反送电信号",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "close_permission": {
+          "type": "boolean",
+          "display_name": "区段恢复许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "fault_cleared": {
+          "type": "boolean",
+          "display_name": "区段故障已排除",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "remote_control_enabled": {
+          "type": "boolean",
+          "display_name": "远方控制使能",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "mechanism_healthy": {
+          "type": "boolean",
+          "display_name": "操作机构正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "control_dc_voltage_v": {
+          "type": "number",
+          "display_name": "控制电源电压",
+          "unit": "V",
+          "source": "synthetic_test_fixture"
+        },
+        "maintenance_lockout": {
+          "type": "boolean",
+          "display_name": "检修闭锁",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "link_healthy": {
+          "type": "boolean",
+          "display_name": "通信链路正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "count_log_available": {
+          "type": "boolean",
+          "display_name": "失电计数记录可用",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "count_reset_permission": {
+          "type": "boolean",
+          "display_name": "残余计数复归许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "test_permission": {
+          "type": "boolean",
+          "display_name": "离线计数校验许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "output_isolated": {
+          "type": "boolean",
+          "display_name": "校验输出已隔离",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "capabilities": [
+        "query_state",
+        "query_measurements",
+        "query_alarms",
+        "open",
+        "close",
+        "reset_count",
+        "enter_count_test",
+        "test_count",
+        "exit_count_test",
+        "upload_count_log"
+      ],
+      "action_refs": [
+        "sectionalizer.open",
+        "sectionalizer.close",
+        "sectionalizer.reset_count",
+        "sectionalizer.enter_count_test",
+        "sectionalizer.test_count",
+        "sectionalizer.exit_count_test",
+        "sectionalizer.upload_count_log"
+      ],
+      "point_specs": {
+        "position_feedback": {
+          "direction": "read",
+          "field": "state.position",
+          "type": "enum",
+          "display_name": "分合位置",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "counting_enabled_feedback": {
+          "direction": "read",
+          "field": "state.counting_enabled",
+          "type": "boolean",
+          "display_name": "失电计数投入",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "current_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.current",
+          "type": "number",
+          "display_name": "A 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "current_b_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.current_b_a",
+          "type": "number",
+          "display_name": "B 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "current_c_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.current_c_a",
+          "type": "number",
+          "display_name": "C 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "residual_current_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.residual_current_a",
+          "type": "number",
+          "display_name": "残余电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "voltage_kv_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.voltage_kv",
+          "type": "number",
+          "display_name": "区段线电压",
+          "unit": "kV",
+          "source": "synthetic_test_fixture"
+        },
+        "interruption_count_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.interruption_count",
+          "type": "integer",
+          "display_name": "过流后失电计数",
+          "unit": "次",
+          "source": "synthetic_test_fixture"
+        },
+        "counts_to_open_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.counts_to_open",
+          "type": "integer",
+          "display_name": "分段动作计数定值",
+          "unit": "次",
+          "source": "synthetic_test_fixture"
+        },
+        "overcurrent_pickup_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.overcurrent_pickup",
+          "type": "boolean",
+          "display_name": "过流启动",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "dead_interval_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.dead_interval",
+          "type": "boolean",
+          "display_name": "上游失电间隔有效",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "backfeed_present_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.backfeed_present",
+          "type": "boolean",
+          "display_name": "反送电信号",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "close_permission_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.close_permission",
+          "type": "boolean",
+          "display_name": "区段恢复许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "fault_cleared_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.fault_cleared",
+          "type": "boolean",
+          "display_name": "区段故障已排除",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "remote_control_enabled_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.remote_control_enabled",
+          "type": "boolean",
+          "display_name": "远方控制使能",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "mechanism_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.mechanism_healthy",
+          "type": "boolean",
+          "display_name": "操作机构正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "control_dc_voltage_v_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.control_dc_voltage_v",
+          "type": "number",
+          "display_name": "控制电源电压",
+          "unit": "V",
+          "source": "synthetic_test_fixture"
+        },
+        "maintenance_lockout_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.maintenance_lockout",
+          "type": "boolean",
+          "display_name": "检修闭锁",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "open_command": {
+          "direction": "write",
+          "display_name": "模拟分段隔离"
+        },
+        "close_command": {
+          "direction": "write",
+          "display_name": "模拟恢复合闸"
+        },
+        "count_test_mode_feedback": {
+          "direction": "read",
+          "field": "state.count_test_mode",
+          "type": "boolean",
+          "display_name": "计数校验模式",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "test_count_feedback": {
+          "direction": "read",
+          "field": "state.test_count",
+          "type": "integer",
+          "display_name": "独立校验计数",
+          "unit": "次",
+          "source": "synthetic_test_fixture"
+        },
+        "count_log_uploaded_feedback": {
+          "direction": "read",
+          "field": "state.count_log_uploaded",
+          "type": "boolean",
+          "display_name": "失电计数记录已上送",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "link_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.link_healthy",
+          "type": "boolean",
+          "display_name": "通信链路正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "count_log_available_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.count_log_available",
+          "type": "boolean",
+          "display_name": "失电计数记录可用",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "count_reset_permission_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.count_reset_permission",
+          "type": "boolean",
+          "display_name": "残余计数复归许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "test_permission_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.test_permission",
+          "type": "boolean",
+          "display_name": "离线计数校验许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "output_isolated_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.output_isolated",
+          "type": "boolean",
+          "display_name": "校验输出已隔离",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "reset_count_command": {
+          "direction": "write",
+          "display_name": "复归残余失电计数",
+          "unit": ""
+        },
+        "enter_count_test_command": {
+          "direction": "write",
+          "display_name": "进入失电计数校验模式",
+          "unit": ""
+        },
+        "test_count_command": {
+          "direction": "write",
+          "display_name": "模拟一次失电计数脉冲",
+          "unit": ""
+        },
+        "exit_count_test_command": {
+          "direction": "write",
+          "display_name": "退出失电计数校验模式",
+          "unit": ""
+        },
+        "upload_count_log_command": {
+          "direction": "write",
+          "display_name": "上送失电计数记录",
+          "unit": ""
+        }
+      }
+    },
+    {
+      "template_id": "fault_indicator",
+      "device_type": "fault_indicator",
+      "display_name": "故障指示器",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "state_fields": {
+        "fault_latched": {
+          "type": "boolean",
+          "display_name": "故障指示保持",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "flashing": {
+          "type": "boolean",
+          "display_name": "就地闪光指示",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_notified": {
+          "type": "boolean",
+          "display_name": "值班端模拟告警已发出",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "lamp_test_completed": {
+          "type": "boolean",
+          "display_name": "闪灯自检完成",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "link_test_completed": {
+          "type": "boolean",
+          "display_name": "通信回环测试完成",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "sensor_test_completed": {
+          "type": "boolean",
+          "display_name": "采集通道自检完成",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "fault_record_uploaded": {
+          "type": "boolean",
+          "display_name": "故障记录已补传",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_acknowledged": {
+          "type": "boolean",
+          "display_name": "故障告警已确认",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "runtime_fact_fields": {
+        "current": {
+          "type": "number",
+          "display_name": "A 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "current_b_a": {
+          "type": "number",
+          "display_name": "B 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "current_c_a": {
+          "type": "number",
+          "display_name": "C 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "residual_current_a": {
+          "type": "number",
+          "display_name": "残余电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "voltage_present": {
+          "type": "boolean",
+          "display_name": "线路有压",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "phase_fault_recorded": {
+          "type": "boolean",
+          "display_name": "相间故障记录",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "earth_fault_recorded": {
+          "type": "boolean",
+          "display_name": "接地故障记录",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "last_fault_current_a": {
+          "type": "number",
+          "display_name": "上次故障最大相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "last_residual_current_a": {
+          "type": "number",
+          "display_name": "上次故障残余电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "last_fault_duration_ms": {
+          "type": "integer",
+          "display_name": "上次故障持续时间",
+          "unit": "ms",
+          "source": "synthetic_test_fixture"
+        },
+        "fault_cleared": {
+          "type": "boolean",
+          "display_name": "故障已排除",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "battery_voltage_v": {
+          "type": "number",
+          "display_name": "内置电池电压",
+          "unit": "V",
+          "source": "synthetic_test_fixture"
+        },
+        "battery_low": {
+          "type": "boolean",
+          "display_name": "电池欠压",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "link_healthy": {
+          "type": "boolean",
+          "display_name": "通信正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "sensor_healthy": {
+          "type": "boolean",
+          "display_name": "传感器自检正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "record_available": {
+          "type": "boolean",
+          "display_name": "本地故障记录可用",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "uplink_available": {
+          "type": "boolean",
+          "display_name": "主站上行通道可用",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "self_test_permitted": {
+          "type": "boolean",
+          "display_name": "自检许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        }
+      },
+      "capabilities": [
+        "query_state",
+        "query_measurements",
+        "query_alarms",
+        "alarm",
+        "reset",
+        "test_lamp",
+        "test_link",
+        "test_sensor",
+        "upload_fault_record",
+        "acknowledge_alarm"
+      ],
+      "action_refs": [
+        "fault_indicator.alarm",
+        "fault_indicator.reset",
+        "fault_indicator.test_lamp",
+        "fault_indicator.test_link",
+        "fault_indicator.test_sensor",
+        "fault_indicator.upload_fault_record",
+        "fault_indicator.acknowledge_alarm"
+      ],
+      "point_specs": {
+        "fault_latched_feedback": {
+          "direction": "read",
+          "field": "state.fault_latched",
+          "type": "boolean",
+          "display_name": "故障指示保持",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "flashing_feedback": {
+          "direction": "read",
+          "field": "state.flashing",
+          "type": "boolean",
+          "display_name": "就地闪光指示",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_notified_feedback": {
+          "direction": "read",
+          "field": "state.alarm_notified",
+          "type": "boolean",
+          "display_name": "值班端模拟告警已发出",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "current_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.current",
+          "type": "number",
+          "display_name": "A 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "current_b_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.current_b_a",
+          "type": "number",
+          "display_name": "B 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "current_c_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.current_c_a",
+          "type": "number",
+          "display_name": "C 相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "residual_current_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.residual_current_a",
+          "type": "number",
+          "display_name": "残余电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "voltage_present_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.voltage_present",
+          "type": "boolean",
+          "display_name": "线路有压",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "phase_fault_recorded_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.phase_fault_recorded",
+          "type": "boolean",
+          "display_name": "相间故障记录",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "earth_fault_recorded_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.earth_fault_recorded",
+          "type": "boolean",
+          "display_name": "接地故障记录",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "last_fault_current_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.last_fault_current_a",
+          "type": "number",
+          "display_name": "上次故障最大相电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "last_residual_current_a_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.last_residual_current_a",
+          "type": "number",
+          "display_name": "上次故障残余电流",
+          "unit": "A",
+          "source": "synthetic_test_fixture"
+        },
+        "last_fault_duration_ms_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.last_fault_duration_ms",
+          "type": "integer",
+          "display_name": "上次故障持续时间",
+          "unit": "ms",
+          "source": "synthetic_test_fixture"
+        },
+        "fault_cleared_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.fault_cleared",
+          "type": "boolean",
+          "display_name": "故障已排除",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "battery_voltage_v_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.battery_voltage_v",
+          "type": "number",
+          "display_name": "内置电池电压",
+          "unit": "V",
+          "source": "synthetic_test_fixture"
+        },
+        "battery_low_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.battery_low",
+          "type": "boolean",
+          "display_name": "电池欠压",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "link_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.link_healthy",
+          "type": "boolean",
+          "display_name": "通信正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "sensor_healthy_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.sensor_healthy",
+          "type": "boolean",
+          "display_name": "传感器自检正常",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_command": {
+          "direction": "write",
+          "display_name": "发送故障指示模拟告警"
+        },
+        "reset_command": {
+          "direction": "write",
+          "display_name": "复归故障指示"
+        },
+        "lamp_test_completed_feedback": {
+          "direction": "read",
+          "field": "state.lamp_test_completed",
+          "type": "boolean",
+          "display_name": "闪灯自检完成",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "link_test_completed_feedback": {
+          "direction": "read",
+          "field": "state.link_test_completed",
+          "type": "boolean",
+          "display_name": "通信回环测试完成",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "sensor_test_completed_feedback": {
+          "direction": "read",
+          "field": "state.sensor_test_completed",
+          "type": "boolean",
+          "display_name": "采集通道自检完成",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "fault_record_uploaded_feedback": {
+          "direction": "read",
+          "field": "state.fault_record_uploaded",
+          "type": "boolean",
+          "display_name": "故障记录已补传",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "alarm_acknowledged_feedback": {
+          "direction": "read",
+          "field": "state.alarm_acknowledged",
+          "type": "boolean",
+          "display_name": "故障告警已确认",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "record_available_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.record_available",
+          "type": "boolean",
+          "display_name": "本地故障记录可用",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "uplink_available_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.uplink_available",
+          "type": "boolean",
+          "display_name": "主站上行通道可用",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "self_test_permitted_measurement": {
+          "direction": "read",
+          "field": "runtime_facts.self_test_permitted",
+          "type": "boolean",
+          "display_name": "自检许可",
+          "unit": "",
+          "source": "synthetic_test_fixture"
+        },
+        "test_lamp_command": {
+          "direction": "write",
+          "display_name": "执行指示灯闪烁自检",
+          "unit": ""
+        },
+        "test_link_command": {
+          "direction": "write",
+          "display_name": "执行通信回环测试",
+          "unit": ""
+        },
+        "test_sensor_command": {
+          "direction": "write",
+          "display_name": "执行电流采集通道自检",
+          "unit": ""
+        },
+        "upload_fault_record_command": {
+          "direction": "write",
+          "display_name": "补传故障记录",
+          "unit": ""
+        },
+        "acknowledge_alarm_command": {
+          "direction": "write",
+          "display_name": "确认故障指示告警",
+          "unit": ""
+        }
+      }
     }
   ]
 }

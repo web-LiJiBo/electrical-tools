@@ -309,6 +309,2934 @@
         "晚间的发电缺口已经补上了，模拟储能变流器（SIM-IEC-BESS-01）这轮支援结束，站里准备把它停下来，值班员怎么停？"
       ],
       "source_note": "问题示例摘自用户提供的《新能源并网场景指令问题信息.docx》；不包含预置回答，不以文档内测试陈述替代本次API验证。"
+    },
+    {
+      "scenario_id": "offshore_wind",
+      "display_name": "海上风电",
+      "description": "35 kV 集电馈线和 220 kV 送出海缆的海上风电场模拟。每类设备的两种协议实例采用同一工况预设。",
+      "device_ids": [
+        "SIM-OW-IEC-TURBINE-01",
+        "SIM-OW-MB-TURBINE-01",
+        "SIM-OW-IEC-COLLECTOR-LINE-01",
+        "SIM-OW-MB-COLLECTOR-LINE-01",
+        "SIM-OW-IEC-SUBMARINE-CABLE-01",
+        "SIM-OW-MB-SUBMARINE-CABLE-01",
+        "SIM-OW-IEC-BREAKER-01",
+        "SIM-OW-MB-BREAKER-01",
+        "SIM-OW-IEC-TRANSFORMER-01",
+        "SIM-OW-MB-TRANSFORMER-01",
+        "SIM-OW-IEC-SVG-01",
+        "SIM-OW-MB-SVG-01",
+        "SIM-OW-IEC-MET-MAST-01",
+        "SIM-OW-MB-MET-MAST-01"
+      ],
+      "groups": {},
+      "conditions": {
+        "normal": {},
+        "wind_curtailment": {
+          "SIM-OW-IEC-TURBINE-01": {
+            "runtime_facts": {
+              "wind_speed_mps": 14.2,
+              "active_power_mw": 4.8,
+              "power_limit_mw": 5,
+              "rotor_speed_rpm": 9.8,
+              "blade_pitch_deg": 16.5,
+              "power_limited": true
+            }
+          },
+          "SIM-OW-MB-TURBINE-01": {
+            "runtime_facts": {
+              "wind_speed_mps": 14.2,
+              "active_power_mw": 4.8,
+              "power_limit_mw": 5,
+              "rotor_speed_rpm": 9.8,
+              "blade_pitch_deg": 16.5,
+              "power_limited": true
+            }
+          },
+          "SIM-OW-IEC-MET-MAST-01": {
+            "runtime_facts": {
+              "wind_speed_50m_mps": 12.6,
+              "wind_speed_80m_mps": 13.7,
+              "wind_speed_mps": 14.2,
+              "gust_speed_mps": 18.8,
+              "wind_std_mps": 1.42,
+              "turbulence_intensity_pct": 10.0
+            }
+          },
+          "SIM-OW-MB-MET-MAST-01": {
+            "runtime_facts": {
+              "wind_speed_50m_mps": 12.6,
+              "wind_speed_80m_mps": 13.7,
+              "wind_speed_mps": 14.2,
+              "gust_speed_mps": 18.8,
+              "wind_std_mps": 1.42,
+              "turbulence_intensity_pct": 10.0
+            }
+          }
+        },
+        "cable_hotspot": {
+          "SIM-OW-IEC-SUBMARINE-CABLE-01": {
+            "runtime_facts": {
+              "current": 540,
+              "cable_temperature_c": 75.8,
+              "dynamic_ampacity_a": 500,
+              "thermal_alarm": true
+            }
+          },
+          "SIM-OW-MB-SUBMARINE-CABLE-01": {
+            "runtime_facts": {
+              "current": 540,
+              "cable_temperature_c": 75.8,
+              "dynamic_ampacity_a": 500,
+              "thermal_alarm": true
+            }
+          }
+        },
+        "collector_overcurrent": {
+          "SIM-OW-IEC-COLLECTOR-LINE-01": {
+            "runtime_facts": {
+              "current": 450,
+              "current_b_a": 444,
+              "current_c_a": 453,
+              "active_power_mw": 26,
+              "reactive_power_mvar": 5,
+              "overcurrent_pickup": true,
+              "record_required": true
+            }
+          },
+          "SIM-OW-MB-COLLECTOR-LINE-01": {
+            "runtime_facts": {
+              "current": 450,
+              "current_b_a": 444,
+              "current_c_a": 453,
+              "active_power_mw": 26,
+              "reactive_power_mvar": 5,
+              "overcurrent_pickup": true,
+              "record_required": true
+            }
+          }
+        },
+        "collector_alarm_pending": {
+          "SIM-OW-IEC-COLLECTOR-LINE-01": {
+            "runtime_facts": {
+              "current": 450,
+              "current_b_a": 444,
+              "current_c_a": 453,
+              "active_power_mw": 26,
+              "reactive_power_mvar": 5,
+              "overcurrent_pickup": true,
+              "record_required": true
+            },
+            "state": {
+              "alarm_notified": true
+            }
+          },
+          "SIM-OW-MB-COLLECTOR-LINE-01": {
+            "runtime_facts": {
+              "current": 450,
+              "current_b_a": 444,
+              "current_c_a": 453,
+              "active_power_mw": 26,
+              "reactive_power_mvar": 5,
+              "overcurrent_pickup": true,
+              "record_required": true
+            },
+            "state": {
+              "alarm_notified": true
+            }
+          }
+        },
+        "cable_alarm_pending": {
+          "SIM-OW-IEC-SUBMARINE-CABLE-01": {
+            "runtime_facts": {
+              "current": 540,
+              "cable_temperature_c": 75.8,
+              "dynamic_ampacity_a": 500,
+              "thermal_alarm": true
+            },
+            "state": {
+              "alarm_notified": true
+            }
+          },
+          "SIM-OW-MB-SUBMARINE-CABLE-01": {
+            "runtime_facts": {
+              "current": 540,
+              "cable_temperature_c": 75.8,
+              "dynamic_ampacity_a": 500,
+              "thermal_alarm": true
+            },
+            "state": {
+              "alarm_notified": true
+            }
+          }
+        },
+        "breaker_restoration_ready": {
+          "SIM-OW-IEC-BREAKER-01": {
+            "state": {
+              "position": "open"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "breaker_closed": 0,
+              "voltage_present": 0,
+              "close_permission": 1,
+              "restoration_interlock_ok": true
+            }
+          },
+          "SIM-OW-MB-BREAKER-01": {
+            "state": {
+              "position": "open"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "breaker_closed": 0,
+              "voltage_present": 0,
+              "close_permission": 1,
+              "restoration_interlock_ok": true
+            }
+          }
+        },
+        "transformer_overheat": {
+          "SIM-OW-IEC-TRANSFORMER-01": {
+            "state": {
+              "cooling_running": false
+            },
+            "runtime_facts": {
+              "top_oil_temperature_c": 89.5,
+              "winding_hotspot_c": 112.0,
+              "cooling_healthy": false,
+              "thermal_alarm": true
+            }
+          },
+          "SIM-OW-MB-TRANSFORMER-01": {
+            "state": {
+              "cooling_running": false
+            },
+            "runtime_facts": {
+              "top_oil_temperature_c": 89.5,
+              "winding_hotspot_c": 112.0,
+              "cooling_healthy": false,
+              "thermal_alarm": true
+            }
+          }
+        },
+        "svg_cooling_fault": {
+          "SIM-OW-IEC-SVG-01": {
+            "state": {
+              "running": false,
+              "grid_connected": false
+            },
+            "runtime_facts": {
+              "cooling_healthy": false,
+              "coolant_flow_lpm": 85.0,
+              "coolant_outlet_c": 53.0,
+              "max_module_temperature_c": 86.0,
+              "thermal_alarm": true,
+              "protection_lockout": true,
+              "measured_reactive_power_mvar": 0,
+              "current": 0,
+              "active_loss_mw": 0,
+              "main_pump_healthy": false
+            }
+          },
+          "SIM-OW-MB-SVG-01": {
+            "state": {
+              "running": false,
+              "grid_connected": false
+            },
+            "runtime_facts": {
+              "cooling_healthy": false,
+              "coolant_flow_lpm": 85.0,
+              "coolant_outlet_c": 53.0,
+              "max_module_temperature_c": 86.0,
+              "thermal_alarm": true,
+              "protection_lockout": true,
+              "measured_reactive_power_mvar": 0,
+              "current": 0,
+              "active_loss_mw": 0,
+              "main_pump_healthy": false
+            }
+          }
+        },
+        "strong_gust": {
+          "SIM-OW-IEC-MET-MAST-01": {
+            "runtime_facts": {
+              "wind_speed_50m_mps": 16.6,
+              "wind_speed_80m_mps": 18.0,
+              "wind_speed_mps": 19.0,
+              "gust_speed_mps": 27.2,
+              "wind_std_mps": 2.85,
+              "turbulence_intensity_pct": 15.0,
+              "gust_alarm": true
+            }
+          },
+          "SIM-OW-MB-MET-MAST-01": {
+            "runtime_facts": {
+              "wind_speed_50m_mps": 16.6,
+              "wind_speed_80m_mps": 18.0,
+              "wind_speed_mps": 19.0,
+              "gust_speed_mps": 27.2,
+              "wind_std_mps": 2.85,
+              "turbulence_intensity_pct": 15.0,
+              "gust_alarm": true
+            }
+          },
+          "SIM-OW-IEC-TURBINE-01": {
+            "runtime_facts": {
+              "wind_speed_mps": 19.0,
+              "active_power_mw": 9.8,
+              "rotor_speed_rpm": 9.8,
+              "blade_pitch_deg": 19.2
+            }
+          },
+          "SIM-OW-MB-TURBINE-01": {
+            "runtime_facts": {
+              "wind_speed_mps": 19.0,
+              "active_power_mw": 9.8,
+              "rotor_speed_rpm": 9.8,
+              "blade_pitch_deg": 19.2
+            }
+          }
+        },
+        "turbine_standby": {
+          "SIM-OW-IEC-TURBINE-01": {
+            "state": {
+              "running": false
+            },
+            "runtime_facts": {
+              "grid_connected": false,
+              "sync_ready": false,
+              "active_power_mw": 0,
+              "reactive_power_mvar": 0,
+              "rotor_speed_rpm": 0
+            }
+          },
+          "SIM-OW-MB-TURBINE-01": {
+            "state": {
+              "running": false
+            },
+            "runtime_facts": {
+              "grid_connected": false,
+              "sync_ready": false,
+              "active_power_mw": 0,
+              "reactive_power_mvar": 0,
+              "rotor_speed_rpm": 0
+            }
+          }
+        },
+        "turbine_sync_ready": {
+          "SIM-OW-IEC-TURBINE-01": {
+            "runtime_facts": {
+              "grid_connected": false,
+              "active_power_mw": 0,
+              "reactive_power_mvar": 0
+            }
+          },
+          "SIM-OW-MB-TURBINE-01": {
+            "runtime_facts": {
+              "grid_connected": false,
+              "active_power_mw": 0,
+              "reactive_power_mvar": 0
+            }
+          }
+        },
+        "curtailment_release": {
+          "SIM-OW-IEC-TURBINE-01": {
+            "runtime_facts": {
+              "wind_speed_mps": 14.2,
+              "active_power_mw": 4.8,
+              "power_limit_mw": 5,
+              "rotor_speed_rpm": 9.8,
+              "blade_pitch_deg": 16.5,
+              "power_limited": true,
+              "curtailment_release_permitted": true
+            }
+          },
+          "SIM-OW-MB-TURBINE-01": {
+            "runtime_facts": {
+              "wind_speed_mps": 14.2,
+              "active_power_mw": 4.8,
+              "power_limit_mw": 5,
+              "rotor_speed_rpm": 9.8,
+              "blade_pitch_deg": 16.5,
+              "power_limited": true,
+              "curtailment_release_permitted": true
+            }
+          },
+          "SIM-OW-IEC-MET-MAST-01": {
+            "runtime_facts": {
+              "wind_speed_50m_mps": 12.6,
+              "wind_speed_80m_mps": 13.7,
+              "wind_speed_mps": 14.2,
+              "gust_speed_mps": 18.8,
+              "wind_std_mps": 1.42,
+              "turbulence_intensity_pct": 10.0
+            }
+          },
+          "SIM-OW-MB-MET-MAST-01": {
+            "runtime_facts": {
+              "wind_speed_50m_mps": 12.6,
+              "wind_speed_80m_mps": 13.7,
+              "wind_speed_mps": 14.2,
+              "gust_speed_mps": 18.8,
+              "wind_std_mps": 1.42,
+              "turbulence_intensity_pct": 10.0
+            }
+          }
+        },
+        "collector_fault_recorded": {
+          "SIM-OW-IEC-COLLECTOR-LINE-01": {
+            "runtime_facts": {
+              "current": 450,
+              "current_b_a": 444,
+              "current_c_a": 453,
+              "active_power_mw": 26,
+              "reactive_power_mvar": 5,
+              "overcurrent_pickup": true,
+              "record_required": true,
+              "location_inputs_valid": true
+            },
+            "state": {
+              "record_ready": true
+            }
+          },
+          "SIM-OW-MB-COLLECTOR-LINE-01": {
+            "runtime_facts": {
+              "current": 450,
+              "current_b_a": 444,
+              "current_c_a": 453,
+              "active_power_mw": 26,
+              "reactive_power_mvar": 5,
+              "overcurrent_pickup": true,
+              "record_required": true,
+              "location_inputs_valid": true
+            },
+            "state": {
+              "record_ready": true
+            }
+          }
+        },
+        "collector_pq_running": {
+          "SIM-OW-IEC-COLLECTOR-LINE-01": {
+            "state": {
+              "pq_monitoring": true
+            }
+          },
+          "SIM-OW-MB-COLLECTOR-LINE-01": {
+            "state": {
+              "pq_monitoring": true
+            }
+          }
+        },
+        "cable_profile_ready": {
+          "SIM-OW-IEC-SUBMARINE-CABLE-01": {
+            "runtime_facts": {
+              "current": 540,
+              "cable_temperature_c": 75.8,
+              "dynamic_ampacity_a": 500,
+              "thermal_alarm": true
+            },
+            "state": {
+              "thermal_profile_ready": true
+            }
+          },
+          "SIM-OW-MB-SUBMARINE-CABLE-01": {
+            "runtime_facts": {
+              "current": 540,
+              "cable_temperature_c": 75.8,
+              "dynamic_ampacity_a": 500,
+              "thermal_alarm": true
+            },
+            "state": {
+              "thermal_profile_ready": true
+            }
+          }
+        },
+        "cable_fiber_fault": {
+          "SIM-OW-IEC-SUBMARINE-CABLE-01": {
+            "runtime_facts": {
+              "primary_fiber_healthy": false,
+              "dts_online": false
+            }
+          },
+          "SIM-OW-MB-SUBMARINE-CABLE-01": {
+            "runtime_facts": {
+              "primary_fiber_healthy": false,
+              "dts_online": false
+            }
+          }
+        },
+        "breaker_needs_charge": {
+          "SIM-OW-IEC-BREAKER-01": {
+            "state": {
+              "position": "open"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "breaker_closed": 0,
+              "voltage_present": 0,
+              "close_permission": 1,
+              "restoration_interlock_ok": true,
+              "spring_charged": false
+            }
+          },
+          "SIM-OW-MB-BREAKER-01": {
+            "state": {
+              "position": "open"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "breaker_closed": 0,
+              "voltage_present": 0,
+              "close_permission": 1,
+              "restoration_interlock_ok": true,
+              "spring_charged": false
+            }
+          }
+        },
+        "breaker_condensation": {
+          "SIM-OW-IEC-BREAKER-01": {
+            "runtime_facts": {
+              "condensation_risk": true,
+              "cabinet_humidity_pct": 94
+            }
+          },
+          "SIM-OW-MB-BREAKER-01": {
+            "runtime_facts": {
+              "condensation_risk": true,
+              "cabinet_humidity_pct": 94
+            }
+          }
+        },
+        "breaker_cabinet_dry": {
+          "SIM-OW-IEC-BREAKER-01": {
+            "state": {
+              "cabinet_heater_running": true
+            },
+            "runtime_facts": {
+              "cabinet_humidity_pct": 52
+            }
+          },
+          "SIM-OW-MB-BREAKER-01": {
+            "state": {
+              "cabinet_heater_running": true
+            },
+            "runtime_facts": {
+              "cabinet_humidity_pct": 52
+            }
+          }
+        },
+        "transformer_cooling_ready": {
+          "SIM-OW-IEC-TRANSFORMER-01": {
+            "state": {
+              "cooling_running": false
+            }
+          },
+          "SIM-OW-MB-TRANSFORMER-01": {
+            "state": {
+              "cooling_running": false
+            }
+          }
+        },
+        "transformer_light_load": {
+          "SIM-OW-IEC-TRANSFORMER-01": {
+            "runtime_facts": {
+              "cooling_stop_permitted": true,
+              "load_percent": 25.0,
+              "low_side_current_a": 990,
+              "high_side_current_a": 157,
+              "active_power_mw": 59.3,
+              "reactive_power_mvar": 8,
+              "top_oil_temperature_c": 38.5,
+              "winding_hotspot_c": 49.0
+            }
+          },
+          "SIM-OW-MB-TRANSFORMER-01": {
+            "runtime_facts": {
+              "cooling_stop_permitted": true,
+              "load_percent": 25.0,
+              "low_side_current_a": 990,
+              "high_side_current_a": 157,
+              "active_power_mw": 59.3,
+              "reactive_power_mvar": 8,
+              "top_oil_temperature_c": 38.5,
+              "winding_hotspot_c": 49.0
+            }
+          }
+        },
+        "transformer_auto_voltage": {
+          "SIM-OW-IEC-TRANSFORMER-01": {
+            "state": {
+              "auto_voltage_control": true
+            }
+          },
+          "SIM-OW-MB-TRANSFORMER-01": {
+            "state": {
+              "auto_voltage_control": true
+            }
+          }
+        },
+        "transformer_alarm_pending": {
+          "SIM-OW-IEC-TRANSFORMER-01": {
+            "state": {
+              "cooling_running": false,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "top_oil_temperature_c": 89.5,
+              "winding_hotspot_c": 112.0,
+              "cooling_healthy": false,
+              "thermal_alarm": true
+            }
+          },
+          "SIM-OW-MB-TRANSFORMER-01": {
+            "state": {
+              "cooling_running": false,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "top_oil_temperature_c": 89.5,
+              "winding_hotspot_c": 112.0,
+              "cooling_healthy": false,
+              "thermal_alarm": true
+            }
+          }
+        },
+        "svg_standby": {
+          "SIM-OW-IEC-SVG-01": {
+            "state": {
+              "running": false,
+              "grid_connected": false,
+              "reactive_power_mvar": 0
+            },
+            "runtime_facts": {
+              "current": 0,
+              "measured_reactive_power_mvar": 0,
+              "active_loss_mw": 0,
+              "startup_permitted": true
+            }
+          },
+          "SIM-OW-MB-SVG-01": {
+            "state": {
+              "running": false,
+              "grid_connected": false,
+              "reactive_power_mvar": 0
+            },
+            "runtime_facts": {
+              "current": 0,
+              "measured_reactive_power_mvar": 0,
+              "active_loss_mw": 0,
+              "startup_permitted": true
+            }
+          }
+        },
+        "svg_stop_ready": {
+          "SIM-OW-IEC-SVG-01": {
+            "runtime_facts": {
+              "shutdown_permitted": true,
+              "measured_reactive_power_mvar": 0,
+              "current": 2.1
+            },
+            "state": {
+              "reactive_power_mvar": 0
+            }
+          },
+          "SIM-OW-MB-SVG-01": {
+            "runtime_facts": {
+              "shutdown_permitted": true,
+              "measured_reactive_power_mvar": 0,
+              "current": 2.1
+            },
+            "state": {
+              "reactive_power_mvar": 0
+            }
+          }
+        },
+        "svg_voltage_control": {
+          "SIM-OW-IEC-SVG-01": {
+            "runtime_facts": {
+              "constant_voltage_mode": true,
+              "constant_q_mode": false
+            }
+          },
+          "SIM-OW-MB-SVG-01": {
+            "runtime_facts": {
+              "constant_voltage_mode": true,
+              "constant_q_mode": false
+            }
+          }
+        },
+        "svg_pf_control": {
+          "SIM-OW-IEC-SVG-01": {
+            "runtime_facts": {
+              "constant_pf_mode": true,
+              "constant_q_mode": false
+            }
+          },
+          "SIM-OW-MB-SVG-01": {
+            "runtime_facts": {
+              "constant_pf_mode": true,
+              "constant_q_mode": false
+            }
+          }
+        },
+        "svg_reset_ready": {
+          "SIM-OW-IEC-SVG-01": {
+            "state": {
+              "running": false,
+              "grid_connected": false
+            },
+            "runtime_facts": {
+              "current": 0,
+              "measured_reactive_power_mvar": 0,
+              "active_loss_mw": 0,
+              "protection_lockout": true,
+              "fault_cleared": true,
+              "reset_permitted": true
+            }
+          },
+          "SIM-OW-MB-SVG-01": {
+            "state": {
+              "running": false,
+              "grid_connected": false
+            },
+            "runtime_facts": {
+              "current": 0,
+              "measured_reactive_power_mvar": 0,
+              "active_loss_mw": 0,
+              "protection_lockout": true,
+              "fault_cleared": true,
+              "reset_permitted": true
+            }
+          }
+        },
+        "svg_alarm_pending": {
+          "SIM-OW-IEC-SVG-01": {
+            "state": {
+              "running": false,
+              "grid_connected": false,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "cooling_healthy": false,
+              "coolant_flow_lpm": 85.0,
+              "coolant_outlet_c": 53.0,
+              "max_module_temperature_c": 86.0,
+              "thermal_alarm": true,
+              "protection_lockout": true,
+              "measured_reactive_power_mvar": 0,
+              "current": 0,
+              "active_loss_mw": 0,
+              "main_pump_healthy": false
+            }
+          },
+          "SIM-OW-MB-SVG-01": {
+            "state": {
+              "running": false,
+              "grid_connected": false,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "cooling_healthy": false,
+              "coolant_flow_lpm": 85.0,
+              "coolant_outlet_c": 53.0,
+              "max_module_temperature_c": 86.0,
+              "thermal_alarm": true,
+              "protection_lockout": true,
+              "measured_reactive_power_mvar": 0,
+              "current": 0,
+              "active_loss_mw": 0,
+              "main_pump_healthy": false
+            }
+          }
+        },
+        "mast_acquisition_paused": {
+          "SIM-OW-IEC-MET-MAST-01": {
+            "state": {
+              "acquisition_running": false,
+              "data_valid": false
+            }
+          },
+          "SIM-OW-MB-MET-MAST-01": {
+            "state": {
+              "acquisition_running": false,
+              "data_valid": false
+            }
+          }
+        },
+        "mast_maintenance": {
+          "SIM-OW-IEC-MET-MAST-01": {
+            "runtime_facts": {
+              "pause_permitted": true
+            }
+          },
+          "SIM-OW-MB-MET-MAST-01": {
+            "runtime_facts": {
+              "pause_permitted": true
+            }
+          }
+        },
+        "mast_icing": {
+          "SIM-OW-IEC-MET-MAST-01": {
+            "runtime_facts": {
+              "icing_detected": true,
+              "ambient_temperature_c": -3.5
+            },
+            "state": {
+              "data_valid": false
+            }
+          },
+          "SIM-OW-MB-MET-MAST-01": {
+            "runtime_facts": {
+              "icing_detected": true,
+              "ambient_temperature_c": -3.5
+            },
+            "state": {
+              "data_valid": false
+            }
+          }
+        },
+        "mast_deiced": {
+          "SIM-OW-IEC-MET-MAST-01": {
+            "state": {
+              "heater_running": true
+            },
+            "runtime_facts": {
+              "ambient_temperature_c": 6.0
+            }
+          },
+          "SIM-OW-MB-MET-MAST-01": {
+            "state": {
+              "heater_running": true
+            },
+            "runtime_facts": {
+              "ambient_temperature_c": 6.0
+            }
+          }
+        },
+        "mast_sensor_fault": {
+          "SIM-OW-IEC-MET-MAST-01": {
+            "runtime_facts": {
+              "anemometer_healthy": false
+            },
+            "state": {
+              "data_valid": false
+            }
+          },
+          "SIM-OW-MB-MET-MAST-01": {
+            "runtime_facts": {
+              "anemometer_healthy": false
+            },
+            "state": {
+              "data_valid": false
+            }
+          }
+        },
+        "mast_link_restored": {
+          "SIM-OW-IEC-MET-MAST-01": {
+            "runtime_facts": {
+              "pending_records": 360,
+              "clock_offset_s": -300,
+              "availability_pct": 97.9
+            }
+          },
+          "SIM-OW-MB-MET-MAST-01": {
+            "runtime_facts": {
+              "pending_records": 360,
+              "clock_offset_s": -300,
+              "availability_pct": 97.9
+            }
+          }
+        },
+        "mast_alarm_pending": {
+          "SIM-OW-IEC-MET-MAST-01": {
+            "runtime_facts": {
+              "wind_speed_50m_mps": 16.6,
+              "wind_speed_80m_mps": 18.0,
+              "wind_speed_mps": 19.0,
+              "gust_speed_mps": 27.2,
+              "wind_std_mps": 2.85,
+              "turbulence_intensity_pct": 15.0,
+              "gust_alarm": true
+            },
+            "state": {
+              "alarm_notified": true
+            }
+          },
+          "SIM-OW-MB-MET-MAST-01": {
+            "runtime_facts": {
+              "wind_speed_50m_mps": 16.6,
+              "wind_speed_80m_mps": 18.0,
+              "wind_speed_mps": 19.0,
+              "gust_speed_mps": 27.2,
+              "wind_std_mps": 2.85,
+              "turbulence_intensity_pct": 15.0,
+              "gust_alarm": true
+            },
+            "state": {
+              "alarm_notified": true
+            }
+          },
+          "SIM-OW-IEC-TURBINE-01": {
+            "runtime_facts": {
+              "wind_speed_mps": 19.0,
+              "active_power_mw": 9.8,
+              "rotor_speed_rpm": 9.8,
+              "blade_pitch_deg": 19.2
+            }
+          },
+          "SIM-OW-MB-TURBINE-01": {
+            "runtime_facts": {
+              "wind_speed_mps": 19.0,
+              "active_power_mw": 9.8,
+              "rotor_speed_rpm": 9.8,
+              "blade_pitch_deg": 19.2
+            }
+          }
+        }
+      },
+      "condition_labels": {
+        "normal": "正常运行",
+        "wind_curtailment": "大风限功率",
+        "cable_hotspot": "海缆局部热点",
+        "collector_overcurrent": "集电线路模拟过流",
+        "collector_alarm_pending": "集电线路告警待确认",
+        "cable_alarm_pending": "海缆温度告警待确认",
+        "breaker_restoration_ready": "断路器恢复送电条件满足",
+        "transformer_overheat": "升压变压器温度告警",
+        "svg_cooling_fault": "静止无功发生器冷却异常",
+        "strong_gust": "测风塔阵风告警",
+        "turbine_standby": "风机停机待启动",
+        "turbine_sync_ready": "风机已启动，待并网",
+        "curtailment_release": "调度已许可解除风机限功率",
+        "collector_fault_recorded": "集电线路故障录波已就绪，可测距",
+        "collector_pq_running": "集电线路电能质量监测中",
+        "cable_profile_ready": "海缆温度剖面已就绪",
+        "cable_fiber_fault": "海缆主测温光纤异常，备用通道正常",
+        "breaker_needs_charge": "断路器分位，弹簧未储能",
+        "breaker_condensation": "断路器机构箱有凝露风险",
+        "breaker_cabinet_dry": "机构箱已干燥，加热仍在运行",
+        "transformer_cooling_ready": "升压变压器主冷却组待启动",
+        "transformer_light_load": "升压变压器轻载，允许停止风冷",
+        "transformer_auto_voltage": "升压变压器自动调压中",
+        "transformer_alarm_pending": "升压变压器温度告警待确认",
+        "svg_standby": "SVG 就绪待启动",
+        "svg_stop_ready": "SVG 无功已卸载，允许停机",
+        "svg_voltage_control": "SVG 定电压运行",
+        "svg_pf_control": "SVG 定功率因数运行",
+        "svg_reset_ready": "SVG 故障消除，待人工复归",
+        "svg_alarm_pending": "SVG 功率单元过温告警待确认",
+        "mast_acquisition_paused": "测风塔采集已暂停",
+        "mast_maintenance": "测风塔检修准备，允许暂停采集",
+        "mast_icing": "测风塔风速仪结冰",
+        "mast_deiced": "测风塔结冰消除，加热仍在运行",
+        "mast_sensor_fault": "测风塔主风速仪异常",
+        "mast_link_restored": "测风塔通信恢复，待补传和校时",
+        "mast_alarm_pending": "测风塔阵风告警待确认"
+      },
+      "question_examples": [
+        "查询风机（IEC61850）的风速、叶轮转速、桨距角和齿轮箱油温。",
+        "查询集电线路（Modbus）的三相电流、线电压和接地保护状态。",
+        "查看海缆（IEC61850）的温度最高点、动态允许载流量和温度告警。",
+        "查看断路器（Modbus）的分合位置、储能状态和分闸回路状态。"
+      ]
+    },
+    {
+      "scenario_id": "grid_fault_isolation",
+      "display_name": "电网故障隔离",
+      "device_ids": [
+        "SIM-GFI-IEC-RELAY-01",
+        "SIM-GFI-MB-RELAY-01",
+        "SIM-GFI-IEC-RECLOSER-01",
+        "SIM-GFI-MB-RECLOSER-01",
+        "SIM-GFI-IEC-SECTIONALIZER-01",
+        "SIM-GFI-MB-SECTIONALIZER-01",
+        "SIM-GFI-IEC-FAULT-INDICATOR-01",
+        "SIM-GFI-MB-FAULT-INDICATOR-01"
+      ],
+      "groups": {
+        "feeder_IEC": {
+          "recloser": "SIM-GFI-IEC-RECLOSER-01",
+          "sectionalizer": "SIM-GFI-IEC-SECTIONALIZER-01",
+          "fault_indicator": "SIM-GFI-IEC-FAULT-INDICATOR-01",
+          "protection_relay": "SIM-GFI-IEC-RELAY-01"
+        },
+        "feeder_MB": {
+          "recloser": "SIM-GFI-MB-RECLOSER-01",
+          "sectionalizer": "SIM-GFI-MB-SECTIONALIZER-01",
+          "fault_indicator": "SIM-GFI-MB-FAULT-INDICATOR-01",
+          "protection_relay": "SIM-GFI-MB-RELAY-01"
+        }
+      },
+      "conditions": {
+        "normal": {},
+        "overcurrent": {
+          "SIM-GFI-IEC-RELAY-01": {
+            "runtime_facts": {
+              "current": 265,
+              "current_b_a": 259,
+              "current_c_a": 263,
+              "residual_current_a": 5.1,
+              "voltage_kv": 9.1,
+              "voltage_bc_kv": 9.2,
+              "voltage_ca_kv": 9.1,
+              "overcurrent_pickup": true
+            }
+          },
+          "SIM-GFI-MB-RELAY-01": {
+            "runtime_facts": {
+              "current": 265,
+              "current_b_a": 259,
+              "current_c_a": 263,
+              "residual_current_a": 5.1,
+              "voltage_kv": 9.1,
+              "voltage_bc_kv": 9.2,
+              "voltage_ca_kv": 9.1,
+              "overcurrent_pickup": true
+            }
+          },
+          "SIM-GFI-IEC-RECLOSER-01": {
+            "runtime_facts": {
+              "current": 265,
+              "current_b_a": 259,
+              "current_c_a": 263,
+              "residual_current_a": 5.1,
+              "voltage_kv": 9.1,
+              "overcurrent_pickup": true,
+              "load_voltage_kv": 9.1
+            }
+          },
+          "SIM-GFI-MB-RECLOSER-01": {
+            "runtime_facts": {
+              "current": 265,
+              "current_b_a": 259,
+              "current_c_a": 263,
+              "residual_current_a": 5.1,
+              "voltage_kv": 9.1,
+              "overcurrent_pickup": true,
+              "load_voltage_kv": 9.1
+            }
+          },
+          "SIM-GFI-IEC-SECTIONALIZER-01": {
+            "runtime_facts": {
+              "current": 265,
+              "current_b_a": 259,
+              "current_c_a": 263,
+              "residual_current_a": 5.1,
+              "voltage_kv": 9.1,
+              "overcurrent_pickup": true
+            }
+          },
+          "SIM-GFI-MB-SECTIONALIZER-01": {
+            "runtime_facts": {
+              "current": 265,
+              "current_b_a": 259,
+              "current_c_a": 263,
+              "residual_current_a": 5.1,
+              "voltage_kv": 9.1,
+              "overcurrent_pickup": true
+            }
+          },
+          "SIM-GFI-IEC-FAULT-INDICATOR-01": {
+            "runtime_facts": {
+              "current": 265,
+              "current_b_a": 259,
+              "current_c_a": 263,
+              "residual_current_a": 5.1
+            }
+          },
+          "SIM-GFI-MB-FAULT-INDICATOR-01": {
+            "runtime_facts": {
+              "current": 265,
+              "current_b_a": 259,
+              "current_c_a": 263,
+              "residual_current_a": 5.1
+            }
+          }
+        },
+        "relay_trip_recorded": {
+          "SIM-GFI-IEC-RELAY-01": {
+            "state": {
+              "trip_output": true,
+              "target_latched": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "overcurrent_operated": true,
+              "disturbance_record_ready": true
+            }
+          },
+          "SIM-GFI-MB-RELAY-01": {
+            "state": {
+              "trip_output": true,
+              "target_latched": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "overcurrent_operated": true,
+              "disturbance_record_ready": true
+            }
+          },
+          "SIM-GFI-IEC-RECLOSER-01": {
+            "state": {
+              "position": "open"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 0,
+              "close_permission": false,
+              "fault_cleared": false
+            }
+          },
+          "SIM-GFI-MB-RECLOSER-01": {
+            "state": {
+              "position": "open"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 0,
+              "close_permission": false,
+              "fault_cleared": false
+            }
+          },
+          "SIM-GFI-IEC-SECTIONALIZER-01": {
+            "state": {
+              "position": "closed"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 1,
+              "dead_interval": true,
+              "close_permission": false,
+              "fault_cleared": false,
+              "count_log_available": true
+            }
+          },
+          "SIM-GFI-MB-SECTIONALIZER-01": {
+            "state": {
+              "position": "closed"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 1,
+              "dead_interval": true,
+              "close_permission": false,
+              "fault_cleared": false,
+              "count_log_available": true
+            }
+          },
+          "SIM-GFI-IEC-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": false
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": false,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-MB-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": false
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": false,
+              "record_available": true
+            }
+          }
+        },
+        "restoration_ready": {
+          "SIM-GFI-IEC-RELAY-01": {
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-MB-RELAY-01": {
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-IEC-RECLOSER-01": {
+            "state": {
+              "position": "open"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 0,
+              "close_permission": true,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-MB-RECLOSER-01": {
+            "state": {
+              "position": "open"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 0,
+              "close_permission": true,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-IEC-SECTIONALIZER-01": {
+            "state": {
+              "position": "closed"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 0,
+              "dead_interval": false,
+              "close_permission": false,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-MB-SECTIONALIZER-01": {
+            "state": {
+              "position": "closed"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 0,
+              "dead_interval": false,
+              "close_permission": false,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-IEC-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": true,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-MB-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": true,
+              "record_available": true
+            }
+          }
+        },
+        "sectionalizing_ready": {
+          "SIM-GFI-IEC-RECLOSER-01": {
+            "state": {
+              "position": "open"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 1,
+              "close_permission": false,
+              "fault_cleared": false,
+              "sequence_available": true
+            }
+          },
+          "SIM-GFI-MB-RECLOSER-01": {
+            "state": {
+              "position": "open"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 1,
+              "close_permission": false,
+              "fault_cleared": false,
+              "sequence_available": true
+            }
+          },
+          "SIM-GFI-IEC-SECTIONALIZER-01": {
+            "state": {
+              "position": "closed"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 2,
+              "dead_interval": true,
+              "close_permission": false,
+              "fault_cleared": false,
+              "count_log_available": true
+            }
+          },
+          "SIM-GFI-MB-SECTIONALIZER-01": {
+            "state": {
+              "position": "closed"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 2,
+              "dead_interval": true,
+              "close_permission": false,
+              "fault_cleared": false,
+              "count_log_available": true
+            }
+          },
+          "SIM-GFI-IEC-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": false
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": false,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-MB-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": false
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": false,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-IEC-RELAY-01": {
+            "state": {
+              "trip_output": true,
+              "target_latched": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "overcurrent_operated": true,
+              "disturbance_record_ready": true
+            }
+          },
+          "SIM-GFI-MB-RELAY-01": {
+            "state": {
+              "trip_output": true,
+              "target_latched": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "overcurrent_operated": true,
+              "disturbance_record_ready": true
+            }
+          }
+        },
+        "section_repaired": {
+          "SIM-GFI-IEC-RECLOSER-01": {
+            "state": {
+              "position": "open"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 0,
+              "close_permission": true,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-MB-RECLOSER-01": {
+            "state": {
+              "position": "open"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 0,
+              "close_permission": true,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-IEC-SECTIONALIZER-01": {
+            "state": {
+              "position": "open"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 0,
+              "dead_interval": false,
+              "close_permission": true,
+              "fault_cleared": true,
+              "count_log_available": true
+            }
+          },
+          "SIM-GFI-MB-SECTIONALIZER-01": {
+            "state": {
+              "position": "open"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 0,
+              "dead_interval": false,
+              "close_permission": true,
+              "fault_cleared": true,
+              "count_log_available": true
+            }
+          },
+          "SIM-GFI-IEC-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": true,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-MB-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": true,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-IEC-RELAY-01": {
+            "state": {
+              "trip_output": true,
+              "target_latched": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "overcurrent_operated": true,
+              "disturbance_record_ready": true,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-MB-RELAY-01": {
+            "state": {
+              "trip_output": true,
+              "target_latched": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "overcurrent_operated": true,
+              "disturbance_record_ready": true,
+              "fault_cleared": true
+            }
+          }
+        },
+        "earth_fault_indicated": {
+          "SIM-GFI-IEC-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true
+            },
+            "runtime_facts": {
+              "current": 91,
+              "current_b_a": 72,
+              "current_c_a": 75,
+              "residual_current_a": 18.4,
+              "earth_fault_recorded": true,
+              "last_fault_current_a": 91,
+              "last_residual_current_a": 18.4,
+              "last_fault_duration_ms": 220,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-MB-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true
+            },
+            "runtime_facts": {
+              "current": 91,
+              "current_b_a": 72,
+              "current_c_a": 75,
+              "residual_current_a": 18.4,
+              "earth_fault_recorded": true,
+              "last_fault_current_a": 91,
+              "last_residual_current_a": 18.4,
+              "last_fault_duration_ms": 220,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-IEC-RECLOSER-01": {
+            "runtime_facts": {
+              "current": 91,
+              "current_b_a": 72,
+              "current_c_a": 75,
+              "residual_current_a": 18.4,
+              "earth_fault_pickup": true
+            }
+          },
+          "SIM-GFI-MB-RECLOSER-01": {
+            "runtime_facts": {
+              "current": 91,
+              "current_b_a": 72,
+              "current_c_a": 75,
+              "residual_current_a": 18.4,
+              "earth_fault_pickup": true
+            }
+          },
+          "SIM-GFI-IEC-SECTIONALIZER-01": {
+            "runtime_facts": {
+              "current": 91,
+              "current_b_a": 72,
+              "current_c_a": 75,
+              "residual_current_a": 18.4
+            }
+          },
+          "SIM-GFI-MB-SECTIONALIZER-01": {
+            "runtime_facts": {
+              "current": 91,
+              "current_b_a": 72,
+              "current_c_a": 75,
+              "residual_current_a": 18.4
+            }
+          },
+          "SIM-GFI-IEC-RELAY-01": {
+            "runtime_facts": {
+              "current": 91,
+              "current_b_a": 72,
+              "current_c_a": 75,
+              "residual_current_a": 18.4,
+              "earth_fault_pickup": true
+            }
+          },
+          "SIM-GFI-MB-RELAY-01": {
+            "runtime_facts": {
+              "current": 91,
+              "current_b_a": 72,
+              "current_c_a": 75,
+              "residual_current_a": 18.4,
+              "earth_fault_pickup": true
+            }
+          }
+        },
+        "relay_reset_ready": {
+          "SIM-GFI-IEC-RELAY-01": {
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "fault_cleared": true,
+              "reset_permission": true,
+              "disturbance_record_ready": true,
+              "overcurrent_operated": true
+            },
+            "state": {
+              "target_latched": true,
+              "recording_uploaded": true
+            }
+          },
+          "SIM-GFI-MB-RELAY-01": {
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "fault_cleared": true,
+              "reset_permission": true,
+              "disturbance_record_ready": true,
+              "overcurrent_operated": true
+            },
+            "state": {
+              "target_latched": true,
+              "recording_uploaded": true
+            }
+          },
+          "SIM-GFI-IEC-RECLOSER-01": {
+            "state": {
+              "position": "open"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 0,
+              "close_permission": true,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-MB-RECLOSER-01": {
+            "state": {
+              "position": "open"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 0,
+              "close_permission": true,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-IEC-SECTIONALIZER-01": {
+            "state": {
+              "position": "closed"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 0,
+              "dead_interval": false,
+              "close_permission": false,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-MB-SECTIONALIZER-01": {
+            "state": {
+              "position": "closed"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 0,
+              "dead_interval": false,
+              "close_permission": false,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-IEC-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": true,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-MB-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": true,
+              "record_available": true
+            }
+          }
+        },
+        "relay_clock_drift": {
+          "SIM-GFI-IEC-RELAY-01": {
+            "state": {
+              "clock_synchronized": false
+            },
+            "runtime_facts": {
+              "clock_offset_ms": 320
+            }
+          },
+          "SIM-GFI-MB-RELAY-01": {
+            "state": {
+              "clock_synchronized": false
+            },
+            "runtime_facts": {
+              "clock_offset_ms": 320
+            }
+          }
+        },
+        "reclosing_block_ready": {
+          "SIM-GFI-IEC-RELAY-01": {
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-MB-RELAY-01": {
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-IEC-RECLOSER-01": {
+            "state": {
+              "position": "open"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 0,
+              "close_permission": false,
+              "fault_cleared": true,
+              "mode_change_permission": true
+            }
+          },
+          "SIM-GFI-MB-RECLOSER-01": {
+            "state": {
+              "position": "open"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 0,
+              "close_permission": false,
+              "fault_cleared": true,
+              "mode_change_permission": true
+            }
+          },
+          "SIM-GFI-IEC-SECTIONALIZER-01": {
+            "state": {
+              "position": "closed"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 0,
+              "dead_interval": false,
+              "close_permission": false,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-MB-SECTIONALIZER-01": {
+            "state": {
+              "position": "closed"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 0,
+              "dead_interval": false,
+              "close_permission": false,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-IEC-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": true,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-MB-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": true,
+              "record_available": true
+            }
+          }
+        },
+        "reclosing_restore_ready": {
+          "SIM-GFI-IEC-RELAY-01": {
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-MB-RELAY-01": {
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-IEC-RECLOSER-01": {
+            "state": {
+              "position": "open",
+              "auto_reclose_enabled": false
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 0,
+              "close_permission": false,
+              "fault_cleared": true,
+              "mode_change_permission": true
+            }
+          },
+          "SIM-GFI-MB-RECLOSER-01": {
+            "state": {
+              "position": "open",
+              "auto_reclose_enabled": false
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 0,
+              "close_permission": false,
+              "fault_cleared": true,
+              "mode_change_permission": true
+            }
+          },
+          "SIM-GFI-IEC-SECTIONALIZER-01": {
+            "state": {
+              "position": "closed"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 0,
+              "dead_interval": false,
+              "close_permission": false,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-MB-SECTIONALIZER-01": {
+            "state": {
+              "position": "closed"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 0,
+              "dead_interval": false,
+              "close_permission": false,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-IEC-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": true,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-MB-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": true,
+              "record_available": true
+            }
+          }
+        },
+        "reclose_lockout": {
+          "SIM-GFI-IEC-RECLOSER-01": {
+            "state": {
+              "position": "open",
+              "lockout": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 3,
+              "close_permission": false,
+              "fault_cleared": false,
+              "sequence_available": true
+            }
+          },
+          "SIM-GFI-MB-RECLOSER-01": {
+            "state": {
+              "position": "open",
+              "lockout": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 3,
+              "close_permission": false,
+              "fault_cleared": false,
+              "sequence_available": true
+            }
+          },
+          "SIM-GFI-IEC-SECTIONALIZER-01": {
+            "state": {
+              "position": "closed"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 2,
+              "dead_interval": false,
+              "close_permission": false,
+              "fault_cleared": false,
+              "count_log_available": true
+            }
+          },
+          "SIM-GFI-MB-SECTIONALIZER-01": {
+            "state": {
+              "position": "closed"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 2,
+              "dead_interval": false,
+              "close_permission": false,
+              "fault_cleared": false,
+              "count_log_available": true
+            }
+          },
+          "SIM-GFI-IEC-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": false
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": false,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-MB-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": false
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": false,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-IEC-RELAY-01": {
+            "state": {
+              "trip_output": true,
+              "target_latched": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "overcurrent_operated": true,
+              "disturbance_record_ready": true
+            }
+          },
+          "SIM-GFI-MB-RELAY-01": {
+            "state": {
+              "trip_output": true,
+              "target_latched": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "overcurrent_operated": true,
+              "disturbance_record_ready": true
+            }
+          }
+        },
+        "lockout_reset_ready": {
+          "SIM-GFI-IEC-RELAY-01": {
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-MB-RELAY-01": {
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-IEC-RECLOSER-01": {
+            "state": {
+              "position": "open",
+              "lockout": true,
+              "sequence_uploaded": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 3,
+              "close_permission": false,
+              "fault_cleared": true,
+              "sequence_available": true,
+              "lockout_reset_permission": true
+            }
+          },
+          "SIM-GFI-MB-RECLOSER-01": {
+            "state": {
+              "position": "open",
+              "lockout": true,
+              "sequence_uploaded": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 3,
+              "close_permission": false,
+              "fault_cleared": true,
+              "sequence_available": true,
+              "lockout_reset_permission": true
+            }
+          },
+          "SIM-GFI-IEC-SECTIONALIZER-01": {
+            "state": {
+              "position": "closed"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 0,
+              "dead_interval": false,
+              "close_permission": false,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-MB-SECTIONALIZER-01": {
+            "state": {
+              "position": "closed"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 0,
+              "dead_interval": false,
+              "close_permission": false,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-IEC-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": true,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-MB-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": true,
+              "record_available": true
+            }
+          }
+        },
+        "residual_count": {
+          "SIM-GFI-IEC-RELAY-01": {
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "fault_cleared": true
+            },
+            "state": {
+              "trip_output": false
+            }
+          },
+          "SIM-GFI-MB-RELAY-01": {
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "fault_cleared": true
+            },
+            "state": {
+              "trip_output": false
+            }
+          },
+          "SIM-GFI-IEC-RECLOSER-01": {
+            "state": {
+              "position": "open",
+              "auto_reclose_enabled": false
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 0,
+              "close_permission": false,
+              "fault_cleared": true,
+              "mode_change_permission": false
+            }
+          },
+          "SIM-GFI-MB-RECLOSER-01": {
+            "state": {
+              "position": "open",
+              "auto_reclose_enabled": false
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 0,
+              "close_permission": false,
+              "fault_cleared": true,
+              "mode_change_permission": false
+            }
+          },
+          "SIM-GFI-IEC-SECTIONALIZER-01": {
+            "state": {
+              "position": "closed",
+              "count_log_uploaded": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 1,
+              "dead_interval": false,
+              "close_permission": false,
+              "fault_cleared": true,
+              "count_log_available": true,
+              "count_reset_permission": true
+            }
+          },
+          "SIM-GFI-MB-SECTIONALIZER-01": {
+            "state": {
+              "position": "closed",
+              "count_log_uploaded": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 1,
+              "dead_interval": false,
+              "close_permission": false,
+              "fault_cleared": true,
+              "count_log_available": true,
+              "count_reset_permission": true
+            }
+          },
+          "SIM-GFI-IEC-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": true,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-MB-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": true,
+              "record_available": true
+            }
+          }
+        },
+        "count_test_ready": {
+          "SIM-GFI-IEC-RECLOSER-01": {
+            "state": {
+              "position": "open",
+              "auto_reclose_enabled": false
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 0,
+              "close_permission": false,
+              "fault_cleared": true,
+              "mode_change_permission": false
+            }
+          },
+          "SIM-GFI-MB-RECLOSER-01": {
+            "state": {
+              "position": "open",
+              "auto_reclose_enabled": false
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 0,
+              "close_permission": false,
+              "fault_cleared": true,
+              "mode_change_permission": false
+            }
+          },
+          "SIM-GFI-IEC-SECTIONALIZER-01": {
+            "state": {
+              "position": "open"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 0,
+              "dead_interval": false,
+              "close_permission": false,
+              "fault_cleared": true,
+              "count_log_available": true,
+              "test_permission": true,
+              "output_isolated": true
+            }
+          },
+          "SIM-GFI-MB-SECTIONALIZER-01": {
+            "state": {
+              "position": "open"
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 0,
+              "dead_interval": false,
+              "close_permission": false,
+              "fault_cleared": true,
+              "count_log_available": true,
+              "test_permission": true,
+              "output_isolated": true
+            }
+          },
+          "SIM-GFI-IEC-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": true,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-MB-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": true,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-IEC-RELAY-01": {
+            "state": {
+              "trip_output": false,
+              "target_latched": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "overcurrent_operated": true,
+              "disturbance_record_ready": true,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-MB-RELAY-01": {
+            "state": {
+              "trip_output": false,
+              "target_latched": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "overcurrent_operated": true,
+              "disturbance_record_ready": true,
+              "fault_cleared": true
+            }
+          }
+        },
+        "count_test_active": {
+          "SIM-GFI-IEC-RECLOSER-01": {
+            "state": {
+              "position": "open",
+              "auto_reclose_enabled": false
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 0,
+              "close_permission": false,
+              "fault_cleared": true,
+              "mode_change_permission": false
+            }
+          },
+          "SIM-GFI-MB-RECLOSER-01": {
+            "state": {
+              "position": "open",
+              "auto_reclose_enabled": false
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 0,
+              "close_permission": false,
+              "fault_cleared": true,
+              "mode_change_permission": false
+            }
+          },
+          "SIM-GFI-IEC-SECTIONALIZER-01": {
+            "state": {
+              "position": "open",
+              "count_test_mode": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 0,
+              "dead_interval": false,
+              "close_permission": false,
+              "fault_cleared": true,
+              "count_log_available": true,
+              "test_permission": true,
+              "output_isolated": true
+            }
+          },
+          "SIM-GFI-MB-SECTIONALIZER-01": {
+            "state": {
+              "position": "open",
+              "count_test_mode": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 0,
+              "dead_interval": false,
+              "close_permission": false,
+              "fault_cleared": true,
+              "count_log_available": true,
+              "test_permission": true,
+              "output_isolated": true
+            }
+          },
+          "SIM-GFI-IEC-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": true,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-MB-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": true,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-IEC-RELAY-01": {
+            "state": {
+              "trip_output": false,
+              "target_latched": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "overcurrent_operated": true,
+              "disturbance_record_ready": true,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-MB-RELAY-01": {
+            "state": {
+              "trip_output": false,
+              "target_latched": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "overcurrent_operated": true,
+              "disturbance_record_ready": true,
+              "fault_cleared": true
+            }
+          }
+        },
+        "count_test_done": {
+          "SIM-GFI-IEC-RECLOSER-01": {
+            "state": {
+              "position": "open",
+              "auto_reclose_enabled": false
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 0,
+              "close_permission": false,
+              "fault_cleared": true,
+              "mode_change_permission": false
+            }
+          },
+          "SIM-GFI-MB-RECLOSER-01": {
+            "state": {
+              "position": "open",
+              "auto_reclose_enabled": false
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "load_voltage_kv": 0,
+              "reclose_attempts": 0,
+              "close_permission": false,
+              "fault_cleared": true,
+              "mode_change_permission": false
+            }
+          },
+          "SIM-GFI-IEC-SECTIONALIZER-01": {
+            "state": {
+              "position": "open",
+              "count_test_mode": true,
+              "test_count": 1
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 0,
+              "dead_interval": false,
+              "close_permission": false,
+              "fault_cleared": true,
+              "count_log_available": true,
+              "test_permission": true,
+              "output_isolated": true
+            }
+          },
+          "SIM-GFI-MB-SECTIONALIZER-01": {
+            "state": {
+              "position": "open",
+              "count_test_mode": true,
+              "test_count": 1
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "voltage_kv": 0,
+              "interruption_count": 0,
+              "dead_interval": false,
+              "close_permission": false,
+              "fault_cleared": true,
+              "count_log_available": true,
+              "test_permission": true,
+              "output_isolated": true
+            }
+          },
+          "SIM-GFI-IEC-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": true,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-MB-FAULT-INDICATOR-01": {
+            "state": {
+              "fault_latched": true,
+              "flashing": true,
+              "alarm_notified": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "phase_fault_recorded": true,
+              "last_fault_current_a": 265,
+              "last_residual_current_a": 5.1,
+              "last_fault_duration_ms": 160,
+              "voltage_present": false,
+              "fault_cleared": true,
+              "record_available": true
+            }
+          },
+          "SIM-GFI-IEC-RELAY-01": {
+            "state": {
+              "trip_output": false,
+              "target_latched": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "overcurrent_operated": true,
+              "disturbance_record_ready": true,
+              "fault_cleared": true
+            }
+          },
+          "SIM-GFI-MB-RELAY-01": {
+            "state": {
+              "trip_output": false,
+              "target_latched": true
+            },
+            "runtime_facts": {
+              "current": 0,
+              "current_b_a": 0,
+              "current_c_a": 0,
+              "residual_current_a": 0,
+              "overcurrent_operated": true,
+              "disturbance_record_ready": true,
+              "fault_cleared": true
+            }
+          }
+        }
+      },
+      "condition_labels": {
+        "normal": "正常运行",
+        "relay_trip_recorded": "保护动作与录波记录",
+        "sectionalizing_ready": "上游已分闸，分段器计数到达定值",
+        "section_repaired": "区段检修完成，分段器待恢复",
+        "earth_fault_indicated": "接地故障指示保持",
+        "relay_reset_ready": "保护动作已返回，录波已上送，信号待复归",
+        "relay_clock_drift": "保护装置时钟偏差待校正",
+        "reclosing_block_ready": "线路停电待检修，已许可退出重合闸",
+        "reclosing_restore_ready": "检修结束，已许可恢复自动重合闸",
+        "reclose_lockout": "重合失败闭锁，事件记录待上送",
+        "lockout_reset_ready": "故障已排除，重合失败闭锁待复归",
+        "residual_count": "停电排障完成，剩余一次失电计数待复归",
+        "count_test_ready": "分段器停电隔离，待进入计数校验",
+        "count_test_active": "分段器处于校验模式，待模拟失电脉冲",
+        "count_test_done": "分段器计数校验完成，待退出校验模式"
+      }
     }
   ]
 }

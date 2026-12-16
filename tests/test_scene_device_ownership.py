@@ -8,7 +8,7 @@ from standard_knowledge_service_v2.contracts import AnalysisRequest
 from standard_knowledge_service_v2.instruction_engine.simulation_catalog import SimulationCatalog
 from standard_knowledge_service_v2.instruction_engine.simulation_runtime import SimulationRuntime
 
-BUSINESS = ('substation_maintenance', 'grid_fault_isolation',
+BUSINESS = ('offshore_wind', 'substation_maintenance', 'grid_fault_isolation',
             'renewable_grid_integration', 'power_grid_operation')
 
 
@@ -25,7 +25,31 @@ def test_business_devices_have_disjoint_ids_names_and_aggregate_is_exact_union()
         identifiers.update(current)
         names.update(labels)
     assert set(catalog.scenarios['all_devices']['device_ids']) == identifiers
-    assert 'offshore_wind' not in catalog.scenarios
+
+
+def test_offshore_wind_has_one_device_of_each_type_per_protocol():
+    catalog = SimulationCatalog()
+    devices = [catalog.devices[key] for key in catalog.scenarios['offshore_wind']['device_ids']]
+    assert len(devices) == 14
+    assert {(d['device_type'], d['protocol']) for d in devices} == {
+        (kind, protocol)
+        for kind in ('wind_turbine', 'collector_line', 'submarine_cable', 'breaker',
+                     'step_up_transformer', 'static_var_generator', 'met_mast')
+        for protocol in ('IEC61850', 'Modbus')
+    }
+    assert {d['display_name'] for d in devices} == {
+        f'{kind}（{protocol}）'
+        for kind in ('风机', '集电线路', '海缆', '断路器', '升压变压器', '静止无功发生器', '测风塔')
+        for protocol in ('IEC61850', 'Modbus')
+    }
+    for device in devices:
+        assert device['scenario'] == device['business_scenario'] == 'offshore_wind'
+        assert not device['wire_profile_missing_fields']
+        observed = {point['field'] for point in device['points'].values() if point.get('direction') == 'read'}
+        assert observed == {f"state.{key}" for key in device['initial_state']} | {
+            f"runtime_facts.{key}" for key in device['runtime_facts']
+        }
+        assert len(observed) >= 11
 
 
 def setup_world():
@@ -39,6 +63,15 @@ def setup_world():
 def query(pipeline, sid, scene, text):
     return answer_simulation_query(pipeline, AnalysisRequest(text, parameters={
         'simulation_mode': True, 'simulation_session_id': sid, 'simulation_scenario_id': scene}))
+
+
+def test_offshore_wind_can_query_device_measurements_by_name():
+    pipeline, _, sid = setup_world()
+    status, data, *_ = query(pipeline, sid, 'offshore_wind', '查询风机（IEC61850）的风速和齿轮箱油温')
+    assert status == 'answered'
+    assert [d['device_id'] for d in data['devices']] == ['SIM-OW-IEC-TURBINE-01']
+    assert data['devices'][0]['runtime_facts']['wind_speed_mps'] == 9.5
+    assert '齿轮箱油温(℃)：54.5' in data['answer']['text']
 
 
 @pytest.mark.parametrize(('scene', 'text', 'status', 'expected_ids'), [
@@ -79,7 +112,8 @@ def test_starting_in_substation_is_visible_in_aggregate_and_preview_does_not_exe
 def test_identically_typed_breakers_from_two_scenes_are_independent_in_one_world():
     pipeline, runtime, sid = setup_world()
     fault_id = next(key for key in runtime.catalog.scenarios['grid_fault_isolation']['device_ids']
-                    if 'FEEDER' not in key and runtime.catalog.devices[key]['protocol'] == 'IEC61850')
+                    if runtime.catalog.devices[key]['device_type'] == 'breaker'
+                    and 'FEEDER' not in key and runtime.catalog.devices[key]['protocol'] == 'IEC61850')
     assert fault_id != 'SIM-IEC-BREAKER-01'
     preview = runtime.preview(sid, fault_id, 'trip')
     assert preview['status'] == 'generated'
@@ -117,9 +151,9 @@ def test_scoped_condition_invalidates_existing_previews_and_other_world_is_isola
 def test_invalid_view_does_not_fall_back_to_other_devices():
     pipeline, runtime, sid = setup_world()
     before = runtime.snapshot(sid)
-    for scene in ('offshore_wind', 'invented_scene'):
-        with pytest.raises(ValueError):
-            query(pipeline, sid, scene, '启动主变1的冷却风机')
+    with pytest.raises(ValueError):
+        query(pipeline, sid, 'invented_scene', '启动主变1的冷却风机')
+    assert query(pipeline, sid, 'offshore_wind', 'SIM-IEC-FAN-01现在状态如何？')[0] == 'uncertain'
     with pytest.raises(ValueError):
         runtime.set_condition(sid, 'high_temperature', scenario_id='renewable_grid_integration')
     assert runtime.snapshot(sid) == before

@@ -15,6 +15,9 @@ PARAMETER_ALIASES = {
     'power_limit_mw': {'功率上限', '功率限额', '目标功率上限'},
     'reactive_power_mvar': {'无功出力', '无功功率', '目标无功出力'},
     'voltage_kv': {'电压', '电压设定值', '目标电压'},
+    'power_factor_target': {'功率因数', '目标功率因数', '功率因数目标'},
+    'scan_interval_s': {'扫描周期', '测温扫描周期', '测温周期'},
+    'sampling_interval_s': {'采样周期', '采样间隔', '采集器采样周期'},
 }
 # dimension, scale to base unit; independent active/reactive power dimensions.
 UNITS = {
@@ -27,11 +30,13 @@ UNITS = {
     'v': ('voltage', '1'), 'kv': ('voltage', '1000'),
     '伏': ('voltage', '1'), '伏特': ('voltage', '1'), '千伏': ('voltage', '1000'),
     '档': ('tap', '1'),
+    's': ('time', '1'), '秒': ('time', '1'),
+    'ms': ('time', '0.001'), '毫秒': ('time', '0.001'),
 }
 NUMBER = NUMBER_PATTERN
 SIGNS = str.maketrans({'−': '-', '－': '-', '＋': '+'})
 VALUE_WITH_UNIT = re.compile(r'(?<![A-Za-z0-9_.,+-])(' + NUMBER
-    + r')\s*([A-Za-z]+(?:\s*[/*^·]\s*[A-Za-z0-9+-]+)*|兆瓦|千瓦|瓦|兆乏|千乏|乏|千伏|伏特|伏|档)')
+    + r')\s*([A-Za-z]+(?:\s*[/*^·]\s*[A-Za-z0-9+-]+)*|兆瓦|千瓦|瓦|兆乏|千乏|乏|千伏|伏特|伏|档|毫秒|秒)')
 
 
 def matches_action_parameter(name, parameter):
@@ -312,7 +317,8 @@ def resolve_action_parameters(query, template, parameters, understanding=None):
         if stated:
             value = stated[0]
             if template.get('parameter_type') == 'integer' and value != value.to_integral_value():
-                return {}, '档位必须为整数，未截取或修改输入值；请重新指定档位。'
+                label = template.get('parameter_label') or ('档位' if parameter == 'tap_position' else parameter)
+                return {}, f'{label}必须为整数，未截取或修改输入值；请重新指定{label}。'
             result[parameter] = int(value) if value == value.to_integral_value() else float(value)
         return result, ''
     except (ValueError, InvalidOperation) as exc:

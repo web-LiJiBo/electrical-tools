@@ -59,28 +59,33 @@ class SimulationCatalog:
             expanded = deepcopy(device)
             self._adapt_legacy(expanded)
             self.devices[identifier] = expanded
-        self._business_profiles()
+        self._business_profiles(instances)
         from .simulation_wire_profiles import apply_simulation_protocol_profiles
         self.wire_profile_diagnostics = apply_simulation_protocol_profiles(self.devices)
         self._validate()
 
-    def _business_profiles(self):
+    def _business_profiles(self, explicit_instances):
         """Business views own instances; the aggregate references their union."""
-        business = ['substation_maintenance', 'grid_fault_isolation',
-                    'renewable_grid_integration', 'power_grid_operation']
-        maintenance = self.scenarios['substation_maintenance']['device_ids']
-        for identifier, device in self.devices.items():
-            if device.get('scenario') == 'substation_maintenance' and identifier not in maintenance:
-                maintenance.append(identifier)
-        owned = set(maintenance)
-        for identifier in owned:
-            self.devices[identifier]['business_scenario'] = 'substation_maintenance'
+        configured_scenes = ['substation_maintenance']
+        if 'offshore_wind' in self.scenarios:
+            configured_scenes.append('offshore_wind')
+        business = [*configured_scenes, 'grid_fault_isolation', 'renewable_grid_integration', 'power_grid_operation']
+        owned = set()
+        for scene in configured_scenes:
+            identifiers = self.scenarios[scene]['device_ids']
+            for identifier, device in self.devices.items():
+                if device.get('scenario') == scene and identifier not in identifiers:
+                    identifiers.append(identifier)
+            for identifier in identifiers:
+                self.devices[identifier]['business_scenario'] = scene
+            owned.update(identifiers)
         labels = {'grid_fault_isolation': '故障隔离', 'renewable_grid_integration': '新能源',
                   'power_grid_operation': '调度'}
         types = {'breaker': '断路器', 'inverter': '逆变器', 'battery_pcs': '储能变流器',
                  'pole_controller': '换流阀'}
         originals = list(self.devices.items())
         for scene, label in labels.items():
+            declared = deepcopy(self.scenarios.get(scene, {}))
             identifiers = []
             for identifier, original in originals:
                 if original.get('scenario') != scene:
@@ -112,7 +117,8 @@ class SimulationCatalog:
                     remap(device)
                     self.devices[identifier] = device
                 kind = '馈线断路器' if 'FEEDER' in identifier else types.get(device['device_type'], device['device_type'])
-                if device.get('source') not in {'manual_device_import', 'customization'}:
+                if (identifier not in explicit_instances
+                        and device.get('source') not in {'manual_device_import', 'customization'}):
                     device['display_name'] = f"{label}{kind}（{device['protocol']}）"
                     device.setdefault('aliases', []).append(device['display_name'])
                 device['business_scenario'] = scene
@@ -129,22 +135,25 @@ class SimulationCatalog:
                                 constraints.append({'parameter': sensor, 'operator': '==', 'value': 1, 'role': 'precondition'})
                 identifiers.append(identifier)
                 owned.add(identifier)
-            declared = deepcopy(self.scenarios.get(scene, {}))
+            conditions = {'normal': {}, **declared.get('conditions', {})}
+            condition_labels = {'normal': '正常运行', **declared.get('condition_labels', {})}
             self.scenarios[scene] = {**declared, 'scenario_id': scene,
                 'display_name': declared.get('display_name', label),
-                'device_ids': identifiers, 'groups': {}, 'conditions': {'normal': {}},
-                'condition_labels': {'normal': '正常运行'}}
+                'device_ids': identifiers, 'groups': declared.get('groups', {}),
+                'conditions': conditions, 'condition_labels': condition_labels}
             if scene == 'grid_fault_isolation':
-                self.scenarios[scene]['conditions'].update({
-                    'overcurrent': {key: {'runtime_facts': {'current': 120, 'trip_permission': 1}}
-                                    for key in identifiers},
-                    'restoration_ready': {key: {'state': {'position': 'open'},
-                        'runtime_facts': {'current': 0, 'close_permission': 1, 'disconnector_closed': 1,
-                                          'earthing_switch_open': 1,
-                                          **({'breaker_closed': 0} if 'breaker_closed' in self.devices[key]['runtime_facts'] else {})}}
-                                          for key in identifiers}})
-                self.scenarios[scene]['condition_labels'].update(
-                    overcurrent='模拟过流待隔离', restoration_ready='模拟故障排除且恢复条件满足')
+                breakers = [key for key in identifiers if self.devices[key]['device_type'] == 'breaker']
+                overcurrent = {key: {'runtime_facts': {'current': 120, 'trip_permission': 1}} for key in breakers}
+                restoration = {}
+                for key in breakers:
+                    facts = {'current': 0, 'close_permission': 1, 'disconnector_closed': 1, 'earthing_switch_open': 1}
+                    if 'breaker_closed' in self.devices[key]['runtime_facts']:
+                        facts['breaker_closed'] = 0
+                    restoration[key] = {'state': {'position': 'open'}, 'runtime_facts': facts}
+                conditions['overcurrent'] = {**overcurrent, **conditions.get('overcurrent', {})}
+                conditions['restoration_ready'] = {**restoration, **conditions.get('restoration_ready', {})}
+                condition_labels.setdefault('overcurrent', '模拟过流待隔离')
+                condition_labels.setdefault('restoration_ready', '模拟故障排除且恢复条件满足')
         identifiers, groups, normal = [], {}, {}
         names = set()
         for scene in business:
@@ -183,7 +192,7 @@ class SimulationCatalog:
                 'capabilities': ['query_state', 'query_measurements', 'query_alarms'],
                 'point_specs': {}, 'action_refs': [],
             }
-        template = self.device_templates[kind]
+        template = self.device_templates[device.get('device_template_ref', kind)]
         device.setdefault('device_template_ref', kind)
         device.setdefault('state_fields', deepcopy(template['state_fields']))
         device.setdefault('runtime_fact_fields', deepcopy(template['runtime_fact_fields']))

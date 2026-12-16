@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..scenarios.grid_fault_isolation import GRID_FAULT_ACTIONS
+from ..scenarios.offshore_wind import OFFSHORE_ACTIONS
+
 
 @dataclass(frozen=True, slots=True)
 class InstructionTemplate:
@@ -58,6 +61,8 @@ class TemplateLibrary:
             'capacitor_bank': ('start', 'stop', 'alarm'),
             'ventilation_fan': ('start', 'stop', 'alarm'),
             'pole_controller': ('runback_power',),
+            **OFFSHORE_ACTIONS,
+            **GRID_FAULT_ACTIONS,
         }
         for device_type, actions in self._reusable_types.items():
             for action in actions:
@@ -66,6 +71,8 @@ class TemplateLibrary:
                         self._templates.append(InstructionTemplate('', action, device_type, protocol, fields))
 
     def find(self, scenario: str, action: str, device_type: str = "", protocol: str = "") -> list[InstructionTemplate]:
+        if scenario == 'offshore_wind' and device_type == 'breaker':
+            device_type = 'offshore_breaker'
         return [item for item in self._templates if item.action == action
                 and (not protocol or item.protocol.lower() == protocol.lower())
                 and (item.device_type == device_type if device_type in self._reusable_types

@@ -625,6 +625,5166 @@
       "minimum": 1,
       "maximum": 17,
       "unit": "档"
+    },
+    {
+      "template_id": "wind_turbine.limit_power",
+      "device_type": "wind_turbine",
+      "action": "limit_power",
+      "display_name": "设置风机有功功率上限",
+      "capability": "limit_power",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "wind_turbine_limit_power",
+      "condition": "grid_connected == true",
+      "constraints": [
+        {
+          "parameter": "running",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "alarm_active",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "limit_power_command",
+      "feedback_point": "power_limit_mw_measurement",
+      "simulation_effects": {
+        "runtime_facts": {
+          "power_limit_mw": {
+            "from_parameter": "power_limit_mw"
+          }
+        }
+      },
+      "parameter": "power_limit_mw",
+      "minimum": 0,
+      "maximum": 10,
+      "unit": "MW"
+    },
+    {
+      "template_id": "collector_line.alarm",
+      "device_type": "collector_line",
+      "action": "alarm",
+      "display_name": "发送集电线路过流模拟告警",
+      "capability": "alarm",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "collector_line_alarm",
+      "condition": "overcurrent_pickup == true",
+      "constraints": [
+        {
+          "parameter": "alarm_notified",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "alarm_command",
+      "feedback_point": "alarm_notified_feedback",
+      "simulation_effects": {
+        "state": {
+          "alarm_notified": true
+        }
+      },
+      "value": true
+    },
+    {
+      "template_id": "submarine_cable.alarm",
+      "device_type": "submarine_cable",
+      "action": "alarm",
+      "display_name": "发送海缆温度模拟告警",
+      "capability": "alarm",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "submarine_cable_alarm",
+      "condition": "thermal_alarm == true",
+      "constraints": [
+        {
+          "parameter": "alarm_notified",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "alarm_command",
+      "feedback_point": "alarm_notified_feedback",
+      "simulation_effects": {
+        "state": {
+          "alarm_notified": true
+        }
+      },
+      "value": true
+    },
+    {
+      "template_id": "wind_turbine.stop",
+      "device_type": "wind_turbine",
+      "action": "stop",
+      "display_name": "风机模拟停机",
+      "capability": "stop",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "wind_turbine_stop",
+      "condition": "running == true",
+      "constraints": [],
+      "command_point": "stop_command",
+      "feedback_point": "running_feedback",
+      "simulation_effects": {
+        "state": {
+          "running": false
+        },
+        "runtime_facts": {
+          "active_power_mw": 0,
+          "reactive_power_mvar": 0,
+          "rotor_speed_rpm": 0,
+          "grid_connected": false,
+          "power_limited": false,
+          "sync_ready": false
+        }
+      },
+      "value": false
+    },
+    {
+      "template_id": "collector_line.acknowledge_alarm",
+      "device_type": "collector_line",
+      "action": "acknowledge_alarm",
+      "display_name": "确认模拟告警",
+      "capability": "acknowledge_alarm",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "collector_line_acknowledge_alarm",
+      "condition": "alarm_notified == true",
+      "constraints": [
+        {
+          "parameter": "alarm_acknowledged",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "acknowledge_alarm_command",
+      "feedback_point": "alarm_acknowledged_feedback",
+      "simulation_effects": {
+        "state": {
+          "alarm_acknowledged": true
+        }
+      },
+      "value": true
+    },
+    {
+      "template_id": "submarine_cable.acknowledge_alarm",
+      "device_type": "submarine_cable",
+      "action": "acknowledge_alarm",
+      "display_name": "确认模拟告警",
+      "capability": "acknowledge_alarm",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "submarine_cable_acknowledge_alarm",
+      "condition": "alarm_notified == true",
+      "constraints": [
+        {
+          "parameter": "alarm_acknowledged",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "acknowledge_alarm_command",
+      "feedback_point": "alarm_acknowledged_feedback",
+      "simulation_effects": {
+        "state": {
+          "alarm_acknowledged": true
+        }
+      },
+      "value": true
+    },
+    {
+      "template_id": "offshore_breaker.close",
+      "device_type": "breaker",
+      "action": "close",
+      "display_name": "合闸",
+      "capability": "close",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "offshore_breaker_close",
+      "condition": "close_permission == 1",
+      "constraints": [
+        {
+          "parameter": "protection_lockout",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "breaker_closed",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": 1,
+          "role": "precondition"
+        },
+        {
+          "parameter": "spring_charged",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "close_circuit_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "restoration_interlock_ok",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "voltage_present",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "position",
+          "operator": "==",
+          "value": "open",
+          "role": "precondition"
+        }
+      ],
+      "command_point": "close_command",
+      "feedback_point": "position_feedback",
+      "simulation_effects": {
+        "state": {
+          "position": "closed"
+        },
+        "runtime_facts": {
+          "breaker_closed": 1,
+          "voltage_present": 1
+        }
+      },
+      "value": true
+    },
+    {
+      "template_id": "protection_relay.alarm",
+      "device_type": "protection_relay",
+      "action": "alarm",
+      "display_name": "发送保护装置模拟过流告警",
+      "capability": "alarm",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "protection_relay_alarm",
+      "condition": "overcurrent_pickup == true",
+      "constraints": [
+        {
+          "parameter": "alarm_notified",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "relay_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "alarm_command",
+      "feedback_point": "alarm_notified_feedback",
+      "simulation_effects": {
+        "state": {
+          "alarm_notified": true
+        }
+      },
+      "value": true
+    },
+    {
+      "template_id": "step_up_transformer.alarm",
+      "device_type": "step_up_transformer",
+      "function": "step_up_transformer_alarm",
+      "action": "alarm",
+      "display_name": "发送变压器温升模拟告警",
+      "capability": "alarm",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "condition": "thermal_alarm == true",
+      "constraints": [
+        {
+          "parameter": "alarm_notified",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "alarm_command",
+      "feedback_point": "alarm_notified_feedback",
+      "simulation_effects": {
+        "state": {
+          "alarm_notified": true
+        }
+      },
+      "value": true
+    },
+    {
+      "template_id": "step_up_transformer.acknowledge_alarm",
+      "device_type": "step_up_transformer",
+      "function": "step_up_transformer_acknowledge_alarm",
+      "action": "acknowledge_alarm",
+      "display_name": "确认变压器温升告警",
+      "capability": "acknowledge_alarm",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "condition": "alarm_notified == true",
+      "constraints": [
+        {
+          "parameter": "alarm_acknowledged",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "acknowledge_alarm_command",
+      "feedback_point": "alarm_acknowledged_feedback",
+      "simulation_effects": {
+        "state": {
+          "alarm_acknowledged": true
+        }
+      },
+      "value": true
+    },
+    {
+      "template_id": "static_var_generator.adjust_reactive_power",
+      "device_type": "static_var_generator",
+      "function": "static_var_generator_adjust_reactive_power",
+      "action": "adjust_reactive_power",
+      "display_name": "调整无功功率",
+      "capability": "adjust_reactive_power",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "condition": "running == true",
+      "constraints": [
+        {
+          "parameter": "grid_connected",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "constant_q_mode",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "cooling_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "thermal_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "protection_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "constant_voltage_mode",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "constant_pf_mode",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "adjust_reactive_power_command",
+      "feedback_point": "reactive_power_mvar_feedback",
+      "simulation_effects": {
+        "state": {
+          "reactive_power_mvar": {
+            "from_parameter": "reactive_power_mvar"
+          }
+        }
+      },
+      "parameter": "reactive_power_mvar",
+      "minimum": -50,
+      "maximum": 50,
+      "unit": "Mvar"
+    },
+    {
+      "template_id": "static_var_generator.alarm",
+      "device_type": "static_var_generator",
+      "function": "static_var_generator_alarm",
+      "action": "alarm",
+      "display_name": "发送功率单元过温模拟告警",
+      "capability": "alarm",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "condition": "thermal_alarm == true",
+      "constraints": [
+        {
+          "parameter": "alarm_notified",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "alarm_command",
+      "feedback_point": "alarm_notified_feedback",
+      "simulation_effects": {
+        "state": {
+          "alarm_notified": true
+        }
+      },
+      "value": true
+    },
+    {
+      "template_id": "static_var_generator.acknowledge_alarm",
+      "device_type": "static_var_generator",
+      "function": "static_var_generator_acknowledge_alarm",
+      "action": "acknowledge_alarm",
+      "display_name": "确认功率单元过温告警",
+      "capability": "acknowledge_alarm",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "condition": "alarm_notified == true",
+      "constraints": [
+        {
+          "parameter": "alarm_acknowledged",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "acknowledge_alarm_command",
+      "feedback_point": "alarm_acknowledged_feedback",
+      "simulation_effects": {
+        "state": {
+          "alarm_acknowledged": true
+        }
+      },
+      "value": true
+    },
+    {
+      "template_id": "met_mast.alarm",
+      "device_type": "met_mast",
+      "function": "met_mast_alarm",
+      "action": "alarm",
+      "display_name": "发送阵风模拟告警",
+      "capability": "alarm",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "condition": "gust_alarm == true",
+      "constraints": [
+        {
+          "parameter": "alarm_notified",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "alarm_command",
+      "feedback_point": "alarm_notified_feedback",
+      "simulation_effects": {
+        "state": {
+          "alarm_notified": true
+        }
+      },
+      "value": true
+    },
+    {
+      "template_id": "met_mast.acknowledge_alarm",
+      "device_type": "met_mast",
+      "function": "met_mast_acknowledge_alarm",
+      "action": "acknowledge_alarm",
+      "display_name": "确认阵风告警",
+      "capability": "acknowledge_alarm",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "condition": "alarm_notified == true",
+      "constraints": [
+        {
+          "parameter": "alarm_acknowledged",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "acknowledge_alarm_command",
+      "feedback_point": "alarm_acknowledged_feedback",
+      "simulation_effects": {
+        "state": {
+          "alarm_acknowledged": true
+        }
+      },
+      "value": true
+    },
+    {
+      "template_id": "recloser.trip",
+      "device_type": "recloser",
+      "function": "recloser_trip",
+      "action": "trip",
+      "display_name": "模拟分闸",
+      "capability": "trip",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "condition": "position == closed",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "mechanism_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "trip_circuit_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "trip_command",
+      "feedback_point": "position_feedback",
+      "simulation_effects": {
+        "state": {
+          "position": "open"
+        },
+        "runtime_facts": {
+          "current": 0,
+          "current_b_a": 0,
+          "current_c_a": 0,
+          "residual_current_a": 0,
+          "load_voltage_kv": 0,
+          "overcurrent_pickup": false,
+          "earth_fault_pickup": false,
+          "close_permission": false
+        }
+      },
+      "value": false
+    },
+    {
+      "template_id": "recloser.close",
+      "device_type": "recloser",
+      "function": "recloser_close",
+      "action": "close",
+      "display_name": "模拟合闸",
+      "capability": "close",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "condition": "position == open",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "mechanism_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "close_permission",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "close_circuit_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "fault_cleared",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "overcurrent_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "earth_fault_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "load_voltage_kv",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current_b_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current_c_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "residual_current_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "reclose_in_progress",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "close_command",
+      "feedback_point": "position_feedback",
+      "simulation_effects": {
+        "state": {
+          "position": "closed"
+        },
+        "runtime_facts": {
+          "close_permission": false,
+          "load_voltage_kv": 10.5,
+          "reclose_attempts": 0
+        }
+      },
+      "relation_requirements": [
+        {
+          "role": "sectionalizer",
+          "field": "state.position",
+          "operator": "==",
+          "value": "closed"
+        }
+      ],
+      "value": true
+    },
+    {
+      "template_id": "sectionalizer.open",
+      "device_type": "sectionalizer",
+      "function": "sectionalizer_open",
+      "action": "open",
+      "display_name": "模拟分段隔离",
+      "capability": "open",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "condition": "interruption_count >= counts_to_open",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "mechanism_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "position",
+          "operator": "==",
+          "value": "closed",
+          "role": "precondition"
+        },
+        {
+          "parameter": "counting_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "dead_interval",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "backfeed_present",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "overcurrent_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current_b_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current_c_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "residual_current_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "voltage_kv",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "count_test_mode",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "output_isolated",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "open_command",
+      "feedback_point": "position_feedback",
+      "simulation_effects": {
+        "state": {
+          "position": "open"
+        },
+        "runtime_facts": {
+          "interruption_count": 0,
+          "dead_interval": false
+        }
+      },
+      "relation_requirements": [
+        {
+          "role": "recloser",
+          "field": "state.position",
+          "operator": "==",
+          "value": "open"
+        },
+        {
+          "role": "recloser",
+          "field": "runtime_facts.current",
+          "operator": "==",
+          "value": 0
+        }
+      ],
+      "value": false
+    },
+    {
+      "template_id": "sectionalizer.close",
+      "device_type": "sectionalizer",
+      "function": "sectionalizer_close",
+      "action": "close",
+      "display_name": "模拟恢复合闸",
+      "capability": "close",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "condition": "position == open",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "mechanism_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "close_permission",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "fault_cleared",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "backfeed_present",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "overcurrent_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current_b_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current_c_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "residual_current_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "voltage_kv",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "count_test_mode",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "output_isolated",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "counting_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "close_command",
+      "feedback_point": "position_feedback",
+      "simulation_effects": {
+        "state": {
+          "position": "closed"
+        },
+        "runtime_facts": {
+          "close_permission": false,
+          "interruption_count": 0
+        }
+      },
+      "relation_requirements": [
+        {
+          "role": "recloser",
+          "field": "state.position",
+          "operator": "==",
+          "value": "open"
+        },
+        {
+          "role": "recloser",
+          "field": "runtime_facts.current",
+          "operator": "==",
+          "value": 0
+        }
+      ],
+      "value": true
+    },
+    {
+      "template_id": "fault_indicator.alarm",
+      "device_type": "fault_indicator",
+      "function": "fault_indicator_alarm",
+      "action": "alarm",
+      "display_name": "发送故障指示模拟告警",
+      "capability": "alarm",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "condition": "fault_latched == true",
+      "constraints": [
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "alarm_notified",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "uplink_available",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "alarm_command",
+      "feedback_point": "alarm_notified_feedback",
+      "simulation_effects": {
+        "state": {
+          "alarm_notified": true
+        }
+      },
+      "value": true
+    },
+    {
+      "template_id": "fault_indicator.reset",
+      "device_type": "fault_indicator",
+      "function": "fault_indicator_reset",
+      "action": "reset",
+      "display_name": "复归故障指示",
+      "capability": "reset",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "condition": "fault_latched == true",
+      "constraints": [
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "sensor_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "fault_cleared",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "alarm_notified",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "reset_command",
+      "feedback_point": "fault_latched_feedback",
+      "simulation_effects": {
+        "state": {
+          "fault_latched": false,
+          "flashing": false,
+          "alarm_notified": false,
+          "alarm_acknowledged": false
+        }
+      },
+      "value": false
+    },
+    {
+      "template_id": "wind_turbine.start",
+      "device_type": "wind_turbine",
+      "action": "start",
+      "display_name": "启动风机至待并网状态",
+      "capability": "start",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "wind_turbine_start",
+      "condition": "running == false",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "alarm_active",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "grid_connected",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "startup_permitted",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "power_limit_mw",
+          "operator": ">",
+          "value": 0,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "start_command",
+      "feedback_point": "running_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "running": true
+        },
+        "runtime_facts": {
+          "sync_ready": false
+        }
+      }
+    },
+    {
+      "template_id": "wind_turbine.connect_grid",
+      "device_type": "wind_turbine",
+      "action": "connect_grid",
+      "display_name": "风机并网",
+      "capability": "connect_grid",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "wind_turbine_connect_grid",
+      "condition": "grid_connected == false",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "alarm_active",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "running",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "sync_ready",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "power_limit_mw",
+          "operator": ">",
+          "value": 0,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "connect_grid_command",
+      "feedback_point": "grid_connected_measurement",
+      "value": true,
+      "simulation_effects": {
+        "runtime_facts": {
+          "grid_connected": true
+        }
+      }
+    },
+    {
+      "template_id": "wind_turbine.release_power_limit",
+      "device_type": "wind_turbine",
+      "action": "release_power_limit",
+      "display_name": "解除风机限功率，恢复额定功率上限",
+      "capability": "release_power_limit",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "wind_turbine_release_power_limit",
+      "condition": "power_limit_mw < 10",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "alarm_active",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "running",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "grid_connected",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "curtailment_release_permitted",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "release_power_limit_command",
+      "feedback_point": "power_limit_mw_measurement",
+      "value": true,
+      "simulation_effects": {
+        "runtime_facts": {
+          "power_limit_mw": 10,
+          "power_limited": false,
+          "curtailment_release_permitted": false
+        }
+      }
+    },
+    {
+      "template_id": "wind_turbine.adjust_reactive_power",
+      "device_type": "wind_turbine",
+      "action": "adjust_reactive_power",
+      "display_name": "调整风机无功功率",
+      "capability": "adjust_reactive_power",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "wind_turbine_adjust_reactive_power",
+      "condition": "grid_connected == true",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "alarm_active",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "running",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "reactive_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "adjust_reactive_power_command",
+      "feedback_point": "reactive_setpoint_mvar_feedback",
+      "parameter": "reactive_power_mvar",
+      "parameter_label": "目标无功功率",
+      "parameter_type": "number",
+      "unit": "Mvar",
+      "minimum": -3,
+      "maximum": 3,
+      "simulation_effects": {
+        "state": {
+          "reactive_setpoint_mvar": {
+            "from_parameter": "reactive_power_mvar"
+          }
+        }
+      }
+    },
+    {
+      "template_id": "collector_line.trigger_recording",
+      "device_type": "collector_line",
+      "action": "trigger_recording",
+      "display_name": "触发集电线路故障录波",
+      "capability": "trigger_recording",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "collector_line_trigger_recording",
+      "condition": "record_ready == false",
+      "constraints": [
+        {
+          "parameter": "relay_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "recorder_online",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "record_storage_ok",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "record_required",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "trigger_recording_command",
+      "feedback_point": "record_ready_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "record_ready": true
+        }
+      }
+    },
+    {
+      "template_id": "collector_line.locate_fault",
+      "device_type": "collector_line",
+      "action": "locate_fault",
+      "display_name": "根据故障录波生成集电线路测距报告",
+      "capability": "locate_fault",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "collector_line_locate_fault",
+      "condition": "record_ready == true",
+      "constraints": [
+        {
+          "parameter": "location_report_ready",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "location_inputs_valid",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "relay_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "locate_fault_command",
+      "feedback_point": "location_report_ready_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "location_report_ready": true
+        }
+      }
+    },
+    {
+      "template_id": "collector_line.start_pq_monitor",
+      "device_type": "collector_line",
+      "action": "start_pq_monitor",
+      "display_name": "启动电能质量监测",
+      "capability": "start_pq_monitor",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "collector_line_start_pq_monitor",
+      "condition": "pq_monitoring == false",
+      "constraints": [
+        {
+          "parameter": "pq_monitor_online",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "energized",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "start_pq_monitor_command",
+      "feedback_point": "pq_monitoring_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "pq_monitoring": true
+        }
+      }
+    },
+    {
+      "template_id": "collector_line.stop_pq_monitor",
+      "device_type": "collector_line",
+      "action": "stop_pq_monitor",
+      "display_name": "停止电能质量监测",
+      "capability": "stop_pq_monitor",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "collector_line_stop_pq_monitor",
+      "condition": "pq_monitoring == true",
+      "constraints": [
+        {
+          "parameter": "pq_monitor_online",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "overcurrent_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "earth_fault_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "stop_pq_monitor_command",
+      "feedback_point": "pq_monitoring_feedback",
+      "value": false,
+      "simulation_effects": {
+        "state": {
+          "pq_monitoring": false
+        }
+      }
+    },
+    {
+      "template_id": "submarine_cable.scan_temperature",
+      "device_type": "submarine_cable",
+      "action": "scan_temperature",
+      "display_name": "扫描海缆全线温度剖面",
+      "capability": "scan_temperature",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "submarine_cable_scan_temperature",
+      "condition": "thermal_profile_ready == false",
+      "constraints": [
+        {
+          "parameter": "dts_online",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "dts_controller_online",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "scan_temperature_command",
+      "feedback_point": "thermal_profile_ready_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "thermal_profile_ready": true
+        }
+      }
+    },
+    {
+      "template_id": "submarine_cable.set_scan_interval",
+      "device_type": "submarine_cable",
+      "action": "set_scan_interval",
+      "display_name": "调整海缆测温扫描周期",
+      "capability": "set_scan_interval",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "submarine_cable_set_scan_interval",
+      "condition": "dts_online == true",
+      "constraints": [
+        {
+          "parameter": "dts_controller_online",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "set_scan_interval_command",
+      "feedback_point": "scan_interval_s_feedback",
+      "parameter": "scan_interval_s",
+      "parameter_label": "测温扫描周期",
+      "parameter_type": "integer",
+      "unit": "s",
+      "minimum": 10,
+      "maximum": 600,
+      "simulation_effects": {
+        "state": {
+          "scan_interval_s": {
+            "from_parameter": "scan_interval_s"
+          }
+        }
+      }
+    },
+    {
+      "template_id": "submarine_cable.switch_to_backup_fiber",
+      "device_type": "submarine_cable",
+      "action": "switch_to_backup_fiber",
+      "display_name": "切换至备用测温光纤",
+      "capability": "switch_to_backup_fiber",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "submarine_cable_switch_to_backup_fiber",
+      "condition": "backup_fiber_active == false",
+      "constraints": [
+        {
+          "parameter": "primary_fiber_healthy",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "backup_fiber_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "dts_controller_online",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "switch_to_backup_fiber_command",
+      "feedback_point": "backup_fiber_active_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "backup_fiber_active": true,
+          "thermal_profile_ready": false,
+          "ampacity_report_ready": false
+        },
+        "runtime_facts": {
+          "dts_online": true
+        }
+      }
+    },
+    {
+      "template_id": "submarine_cable.assess_ampacity",
+      "device_type": "submarine_cable",
+      "action": "assess_ampacity",
+      "display_name": "根据温度剖面生成动态载流量评估报告",
+      "capability": "assess_ampacity",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "submarine_cable_assess_ampacity",
+      "condition": "thermal_profile_ready == true",
+      "constraints": [
+        {
+          "parameter": "dts_online",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "dts_controller_online",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "thermal_model_ready",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "ampacity_report_ready",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "assess_ampacity_command",
+      "feedback_point": "ampacity_report_ready_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "ampacity_report_ready": true
+        }
+      }
+    },
+    {
+      "template_id": "offshore_breaker.charge_spring",
+      "device_type": "breaker",
+      "action": "charge_spring",
+      "display_name": "启动断路器弹簧储能",
+      "capability": "charge_spring",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "offshore_breaker_charge_spring",
+      "condition": "spring_charged == false",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": 1,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "charge_motor_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "charge_power_available",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "position",
+          "operator": "==",
+          "value": "open",
+          "role": "precondition"
+        },
+        {
+          "parameter": "protection_lockout",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "charge_spring_command",
+      "feedback_point": "spring_charged_measurement",
+      "value": true,
+      "simulation_effects": {
+        "runtime_facts": {
+          "spring_charged": true
+        }
+      }
+    },
+    {
+      "template_id": "offshore_breaker.start_heater",
+      "device_type": "breaker",
+      "action": "start_heater",
+      "display_name": "启动机构箱防凝露加热",
+      "capability": "start_heater",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "offshore_breaker_start_heater",
+      "condition": "cabinet_heater_running == false",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": 1,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "heater_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "condensation_risk",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "start_heater_command",
+      "feedback_point": "cabinet_heater_running_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "cabinet_heater_running": true
+        }
+      }
+    },
+    {
+      "template_id": "offshore_breaker.stop_heater",
+      "device_type": "breaker",
+      "action": "stop_heater",
+      "display_name": "停止机构箱防凝露加热",
+      "capability": "stop_heater",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "offshore_breaker_stop_heater",
+      "condition": "cabinet_heater_running == true",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": 1,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "heater_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "condensation_risk",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "stop_heater_command",
+      "feedback_point": "cabinet_heater_running_feedback",
+      "value": false,
+      "simulation_effects": {
+        "state": {
+          "cabinet_heater_running": false
+        }
+      }
+    },
+    {
+      "template_id": "offshore_breaker.diagnose_mechanism",
+      "device_type": "breaker",
+      "action": "diagnose_mechanism",
+      "display_name": "生成断路器机构状态诊断报告",
+      "capability": "diagnose_mechanism",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "offshore_breaker_diagnose_mechanism",
+      "condition": "diagnostic_report_ready == false",
+      "constraints": [
+        {
+          "parameter": "monitor_online",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "diagnose_mechanism_command",
+      "feedback_point": "diagnostic_report_ready_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "diagnostic_report_ready": true
+        }
+      }
+    },
+    {
+      "template_id": "step_up_transformer.start_cooling",
+      "device_type": "step_up_transformer",
+      "action": "start_cooling",
+      "display_name": "启动主冷却组强迫风冷",
+      "capability": "start_cooling",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "step_up_transformer_start_cooling",
+      "condition": "cooling_running == false",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "energized",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "differential_operated",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "gas_relay_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "cooling_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "backup_cooling_running",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "start_cooling_command",
+      "feedback_point": "cooling_running_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "cooling_running": true
+        }
+      }
+    },
+    {
+      "template_id": "step_up_transformer.stop_cooling",
+      "device_type": "step_up_transformer",
+      "action": "stop_cooling",
+      "display_name": "停止主冷却组强迫风冷",
+      "capability": "stop_cooling",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "step_up_transformer_stop_cooling",
+      "condition": "cooling_running == true",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "energized",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "differential_operated",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "gas_relay_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "thermal_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "cooling_stop_permitted",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "stop_cooling_command",
+      "feedback_point": "cooling_running_feedback",
+      "value": false,
+      "simulation_effects": {
+        "state": {
+          "cooling_running": false
+        }
+      }
+    },
+    {
+      "template_id": "step_up_transformer.start_backup_cooling",
+      "device_type": "step_up_transformer",
+      "action": "start_backup_cooling",
+      "display_name": "启动备用冷却组",
+      "capability": "start_backup_cooling",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "step_up_transformer_start_backup_cooling",
+      "condition": "backup_cooling_running == false",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "energized",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "differential_operated",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "gas_relay_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "backup_cooling_available",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "cooling_running",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "cooling_healthy",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "start_backup_cooling_command",
+      "feedback_point": "backup_cooling_running_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "backup_cooling_running": true
+        }
+      }
+    },
+    {
+      "template_id": "step_up_transformer.raise",
+      "device_type": "step_up_transformer",
+      "action": "raise",
+      "display_name": "分接开关升一档",
+      "capability": "raise",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "step_up_transformer_raise",
+      "condition": "tap_position < 17",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "energized",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "differential_operated",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "gas_relay_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "thermal_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "tap_permission",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "tap_busy",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "auto_voltage_control",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "raise_command",
+      "feedback_point": "tap_position_measurement",
+      "value": true,
+      "simulation_effects": {
+        "runtime_facts": {
+          "tap_position": {
+            "increment": 1
+          }
+        }
+      }
+    },
+    {
+      "template_id": "step_up_transformer.lower",
+      "device_type": "step_up_transformer",
+      "action": "lower",
+      "display_name": "分接开关降一档",
+      "capability": "lower",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "step_up_transformer_lower",
+      "condition": "tap_position > 1",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "energized",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "differential_operated",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "gas_relay_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "thermal_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "tap_permission",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "tap_busy",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "auto_voltage_control",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "lower_command",
+      "feedback_point": "tap_position_measurement",
+      "value": true,
+      "simulation_effects": {
+        "runtime_facts": {
+          "tap_position": {
+            "increment": -1
+          }
+        }
+      }
+    },
+    {
+      "template_id": "step_up_transformer.set_tap",
+      "device_type": "step_up_transformer",
+      "action": "set_tap",
+      "display_name": "设定分接开关目标档位",
+      "capability": "set_tap",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "step_up_transformer_set_tap",
+      "condition": "auto_voltage_control == false",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "energized",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "differential_operated",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "gas_relay_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "thermal_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "tap_permission",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "tap_busy",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "set_tap_command",
+      "feedback_point": "tap_position_measurement",
+      "parameter": "tap_position",
+      "parameter_label": "目标档位",
+      "parameter_type": "integer",
+      "unit": "档",
+      "minimum": 1,
+      "maximum": 17,
+      "simulation_effects": {
+        "runtime_facts": {
+          "tap_position": {
+            "from_parameter": "tap_position"
+          }
+        }
+      }
+    },
+    {
+      "template_id": "step_up_transformer.enable_auto_voltage",
+      "device_type": "step_up_transformer",
+      "action": "enable_auto_voltage",
+      "display_name": "投入自动调压",
+      "capability": "enable_auto_voltage",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "step_up_transformer_enable_auto_voltage",
+      "condition": "auto_voltage_control == false",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "energized",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "differential_operated",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "gas_relay_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "thermal_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "tap_permission",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "tap_busy",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "avr_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "enable_auto_voltage_command",
+      "feedback_point": "auto_voltage_control_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "auto_voltage_control": true
+        }
+      }
+    },
+    {
+      "template_id": "step_up_transformer.disable_auto_voltage",
+      "device_type": "step_up_transformer",
+      "action": "disable_auto_voltage",
+      "display_name": "切回手动调压",
+      "capability": "disable_auto_voltage",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "step_up_transformer_disable_auto_voltage",
+      "condition": "auto_voltage_control == true",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "tap_busy",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "disable_auto_voltage_command",
+      "feedback_point": "auto_voltage_control_feedback",
+      "value": false,
+      "simulation_effects": {
+        "state": {
+          "auto_voltage_control": false
+        }
+      }
+    },
+    {
+      "template_id": "static_var_generator.start",
+      "device_type": "static_var_generator",
+      "action": "start",
+      "display_name": "启动静止无功发生器并网运行",
+      "capability": "start",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "static_var_generator_start",
+      "condition": "running == false",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "cooling_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "thermal_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "protection_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "grid_connected",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "startup_permitted",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "start_command",
+      "feedback_point": "running_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "running": true,
+          "grid_connected": true
+        },
+        "runtime_facts": {
+          "startup_permitted": false
+        }
+      }
+    },
+    {
+      "template_id": "static_var_generator.stop",
+      "device_type": "static_var_generator",
+      "action": "stop",
+      "display_name": "停止静止无功发生器运行",
+      "capability": "stop",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "static_var_generator_stop",
+      "condition": "running == true",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "shutdown_permitted",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "stop_command",
+      "feedback_point": "running_feedback",
+      "value": false,
+      "simulation_effects": {
+        "state": {
+          "running": false,
+          "grid_connected": false
+        },
+        "runtime_facts": {
+          "current": 0,
+          "measured_reactive_power_mvar": 0,
+          "active_loss_mw": 0,
+          "shutdown_permitted": false
+        }
+      }
+    },
+    {
+      "template_id": "static_var_generator.set_constant_q_mode",
+      "device_type": "static_var_generator",
+      "action": "set_constant_q_mode",
+      "display_name": "切换至定无功模式",
+      "capability": "set_constant_q_mode",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "static_var_generator_set_constant_q_mode",
+      "condition": "constant_q_mode == false",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "cooling_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "thermal_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "protection_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "running",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "grid_connected",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "set_constant_q_mode_command",
+      "feedback_point": "constant_q_mode_measurement",
+      "value": true,
+      "simulation_effects": {
+        "runtime_facts": {
+          "constant_q_mode": true,
+          "constant_voltage_mode": false,
+          "constant_pf_mode": false
+        }
+      }
+    },
+    {
+      "template_id": "static_var_generator.set_constant_voltage_mode",
+      "device_type": "static_var_generator",
+      "action": "set_constant_voltage_mode",
+      "display_name": "切换至定电压模式",
+      "capability": "set_constant_voltage_mode",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "static_var_generator_set_constant_voltage_mode",
+      "condition": "constant_voltage_mode == false",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "cooling_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "thermal_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "protection_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "running",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "grid_connected",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "set_constant_voltage_mode_command",
+      "feedback_point": "constant_voltage_mode_measurement",
+      "value": true,
+      "simulation_effects": {
+        "runtime_facts": {
+          "constant_voltage_mode": true,
+          "constant_q_mode": false,
+          "constant_pf_mode": false
+        }
+      }
+    },
+    {
+      "template_id": "static_var_generator.set_constant_pf_mode",
+      "device_type": "static_var_generator",
+      "action": "set_constant_pf_mode",
+      "display_name": "切换至定功率因数模式",
+      "capability": "set_constant_pf_mode",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "static_var_generator_set_constant_pf_mode",
+      "condition": "constant_pf_mode == false",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "cooling_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "thermal_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "protection_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "running",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "grid_connected",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "set_constant_pf_mode_command",
+      "feedback_point": "constant_pf_mode_measurement",
+      "value": true,
+      "simulation_effects": {
+        "runtime_facts": {
+          "constant_pf_mode": true,
+          "constant_q_mode": false,
+          "constant_voltage_mode": false
+        }
+      }
+    },
+    {
+      "template_id": "static_var_generator.regulate_voltage",
+      "device_type": "static_var_generator",
+      "action": "regulate_voltage",
+      "display_name": "调整并网点目标电压",
+      "capability": "regulate_voltage",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "static_var_generator_regulate_voltage",
+      "condition": "constant_voltage_mode == true",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "cooling_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "thermal_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "protection_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "running",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "grid_connected",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "constant_q_mode",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "constant_pf_mode",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "regulate_voltage_command",
+      "feedback_point": "voltage_setpoint_kv_feedback",
+      "parameter": "voltage_kv",
+      "parameter_label": "目标电压",
+      "parameter_type": "number",
+      "unit": "kV",
+      "minimum": 33.25,
+      "maximum": 36.75,
+      "simulation_effects": {
+        "state": {
+          "voltage_setpoint_kv": {
+            "from_parameter": "voltage_kv"
+          }
+        }
+      }
+    },
+    {
+      "template_id": "static_var_generator.set_power_factor",
+      "device_type": "static_var_generator",
+      "action": "set_power_factor",
+      "display_name": "设定目标功率因数",
+      "capability": "set_power_factor",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "static_var_generator_set_power_factor",
+      "condition": "constant_pf_mode == true",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "cooling_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "thermal_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "protection_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "running",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "grid_connected",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "constant_q_mode",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "constant_voltage_mode",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "set_power_factor_command",
+      "feedback_point": "power_factor_target_feedback",
+      "parameter": "power_factor_target",
+      "parameter_label": "目标功率因数",
+      "parameter_type": "number",
+      "unit": "",
+      "minimum": 0.9,
+      "maximum": 1,
+      "simulation_effects": {
+        "state": {
+          "power_factor_target": {
+            "from_parameter": "power_factor_target"
+          }
+        }
+      }
+    },
+    {
+      "template_id": "static_var_generator.start_backup_pump",
+      "device_type": "static_var_generator",
+      "action": "start_backup_pump",
+      "display_name": "启动备用冷却泵",
+      "capability": "start_backup_pump",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "static_var_generator_start_backup_pump",
+      "condition": "backup_pump_running == false",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "main_pump_healthy",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "backup_pump_available",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "start_backup_pump_command",
+      "feedback_point": "backup_pump_running_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "backup_pump_running": true
+        }
+      }
+    },
+    {
+      "template_id": "static_var_generator.reset",
+      "device_type": "static_var_generator",
+      "action": "reset",
+      "display_name": "故障消除后复归保护闭锁",
+      "capability": "reset",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "static_var_generator_reset",
+      "condition": "protection_lockout == true",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "reset_permitted",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "fault_cleared",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "cooling_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "thermal_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "running",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "grid_connected",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "reset_command",
+      "feedback_point": "protection_lockout_measurement",
+      "value": true,
+      "simulation_effects": {
+        "runtime_facts": {
+          "protection_lockout": false,
+          "reset_permitted": false
+        }
+      }
+    },
+    {
+      "template_id": "met_mast.start_acquisition",
+      "device_type": "met_mast",
+      "action": "start_acquisition",
+      "display_name": "启动测风数据采集",
+      "capability": "start_acquisition",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "met_mast_start_acquisition",
+      "condition": "acquisition_running == false",
+      "constraints": [
+        {
+          "parameter": "logger_online",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "anemometer_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "start_acquisition_command",
+      "feedback_point": "acquisition_running_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "acquisition_running": true
+        }
+      }
+    },
+    {
+      "template_id": "met_mast.stop_acquisition",
+      "device_type": "met_mast",
+      "action": "stop_acquisition",
+      "display_name": "暂停测风数据采集",
+      "capability": "stop_acquisition",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "met_mast_stop_acquisition",
+      "condition": "acquisition_running == true",
+      "constraints": [
+        {
+          "parameter": "logger_online",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "pause_permitted",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "gust_alarm",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "stop_acquisition_command",
+      "feedback_point": "acquisition_running_feedback",
+      "value": false,
+      "simulation_effects": {
+        "state": {
+          "acquisition_running": false,
+          "data_valid": false
+        }
+      }
+    },
+    {
+      "template_id": "met_mast.set_sampling_interval",
+      "device_type": "met_mast",
+      "action": "set_sampling_interval",
+      "display_name": "设置采集器采样周期",
+      "capability": "set_sampling_interval",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "met_mast_set_sampling_interval",
+      "condition": "acquisition_running == true",
+      "constraints": [
+        {
+          "parameter": "logger_online",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "set_sampling_interval_command",
+      "feedback_point": "sampling_interval_s_feedback",
+      "parameter": "sampling_interval_s",
+      "parameter_label": "采样周期",
+      "parameter_type": "integer",
+      "unit": "s",
+      "minimum": 1,
+      "maximum": 10,
+      "simulation_effects": {
+        "state": {
+          "sampling_interval_s": {
+            "from_parameter": "sampling_interval_s"
+          }
+        }
+      }
+    },
+    {
+      "template_id": "met_mast.start_heating",
+      "device_type": "met_mast",
+      "action": "start_heating",
+      "display_name": "启动风速仪加热",
+      "capability": "start_heating",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "met_mast_start_heating",
+      "condition": "heater_running == false",
+      "constraints": [
+        {
+          "parameter": "logger_online",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "heater_available",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "icing_detected",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "start_heating_command",
+      "feedback_point": "heater_running_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "heater_running": true
+        }
+      }
+    },
+    {
+      "template_id": "met_mast.stop_heating",
+      "device_type": "met_mast",
+      "action": "stop_heating",
+      "display_name": "停止风速仪加热",
+      "capability": "stop_heating",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "met_mast_stop_heating",
+      "condition": "heater_running == true",
+      "constraints": [
+        {
+          "parameter": "logger_online",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "icing_detected",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "stop_heating_command",
+      "feedback_point": "heater_running_feedback",
+      "value": false,
+      "simulation_effects": {
+        "state": {
+          "heater_running": false
+        }
+      }
+    },
+    {
+      "template_id": "met_mast.switch_anemometer",
+      "device_type": "met_mast",
+      "action": "switch_anemometer",
+      "display_name": "切换至备用风速仪",
+      "capability": "switch_anemometer",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "met_mast_switch_anemometer",
+      "condition": "backup_anemometer_active == false",
+      "constraints": [
+        {
+          "parameter": "logger_online",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "anemometer_healthy",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "backup_anemometer_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "switch_anemometer_command",
+      "feedback_point": "backup_anemometer_active_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "backup_anemometer_active": true
+        }
+      }
+    },
+    {
+      "template_id": "met_mast.backfill_data",
+      "device_type": "met_mast",
+      "action": "backfill_data",
+      "display_name": "请求补传缺失的测风记录",
+      "capability": "backfill_data",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "met_mast_backfill_data",
+      "condition": "pending_records > 0",
+      "constraints": [
+        {
+          "parameter": "logger_online",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "backfill_requested",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "backfill_data_command",
+      "feedback_point": "backfill_requested_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "backfill_requested": true
+        }
+      }
+    },
+    {
+      "template_id": "met_mast.sync_clock",
+      "device_type": "met_mast",
+      "action": "sync_clock",
+      "display_name": "同步采集器时钟",
+      "capability": "sync_clock",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "met_mast_sync_clock",
+      "condition": "clock_offset_s != 0",
+      "constraints": [
+        {
+          "parameter": "logger_online",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "time_source_valid",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "sync_clock_command",
+      "feedback_point": "clock_offset_s_measurement",
+      "value": true,
+      "simulation_effects": {
+        "runtime_facts": {
+          "clock_offset_s": 0
+        }
+      }
+    },
+    {
+      "template_id": "met_mast.self_test",
+      "device_type": "met_mast",
+      "action": "self_test",
+      "display_name": "请求测风设备自检",
+      "capability": "self_test",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "met_mast_self_test",
+      "condition": "self_test_requested == false",
+      "constraints": [
+        {
+          "parameter": "logger_online",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "self_test_command",
+      "feedback_point": "self_test_requested_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "self_test_requested": true
+        }
+      }
+    },
+    {
+      "template_id": "offshore_breaker.trip",
+      "device_type": "breaker",
+      "action": "trip",
+      "display_name": "分闸",
+      "capability": "trip",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "offshore_breaker_trip",
+      "condition": "remote_control_enabled == 1",
+      "constraints": [
+        {
+          "parameter": "trip_permission",
+          "operator": "==",
+          "value": 1,
+          "role": "precondition"
+        },
+        {
+          "parameter": "position",
+          "operator": "==",
+          "value": "closed",
+          "role": "precondition"
+        },
+        {
+          "parameter": "trip_circuit_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "trip_command",
+      "feedback_point": "position_feedback",
+      "simulation_effects": {
+        "state": {
+          "position": "open"
+        },
+        "runtime_facts": {
+          "current": 0,
+          "breaker_closed": 0,
+          "voltage_present": 0,
+          "close_permission": 0,
+          "restoration_interlock_ok": false
+        }
+      },
+      "value": false
+    },
+    {
+      "template_id": "protection_relay.earth_fault_alarm",
+      "device_type": "protection_relay",
+      "action": "earth_fault_alarm",
+      "display_name": "上送接地故障告警",
+      "capability": "earth_fault_alarm",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "protection_relay_earth_fault_alarm",
+      "condition": "earth_fault_pickup == true",
+      "constraints": [
+        {
+          "parameter": "relay_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "earth_alarm_notified",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "earth_fault_alarm_command",
+      "feedback_point": "earth_alarm_notified_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "earth_alarm_notified": true
+        }
+      }
+    },
+    {
+      "template_id": "protection_relay.trigger_recording",
+      "device_type": "protection_relay",
+      "action": "trigger_recording",
+      "display_name": "触发保护故障录波",
+      "capability": "trigger_recording",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "protection_relay_trigger_recording",
+      "condition": "disturbance_record_ready == false",
+      "constraints": [
+        {
+          "parameter": "relay_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "recorder_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "recorder_storage_available",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "trigger_recording_command",
+      "feedback_point": "disturbance_record_ready_measurement",
+      "value": true,
+      "simulation_effects": {
+        "runtime_facts": {
+          "disturbance_record_ready": true
+        },
+        "state": {
+          "recording_uploaded": false
+        }
+      }
+    },
+    {
+      "template_id": "protection_relay.upload_recording",
+      "device_type": "protection_relay",
+      "action": "upload_recording",
+      "display_name": "上送保护故障录波",
+      "capability": "upload_recording",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "protection_relay_upload_recording",
+      "condition": "disturbance_record_ready == true",
+      "constraints": [
+        {
+          "parameter": "relay_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "recorder_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "recording_uploaded",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "upload_recording_command",
+      "feedback_point": "recording_uploaded_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "recording_uploaded": true
+        }
+      }
+    },
+    {
+      "template_id": "protection_relay.reset_target",
+      "device_type": "protection_relay",
+      "action": "reset_target",
+      "display_name": "复归保护动作信号",
+      "capability": "reset_target",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "protection_relay_reset_target",
+      "condition": "target_latched == true",
+      "constraints": [
+        {
+          "parameter": "relay_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "overcurrent_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "earth_fault_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "trip_output",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "breaker_failure_operated",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "fault_cleared",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "reset_permission",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "recording_uploaded",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "reset_target_command",
+      "feedback_point": "target_latched_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "target_latched": false
+        },
+        "runtime_facts": {
+          "reset_permission": false
+        }
+      },
+      "relation_requirements": [
+        {
+          "role": "recloser",
+          "field": "state.position",
+          "operator": "==",
+          "value": "open"
+        },
+        {
+          "role": "recloser",
+          "field": "runtime_facts.fault_cleared",
+          "operator": "==",
+          "value": true
+        }
+      ]
+    },
+    {
+      "template_id": "protection_relay.sync_clock",
+      "device_type": "protection_relay",
+      "action": "sync_clock",
+      "display_name": "同步保护装置时钟",
+      "capability": "sync_clock",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "protection_relay_sync_clock",
+      "condition": "clock_synchronized == false",
+      "constraints": [
+        {
+          "parameter": "relay_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "time_source_valid",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "overcurrent_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "earth_fault_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "trip_output",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "sync_clock_command",
+      "feedback_point": "clock_synchronized_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "clock_synchronized": true
+        },
+        "runtime_facts": {
+          "clock_offset_ms": 0
+        }
+      }
+    },
+    {
+      "template_id": "protection_relay.check_trip_circuit",
+      "device_type": "protection_relay",
+      "action": "check_trip_circuit",
+      "display_name": "检查跳闸回路监视信号",
+      "capability": "check_trip_circuit",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "protection_relay_check_trip_circuit",
+      "condition": "trip_circuit_checked == false",
+      "constraints": [
+        {
+          "parameter": "relay_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "overcurrent_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "earth_fault_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "trip_output",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "breaker_failure_operated",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "check_trip_circuit_command",
+      "feedback_point": "trip_circuit_checked_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "trip_circuit_checked": true
+        }
+      }
+    },
+    {
+      "template_id": "recloser.block_reclosing",
+      "device_type": "recloser",
+      "action": "block_reclosing",
+      "display_name": "退出自动重合闸",
+      "capability": "block_reclosing",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "recloser_block_reclosing",
+      "condition": "auto_reclose_enabled == true",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "position",
+          "operator": "==",
+          "value": "open",
+          "role": "precondition"
+        },
+        {
+          "parameter": "current",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current_b_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current_c_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "residual_current_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "load_voltage_kv",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "reclose_in_progress",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "mode_change_permission",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "close_permission",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "block_reclosing_command",
+      "feedback_point": "auto_reclose_enabled_feedback",
+      "value": false,
+      "simulation_effects": {
+        "state": {
+          "auto_reclose_enabled": false
+        },
+        "runtime_facts": {
+          "mode_change_permission": false
+        }
+      }
+    },
+    {
+      "template_id": "recloser.enable_reclosing",
+      "device_type": "recloser",
+      "action": "enable_reclosing",
+      "display_name": "投入自动重合闸",
+      "capability": "enable_reclosing",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "recloser_enable_reclosing",
+      "condition": "auto_reclose_enabled == false",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "position",
+          "operator": "==",
+          "value": "open",
+          "role": "precondition"
+        },
+        {
+          "parameter": "current",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current_b_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current_c_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "residual_current_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "load_voltage_kv",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "reclose_in_progress",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "overcurrent_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "earth_fault_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "fault_cleared",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "mechanism_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "close_circuit_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "trip_circuit_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "mode_change_permission",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "reclose_attempts",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "enable_reclosing_command",
+      "feedback_point": "auto_reclose_enabled_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "auto_reclose_enabled": true
+        },
+        "runtime_facts": {
+          "mode_change_permission": false
+        }
+      },
+      "relation_requirements": [
+        {
+          "role": "sectionalizer",
+          "field": "state.position",
+          "operator": "==",
+          "value": "closed"
+        },
+        {
+          "role": "sectionalizer",
+          "field": "state.counting_enabled",
+          "operator": "==",
+          "value": true
+        },
+        {
+          "role": "sectionalizer",
+          "field": "runtime_facts.fault_cleared",
+          "operator": "==",
+          "value": true
+        },
+        {
+          "role": "sectionalizer",
+          "field": "runtime_facts.backfeed_present",
+          "operator": "==",
+          "value": false
+        }
+      ]
+    },
+    {
+      "template_id": "recloser.reset_lockout",
+      "device_type": "recloser",
+      "action": "reset_lockout",
+      "display_name": "复归重合失败闭锁",
+      "capability": "reset_lockout",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "recloser_reset_lockout",
+      "condition": "lockout == true",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "position",
+          "operator": "==",
+          "value": "open",
+          "role": "precondition"
+        },
+        {
+          "parameter": "current",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current_b_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current_c_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "residual_current_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "load_voltage_kv",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "reclose_in_progress",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "overcurrent_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "earth_fault_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "fault_cleared",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "lockout_reset_permission",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "close_permission",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "sequence_uploaded",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "mechanism_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "trip_circuit_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "close_circuit_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "reset_lockout_command",
+      "feedback_point": "lockout_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "lockout": false
+        },
+        "runtime_facts": {
+          "lockout_reset_permission": false,
+          "reclose_attempts": 0
+        }
+      }
+    },
+    {
+      "template_id": "recloser.test_battery",
+      "device_type": "recloser",
+      "action": "test_battery",
+      "display_name": "执行后备电池带载测试",
+      "capability": "test_battery",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "recloser_test_battery",
+      "condition": "battery_test_completed == false",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "overcurrent_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "earth_fault_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "aux_supply_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "battery_connected",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "reclose_in_progress",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "position",
+          "operator": "==",
+          "value": "closed",
+          "role": "precondition"
+        }
+      ],
+      "command_point": "test_battery_command",
+      "feedback_point": "battery_test_completed_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "battery_test_completed": true
+        }
+      }
+    },
+    {
+      "template_id": "recloser.upload_sequence",
+      "device_type": "recloser",
+      "action": "upload_sequence",
+      "display_name": "上送重合闸事件顺序记录",
+      "capability": "upload_sequence",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "recloser_upload_sequence",
+      "condition": "sequence_available == true",
+      "constraints": [
+        {
+          "parameter": "sequence_uploaded",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "upload_sequence_command",
+      "feedback_point": "sequence_uploaded_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "sequence_uploaded": true
+        }
+      }
+    },
+    {
+      "template_id": "sectionalizer.reset_count",
+      "device_type": "sectionalizer",
+      "action": "reset_count",
+      "display_name": "复归残余失电计数",
+      "capability": "reset_count",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "sectionalizer_reset_count",
+      "condition": "interruption_count > 0",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current_b_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current_c_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "residual_current_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "voltage_kv",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "backfeed_present",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "overcurrent_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "fault_cleared",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "dead_interval",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "close_permission",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "count_test_mode",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "count_reset_permission",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "count_log_uploaded",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "reset_count_command",
+      "feedback_point": "interruption_count_measurement",
+      "value": true,
+      "simulation_effects": {
+        "runtime_facts": {
+          "interruption_count": 0,
+          "count_reset_permission": false
+        }
+      },
+      "relation_requirements": [
+        {
+          "role": "recloser",
+          "field": "state.position",
+          "operator": "==",
+          "value": "open"
+        },
+        {
+          "role": "recloser",
+          "field": "runtime_facts.load_voltage_kv",
+          "operator": "==",
+          "value": 0
+        },
+        {
+          "role": "recloser",
+          "field": "runtime_facts.current",
+          "operator": "==",
+          "value": 0
+        },
+        {
+          "role": "recloser",
+          "field": "runtime_facts.reclose_in_progress",
+          "operator": "==",
+          "value": false
+        },
+        {
+          "role": "recloser",
+          "field": "runtime_facts.close_permission",
+          "operator": "==",
+          "value": false
+        }
+      ]
+    },
+    {
+      "template_id": "sectionalizer.enter_count_test",
+      "device_type": "sectionalizer",
+      "action": "enter_count_test",
+      "display_name": "进入失电计数校验模式",
+      "capability": "enter_count_test",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "sectionalizer_enter_count_test",
+      "condition": "count_test_mode == false",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current_b_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current_c_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "residual_current_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "voltage_kv",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "backfeed_present",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "overcurrent_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "fault_cleared",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "dead_interval",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "close_permission",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "position",
+          "operator": "==",
+          "value": "open",
+          "role": "precondition"
+        },
+        {
+          "parameter": "test_permission",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "output_isolated",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "interruption_count",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "counting_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "enter_count_test_command",
+      "feedback_point": "count_test_mode_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "count_test_mode": true,
+          "test_count": 0
+        }
+      },
+      "relation_requirements": [
+        {
+          "role": "recloser",
+          "field": "state.position",
+          "operator": "==",
+          "value": "open"
+        },
+        {
+          "role": "recloser",
+          "field": "runtime_facts.load_voltage_kv",
+          "operator": "==",
+          "value": 0
+        },
+        {
+          "role": "recloser",
+          "field": "runtime_facts.current",
+          "operator": "==",
+          "value": 0
+        },
+        {
+          "role": "recloser",
+          "field": "runtime_facts.reclose_in_progress",
+          "operator": "==",
+          "value": false
+        },
+        {
+          "role": "recloser",
+          "field": "runtime_facts.close_permission",
+          "operator": "==",
+          "value": false
+        },
+        {
+          "role": "recloser",
+          "field": "state.auto_reclose_enabled",
+          "operator": "==",
+          "value": false
+        }
+      ]
+    },
+    {
+      "template_id": "sectionalizer.test_count",
+      "device_type": "sectionalizer",
+      "action": "test_count",
+      "display_name": "模拟一次失电计数脉冲",
+      "capability": "test_count",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "sectionalizer_test_count",
+      "condition": "count_test_mode == true",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "maintenance_lockout",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current_b_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "current_c_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "residual_current_a",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "voltage_kv",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "backfeed_present",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "overcurrent_pickup",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "fault_cleared",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "dead_interval",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "close_permission",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "position",
+          "operator": "==",
+          "value": "open",
+          "role": "precondition"
+        },
+        {
+          "parameter": "test_permission",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "output_isolated",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "interruption_count",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        },
+        {
+          "parameter": "test_count",
+          "operator": "==",
+          "value": 0,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "test_count_command",
+      "feedback_point": "test_count_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "test_count": 1
+        }
+      },
+      "relation_requirements": [
+        {
+          "role": "recloser",
+          "field": "state.position",
+          "operator": "==",
+          "value": "open"
+        },
+        {
+          "role": "recloser",
+          "field": "runtime_facts.load_voltage_kv",
+          "operator": "==",
+          "value": 0
+        },
+        {
+          "role": "recloser",
+          "field": "runtime_facts.current",
+          "operator": "==",
+          "value": 0
+        },
+        {
+          "role": "recloser",
+          "field": "runtime_facts.reclose_in_progress",
+          "operator": "==",
+          "value": false
+        },
+        {
+          "role": "recloser",
+          "field": "runtime_facts.close_permission",
+          "operator": "==",
+          "value": false
+        },
+        {
+          "role": "recloser",
+          "field": "state.auto_reclose_enabled",
+          "operator": "==",
+          "value": false
+        }
+      ]
+    },
+    {
+      "template_id": "sectionalizer.exit_count_test",
+      "device_type": "sectionalizer",
+      "action": "exit_count_test",
+      "display_name": "退出失电计数校验模式",
+      "capability": "exit_count_test",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "sectionalizer_exit_count_test",
+      "condition": "count_test_mode == true",
+      "constraints": [
+        {
+          "parameter": "remote_control_enabled",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "exit_count_test_command",
+      "feedback_point": "count_test_mode_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "count_test_mode": false
+        },
+        "runtime_facts": {
+          "test_permission": false
+        }
+      }
+    },
+    {
+      "template_id": "sectionalizer.upload_count_log",
+      "device_type": "sectionalizer",
+      "action": "upload_count_log",
+      "display_name": "上送失电计数记录",
+      "capability": "upload_count_log",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "sectionalizer_upload_count_log",
+      "condition": "count_log_available == true",
+      "constraints": [
+        {
+          "parameter": "count_log_uploaded",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "upload_count_log_command",
+      "feedback_point": "count_log_uploaded_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "count_log_uploaded": true
+        }
+      }
+    },
+    {
+      "template_id": "fault_indicator.test_lamp",
+      "device_type": "fault_indicator",
+      "action": "test_lamp",
+      "display_name": "执行指示灯闪烁自检",
+      "capability": "test_lamp",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "fault_indicator_test_lamp",
+      "condition": "lamp_test_completed == false",
+      "constraints": [
+        {
+          "parameter": "fault_latched",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "flashing",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "battery_low",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "self_test_permitted",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "test_lamp_command",
+      "feedback_point": "lamp_test_completed_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "lamp_test_completed": true
+        }
+      }
+    },
+    {
+      "template_id": "fault_indicator.test_link",
+      "device_type": "fault_indicator",
+      "action": "test_link",
+      "display_name": "执行通信回环测试",
+      "capability": "test_link",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "fault_indicator_test_link",
+      "condition": "link_test_completed == false",
+      "constraints": [
+        {
+          "parameter": "fault_latched",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "flashing",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "battery_low",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "self_test_permitted",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "uplink_available",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "test_link_command",
+      "feedback_point": "link_test_completed_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "link_test_completed": true
+        }
+      }
+    },
+    {
+      "template_id": "fault_indicator.test_sensor",
+      "device_type": "fault_indicator",
+      "action": "test_sensor",
+      "display_name": "执行电流采集通道自检",
+      "capability": "test_sensor",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "fault_indicator_test_sensor",
+      "condition": "sensor_test_completed == false",
+      "constraints": [
+        {
+          "parameter": "fault_latched",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "flashing",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "battery_low",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "self_test_permitted",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "test_sensor_command",
+      "feedback_point": "sensor_test_completed_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "sensor_test_completed": true
+        }
+      }
+    },
+    {
+      "template_id": "fault_indicator.upload_fault_record",
+      "device_type": "fault_indicator",
+      "action": "upload_fault_record",
+      "display_name": "补传故障记录",
+      "capability": "upload_fault_record",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "fault_indicator_upload_fault_record",
+      "condition": "record_available == true",
+      "constraints": [
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "uplink_available",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "fault_record_uploaded",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        },
+        {
+          "parameter": "last_fault_duration_ms",
+          "operator": ">",
+          "value": 0,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "upload_fault_record_command",
+      "feedback_point": "fault_record_uploaded_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "fault_record_uploaded": true
+        }
+      }
+    },
+    {
+      "template_id": "fault_indicator.acknowledge_alarm",
+      "device_type": "fault_indicator",
+      "action": "acknowledge_alarm",
+      "display_name": "确认故障指示告警",
+      "capability": "acknowledge_alarm",
+      "protocols": [
+        "IEC61850",
+        "Modbus"
+      ],
+      "function": "fault_indicator_acknowledge_alarm",
+      "condition": "alarm_notified == true",
+      "constraints": [
+        {
+          "parameter": "link_healthy",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "fault_latched",
+          "operator": "==",
+          "value": true,
+          "role": "precondition"
+        },
+        {
+          "parameter": "alarm_acknowledged",
+          "operator": "==",
+          "value": false,
+          "role": "precondition"
+        }
+      ],
+      "command_point": "acknowledge_alarm_command",
+      "feedback_point": "alarm_acknowledged_feedback",
+      "value": true,
+      "simulation_effects": {
+        "state": {
+          "alarm_acknowledged": true
+        }
+      }
     }
   ]
 }

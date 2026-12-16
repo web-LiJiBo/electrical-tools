@@ -175,9 +175,16 @@ _MANUAL_NUMERIC_ACTIONS = {
     'limit_power': r'功率上限|功率限额',
     'adjust_reactive_power': r'无功(?:功率|出力)',
     'regulate_voltage': r'电压(?:设定值)?',
+    'set_power_factor': r'功率因数(?:目标)?',
+    'set_scan_interval': r'(?:测温)?扫描周期|测温周期',
+    'set_sampling_interval': r'(?:采集器)?采样(?:周期|间隔)',
 }
-_CUSTOM_DEVICE_SOURCES = {'manual_device_import', 'customization'}
 _NUMERIC_ASSIGN = r'(?:调(?:整|节)?|设(?:定|置)?|改)(?:至|到|为|成)'
+
+
+def _supports_offline_assignment(device):
+    return (device.get('source') in {'manual_device_import', 'customization'}
+            or device.get('device_template_ref') in {'static_var_generator', 'wind_turbine', 'met_mast', 'submarine_cable'})
 
 
 def _manual_numeric_actions(query):
@@ -189,11 +196,32 @@ def _offline_assignment(query, device, action, parameter):
     """Bind the entire simple sentence before interpreting raw numbers as targets."""
     names = [device['device_id'], device.get('display_name'), *device.get('aliases', [])]
     owner = '|'.join(re.escape(name) for name in sorted(filter(None, set(names)), key=len, reverse=True))
+    unit = '' if action == 'set_power_factor' else r'[A-Za-z]+|兆瓦|千瓦|瓦|兆乏|千乏|乏|千伏|伏特|伏|毫秒|秒'
     return re.fullmatch(
         rf'\s*(?:请\s*)?(?:把|将)\s*(?:{owner})\s*(?:的\s*)?'
         rf'(?:{_MANUAL_NUMERIC_ACTIONS[action]})\s*{_NUMERIC_ASSIGN}\s*'
-        rf'(?P<value>{NUMBER})\s*(?P<unit>[A-Za-z]+|兆瓦|千瓦|瓦|兆乏|千乏|乏|千伏|伏特|伏)\s*[。！!]?\s*',
+        rf'(?P<value>{NUMBER})\s*(?P<unit>{unit})\s*[。！!]?\s*',
         query, re.IGNORECASE) if parameter and owner else None
+
+
+def _catalog_action(query, device):
+    """Accept a single explicit offline command using the device's own labels."""
+    if device.get('business_scenario') not in {'offshore_wind', 'grid_fault_isolation'}:
+        return ''
+    names = [device['device_id'], device.get('display_name'), *device.get('aliases', [])]
+    owner = '|'.join(re.escape(name) for name in filter(None, names))
+    for code, spec in device.get('actions', {}).items():
+        if spec.get('parameter') or not spec.get('display_name'):
+            continue
+        label = re.escape(spec['display_name'])
+        if re.fullmatch(rf'\s*(?:请)?(?:为|给|对)?(?:{owner})[，,：:\s]*(?:请)?{label}[。！!]?\s*',
+                        query, re.IGNORECASE):
+            return code
+    return ''
+
+
+# Readback labels contain switch verbs, but do not request a switch operation.
+_SWITCH_FIELDS = re.compile(r'重合闸|(?:分闸|合闸|跳闸)(?:回路|位置|状态|许可|输出|信号|记录)')
 
 
 def _action(query, device):
@@ -205,11 +233,18 @@ def _action(query, device):
                 ('set_tap', r'设定.*档|调(?:到|至)\s*\d+\s*档'),
                 ('start', r'启动|开启|开动'), ('stop', r'停止|停机|关闭风机|关闭油泵'),
                 ('trip', r'分闸|跳闸|断开'), ('open', r'分闸|分开|断开'), ('close', r'合闸|合上')]
-    if device.get('source') in _CUSTOM_DEVICE_SOURCES:
+    if _supports_offline_assignment(device):
         numeric = _manual_numeric_actions(query)
         if numeric:
             return numeric[0] if len(numeric) == 1 and numeric[0] in available else ''
-    return next((a for a, pattern in patterns if a in available and re.search(pattern, query)), '')
+    explicit = _catalog_action(query, device)
+    if explicit:
+        return explicit
+    if 'start_backup_pump' in available and re.search(r'冷却泵|备用泵', query):
+        # A pump request must never be converted into an SVG start or stop.
+        return 'start_backup_pump' if re.search(r'启动备用(?:冷却)?泵', query) else ''
+    command = _SWITCH_FIELDS.sub(' ', query)
+    return next((a for a, pattern in patterns if a in available and re.search(pattern, command)), '')
 
 
 def answer_simulation_query(pipeline, request, *, decomposed=None, intent=None):
@@ -224,10 +259,17 @@ def answer_simulation_query(pipeline, request, *, decomposed=None, intent=None):
     # The API's structured purpose drives routing. Legacy/offline decomposers
     # without that optional field retain their explicit compatibility path.
     capability = kind == 'device_capability' if kind else bool(re.search(r'哪些(?:操作|动作|指令)|(?:支持|能做|可以做|可用).*?(?:操作|动作|指令)|操作能力', query))
-    factual = kind == 'device_status' if kind else bool(re.search(r'状态|数据|读数|测量|温升|温度|电流|告警|档位|位置|正常|异常|比较|对比', query))
+    factual = kind == 'device_status' if kind else bool(re.search(
+        r'状态|数据|读数|测量|温升|温度|油温|电流|电压|风速|风向|阵风|湿度|气压|湍流强度|负载率|重合次数|失电计数|故障指示保持|转速|桨距角|振动|载流量|告警|档位|位置|正常|异常|比较|对比',
+        query))
     readiness = kind == 'device_readiness'
-    operation = kind == 'operation' if kind else bool(re.search(r'启动|开启|开动|停止|停机|关闭风机|关闭油泵|分闸|合闸|跳闸|升.*档|降.*档|设定.*档|调到.*档', query))
+    if not kind and _SWITCH_FIELDS.search(query):
+        factual = True
+    operation = kind == 'operation' if kind else bool(re.search(
+        r'启动|开启|开动|停止|停机|关闭风机|关闭油泵|分闸|合闸|跳闸|升.*档|降.*档|设定.*档|调到.*档',
+        _SWITCH_FIELDS.sub(' ', query)))
     tentative_manual = not semantic and not kind and bool(_manual_numeric_actions(query))
+    tentative_catalog = not semantic and not kind and bool(re.search(r'SIM-(?:OW|GFI)-|（IEC61850）|（Modbus）', query, re.I))
     if semantic:
         operation = bool(decomposed.operations)
         capability = any(item['query_kind'] == 'device_capability' for item in decomposed.queries)
@@ -238,7 +280,7 @@ def answer_simulation_query(pipeline, request, *, decomposed=None, intent=None):
         from .semantic_operations import clarification
         return clarification({'simulation_factual': True, 'candidate_instruction': None},
             controls_error or '本次请求仅限分析，不生成操作指令或计划预览。')
-    if not (capability or factual or readiness or operation or tentative_manual):
+    if not (capability or factual or readiness or operation or tentative_manual or tentative_catalog):
         return None
     runtime = simulation_runtime(pipeline)
     sid = request.parameters.get('simulation_session_id')
@@ -276,18 +318,22 @@ def answer_simulation_query(pipeline, request, *, decomposed=None, intent=None):
     if mixed is not None:
         return mixed
     by_id = {d['device_id']: d for d in devices}
+    if tentative_catalog and not (operation or tentative_manual or capability or readiness):
+        operation = len(ids) == 1 and bool(_catalog_action(query, by_id.get(ids[0], {})))
+        if not operation and not factual:
+            return None
     offline_numeric_action = ''
     if tentative_manual:
         matched = [by_id.get(key, {}) for key in ids]
-        custom_target = any(item.get('source') in _CUSTOM_DEVICE_SOURCES for item in matched)
-        if custom_target:
+        assignment_target = any(_supports_offline_assignment(item) for item in matched)
+        if assignment_target:
             numeric_actions = _manual_numeric_actions(query)
             if len(ids) != 1 or len(numeric_actions) != 1:
                 from .semantic_operations import clarification
                 return clarification({'simulation_factual': True, 'candidate_instruction': None},
                                       '离线数值调节请明确一台模拟设备和一个动作目标。')
             offline_numeric_action = numeric_actions[0]
-        operation = operation or custom_target
+        operation = operation or assignment_target
         if not (capability or factual or readiness or operation):
             return None
     unknown = [key for key in ids if key not in by_id]

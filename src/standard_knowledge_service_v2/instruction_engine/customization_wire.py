@@ -20,7 +20,10 @@ def _validate_feedback_encoding(profile, mapping, section, field, effect, values
     # IEC test-mode readback uses the original state; normal operation uses the
     # effect, which can differ from the command value (for example open/closed).
     expected = [initial[field]] if field in initial else []
-    expected.extend(values if isinstance(effect, dict) else [effect])
+    if isinstance(effect, dict) and 'increment' in effect:
+        expected.append(initial[field] + effect['increment'])
+    else:
+        expected.extend(values if isinstance(effect, dict) else [effect])
     if any(type(value) is bool for value in expected):
         expected.extend((False, True))
     encoded_values = [*encoding.values(), *(encoding.get(str(value), value) for value in expected)]
@@ -59,15 +62,27 @@ def apply_wire(profile, action, wire, *, strict=True):
         profile['mapping'] = {'slave_id': wire['command'].get('slave_id')}
     profile['communication'] = {**deepcopy(wire['communication']), 'simulation_only': True}
     template = profile['actions'][action]
-    for section in ('command', 'feedback'):
-        if strict and 'unit' in wire[section] and wire[section]['unit'] != template.get('unit', ''):
-            raise ConfigurationError('报文映射工程单位必须与指令单位一致。', path=(section, 'unit'),
-                                     code='wire_unit_mismatch', field_label=('写入报文' if section == 'command' else '读回报文') + ' → 工程单位',
-                                     current=wire[section]['unit'], expected=template.get('unit', ''))
+    effects = template['simulation_effects']
+    # Use the original template's readback, never the submitted mapping. A
+    # recording can update a measurement and a secondary state flag together.
+    section, _, field = template.get('feedback_mapping', {}).get('field', '').partition('.')
+    if field not in effects.get(section, {}):
+        section = 'state' if effects.get('state') else 'runtime_facts'
+        field = next(iter(effects[section]))
+    metadata = profile.get('state_fields' if section == 'state' else 'runtime_fact_fields', {}).get(field, {})
+    # A fixed boolean pulse may have a numeric result (e.g. an event counter).
+    pulse = type(template.get('value')) is bool and metadata.get('type') in ('integer', 'number')
+    unit = template.get('unit', '')
+    units = {'command': unit, 'feedback': metadata.get('unit', unit) if pulse else unit}
+    for part, expected_unit in units.items():
+        if strict and 'unit' in wire[part] and wire[part]['unit'] != expected_unit:
+            raise ConfigurationError('报文映射工程单位必须与对应的指令或反馈字段一致。', path=(part, 'unit'),
+                                     code='wire_unit_mismatch', field_label=('写入报文' if part == 'command' else '读回报文') + ' → 工程单位',
+                                     current=wire[part]['unit'], expected=expected_unit)
     template['mapping'] = deepcopy(wire['command'])
     template['feedback_mapping'] = deepcopy(wire['feedback'])
     template['mapping'].setdefault('unit', template.get('unit', ''))
-    template['feedback_mapping'].setdefault('unit', template.get('unit', ''))
+    template['feedback_mapping'].setdefault('unit', units['feedback'])
     missing = _missing_fields(wire['command'], protocol, command=True)
     missing += ['feedback.' + k for k in _missing_fields(wire['feedback'], protocol, command=False)]
     if strict and missing:
@@ -88,9 +103,6 @@ def apply_wire(profile, action, wire, *, strict=True):
                     or parts[2:2 + len(path) - 1] != path[1:]):
                 raise ValueError('IEC点位标识不一致：对象引用须与MMS域及变量标识指向同一对象。')
     template['wire_profile_missing_fields'] = missing
-    effects = template['simulation_effects']
-    section = 'state' if effects.get('state') else 'runtime_facts'
-    field = next(iter(effects[section]))
     if strict and wire['feedback'].get('field') != f'{section}.{field}':
         raise ConfigurationError('读回映射field必须对应动作结果字段。', path=('feedback', 'field'),
                                  field_label='读回报文 → 反馈字段', current=wire['feedback'].get('field'), expected=f'{section}.{field}')
@@ -98,14 +110,16 @@ def apply_wire(profile, action, wire, *, strict=True):
         raise ValueError('写入及读回协议必须与设备协议一致。')
     if strict:
         command, feedback = wire['command'], wire['feedback']
-        metadata = profile.get('state_fields' if section == 'state' else 'runtime_fact_fields', {}).get(field, {})
         result_type = metadata.get('type')
         effect = effects[section][field]
         boolean_result = result_type == 'boolean' or type(effect) is bool
         numeric_result = result_type in ('integer', 'number') or isinstance(effect, dict) and 'from_parameter' in effect
         if boolean_result and any(mapping.get('data_type') != 'bool' for mapping in (command, feedback)):
             raise ValueError('布尔结果必须使用bool写入和读回类型，不能隐式转换数值反馈。')
-        if numeric_result and any(mapping.get('data_type') not in ('uint16', 'int16', 'uint32', 'int32', 'float32') for mapping in (command, feedback)):
+        if pulse and command.get('data_type') != 'bool':
+            raise ValueError('固定布尔脉冲必须使用bool写入类型。')
+        numeric_points = (feedback,) if pulse else (command, feedback)
+        if numeric_result and any(mapping.get('data_type') not in ('uint16', 'int16', 'uint32', 'int32', 'float32') for mapping in numeric_points):
             raise ValueError('数值结果必须使用支持的数值写入和读回类型。')
         if protocol == 'Modbus':
             if command.get('slave_id') != feedback.get('slave_id'):

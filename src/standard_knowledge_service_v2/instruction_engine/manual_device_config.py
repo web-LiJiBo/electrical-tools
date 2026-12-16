@@ -7,6 +7,8 @@ SCENARIOS = {
     'power_grid_operation': '电网调度运行',
     'renewable_grid_integration': '新能源并网',
     'substation_maintenance': '变电站设备运维',
+    'offshore_wind': '海上风电',
+    'grid_fault_isolation': '电网故障隔离',
 }
 DEVICE_TYPES = {
     'dispatch_unit': '调度机组', 'reactive_compensator': '无功补偿装置',

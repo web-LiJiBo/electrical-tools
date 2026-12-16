@@ -64,7 +64,13 @@ def _catalog_types(catalog):
               'transformer':'变压器', 'breaker':'断路器', 'disconnector':'隔离开关',
               'earthing_switch':'接地开关', 'oil_pump':'油泵', 'tap_changer':'有载调压装置',
               'capacitor_bank':'电容器组', 'ventilation':'通风装置'}
-    return {d['device_type']: d.get('device_type_name') or labels.get(d['device_type'], manual.DEVICE_TYPES.get(d['device_type'], d['device_type'])) for d in catalog.devices.values()}
+    types = {}
+    for device in catalog.devices.values():
+        kind = device['device_type']
+        template = catalog.device_templates.get(device.get('device_template_ref'), {})
+        types[kind] = (device.get('device_type_name') or labels.get(kind) or manual.DEVICE_TYPES.get(kind)
+                       or template.get('display_name') or kind)
+    return types
 
 
 def _device_scenario(device):

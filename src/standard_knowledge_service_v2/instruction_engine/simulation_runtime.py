@@ -884,6 +884,7 @@ class SimulationRuntime:
                   'feedback': feedback, 'simulation_only': True, 'dispatch_allowed': False,
                   'explanation': feedback['explanation']}
         if status == 'succeeded':
+            from .point_usage import modbus_space
             payload = refreshed['candidate']['payload']
             # Write command values only to command points, never to feedback mappings.
             for point in staged[identifier]['points'].values():
@@ -891,7 +892,8 @@ class SimulationRuntime:
                     continue
                 if ((point.get('object_reference') and point.get('object_reference') == payload.get('object_reference'))
                         or (point.get('slave_id') == payload.get('slave_id') and point.get('address') is not None
-                            and point.get('address') == payload.get('address'))):
+                            and point.get('address') == payload.get('address')
+                            and modbus_space(point.get('function_code')) == modbus_space(payload.get('function_code')))):
                     point['value'] = deepcopy(payload.get('engineering_value'))
             result['after'] = self._snapshot(replace(session, devices=staged, version=session.version + 1))
         self._record(session, result)
