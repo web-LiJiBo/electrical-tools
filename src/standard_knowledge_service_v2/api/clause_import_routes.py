@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 from fastapi import HTTPException, Request
 from starlette.concurrency import run_in_threadpool
 from ..data_ingestion import local_clauses as clauses
+from ..data_ingestion.clause_drafts import decompose
 
 
 def register_clause_import_routes(app, application):
@@ -37,3 +38,7 @@ def register_clause_import_routes(app, application):
 
     @app.post('/knowledge/local-clauses/edit/save')
     async def edit_save(request: Request): return await process(request, True, clauses.edit)
+
+    @app.post('/knowledge/local-clauses/decompose')
+    async def draft(request: Request):
+        return await process(request, False, decompose)

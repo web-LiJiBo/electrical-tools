@@ -4,7 +4,7 @@ function fixture(){
  const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',disabled:false,textContent:'',dataset:{},innerHTML:'',addEventListener(name,fn){this[name]=fn;}});return nodes.get(id);};
  node('clause-format').value='text';let previewResolve;
  const context={window:{},document:{getElementById:node,querySelectorAll:()=>[]},URLSearchParams,location:{search:''},AbortSignal,Blob,URL,
- sessionStorage:{getItem:()=>null,setItem(){}},fetch:async(url)=>url.endsWith('/preview')||url.endsWith('/import')?new Promise(resolve=>previewResolve=resolve):{ok:true,json:async()=>({clauses:[]})}};
+ sessionStorage:{getItem:()=>null,setItem(){}},fetch:async(url)=>url.endsWith('/preview')||url.endsWith('/import')||url.endsWith('/decompose')?new Promise(resolve=>previewResolve=resolve):{ok:true,json:async()=>({clauses:[]})}};
  vm.runInNewContext(code,context);return {context,node,resolve:value=>previewResolve({ok:true,json:async()=>value})};
 }
 test('successful import survives list failure and retry never imports twice',async()=>{
@@ -54,4 +54,21 @@ test('search reaches earlier pages and cancelling an edit does not save',async()
  f.node('clause-list').onclick({target:{closest:()=>({dataset:{editRow:'0'}})}});
  f.node('clause-edit-content').value='修改';f.node('clause-edit-cancel').onclick();
  assert.equal(closed,true);assert.match(f.node('clause-list').innerHTML,/正文0</);
+});
+
+test('new source discards a late rule draft, and editing a rule invalidates the preview',async()=>{
+ const f=fixture(),input=f.node('clause-input'),auto=f.node('new-rules-auto');
+ input.value='原正文';
+ const pending=auto.onclick();
+ input.value='新正文';input.oninput();
+ f.resolve({status:'draft',rules:[{content:'原正文'}]});await pending;
+ assert.doesNotMatch(f.node('new-rules-rows').innerHTML,/原正文/);
+ const current=auto.onclick();
+ f.resolve({status:'draft',rules:[{content:'新正文',action:'检查'}]});await current;
+ assert.match(f.node('new-rules-rows').innerHTML,/检查/);
+ const preview=f.node('clause-preview').onclick();
+ f.resolve({status:'validated',revision:'r',clauses:[],added:1});await preview;
+ assert.equal(f.node('clause-publish').disabled,false);
+ f.node('new-rules-rows').oninput({target:{dataset:{key:'action'},value:'复核',closest:()=>({dataset:{index:0}})}});
+ assert.equal(f.node('clause-publish').disabled,true);
 });

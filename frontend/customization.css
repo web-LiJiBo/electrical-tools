@@ -3,3 +3,10 @@
 
 #clause-editor { width: min(48rem, 94vw); max-height: 85vh; overflow: auto; box-sizing: border-box; }
 #clause-editor pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.clause-rules { margin: 1rem 0; min-width: 0; border-top: 1px solid var(--line); padding-top: .6rem; }
+.clause-rules legend { font-weight: 650; padding-right: .75rem; }
+.clause-rules .card { margin-top: .8rem; }
+.clause-rules textarea { min-height: 3.5rem; }
+.clause-rules [role=status] { color: #78500e; }
+#clauses pre { white-space: pre-wrap; overflow-wrap: anywhere; }

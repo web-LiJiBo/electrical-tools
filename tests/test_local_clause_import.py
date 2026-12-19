@@ -145,3 +145,28 @@ def test_edit_failed_write_keeps_old_evidence(pipeline, monkeypatch):
     result = c.edit(pipeline, dict(payload, revision=preview['revision']), publish=True)
     assert result['status'] == 'invalid'
     assert pipeline.retriever is old and c.read_records() == [original]
+
+
+def test_multiple_rules_keep_one_source_and_refresh_after_edit(pipeline):
+    parts = ['样例柜温度超过40℃时，应告警。', '样例柜温度低于30℃时，应解除告警。']
+    row = dict(clause(), content='\n'.join(parts), rules=[
+        dict(content=part, subject='样例柜', action=action)
+        for part, action in zip(parts, ['告警', '解除告警'])
+    ])
+    assert publish(pipeline, [row])['added'] == 1
+    unit, = c.load_units()
+    assert unit.metadata['source']['source_text'] == row['content']
+    assert [r.content for r in unit.rules] == parts
+    assert len({r.rule_id for r in unit.rules}) == 2
+    original = c.read_records()[0]
+    updated = deepcopy(original)
+    updated['rules'][1]['condition'] = '温度低于30℃时'
+    payload = dict(original=original, updated=updated)
+    preview = c.edit(pipeline, payload)
+    assert preview['changed'] == ['rules']
+    assert c.edit(pipeline, dict(payload, revision=preview['revision']), publish=True)['status'] == 'published'
+    assert pipeline.retriever.repository.units[0].rules[1].condition == '温度低于30℃时'
+    for fragments in [parts[:1], parts[::-1], [parts[0].replace('40', '41'), parts[1]]]:
+        bad = dict(row, rules=[dict(content=text) for text in fragments])
+        assert c.process(pipeline, {'clauses': [bad]})['status'] == 'invalid'
+    assert c.read_records() == [updated]

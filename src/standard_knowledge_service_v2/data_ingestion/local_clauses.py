@@ -8,6 +8,7 @@ import tempfile
 from threading import RLock
 import unicodedata
 
+from .clause_drafts import normalize_rules
 from ..retrieval_engine.clause_retriever import JsonClauseRepository
 
 STORE_PATH = Path(__file__).resolve().parents[3] / 'data/knowledge/local_clauses.json'
@@ -25,7 +26,7 @@ def normalize(row):
         raise ValueError('每条条款必须为JSON对象。')
     limits = dict(standard_id=120, standard_name=200, version=80, clause_number=160,
                   content=20000, subject=120, action=120, condition=2000, constraint=2000)
-    if set(row) - set(limits) - {'keywords'}:
+    if set(row) - set(limits) - {'keywords', 'rules'}:
         raise ValueError('条款含不支持的字段，请按格式示例导入。')
     result = {}
     for name, limit in limits.items():
@@ -39,6 +40,7 @@ def normalize(row):
     if not isinstance(keywords, list) or len(keywords) > 30 or any(not isinstance(k, str) or not k.strip() or len(k) > 120 for k in keywords):
         raise ValueError('keywords须为最多30项的非空文本数组。')
     result['keywords'] = list(dict.fromkeys(k.strip() for k in keywords))
+    result['rules'] = normalize_rules(result['content'], row.get('rules', []))
     return result
 
 
@@ -61,13 +63,13 @@ def read_records():
 
 def to_unit(row):
     key = 'LOCAL-CLAUSE-' + hashlib.sha256(encode(identity(row))).hexdigest()[:24]
-    names = list(dict.fromkeys([row['subject'], *row['keywords']]))
+    rules = row.get('rules') or [{k: row[k] for k in ('content','subject','action','condition','constraint')}]
+    names = list(dict.fromkeys([*(rule['subject'] for rule in rules), *row['keywords']]))
     payload = dict(standard_id=row['standard_id'], standard_name=row['standard_name'], version=row['version'],
                    chapter_path=row['clause_number'], metadata={'dataset': 'local_user_import',
                    'source': {'type': 'local_user_import', 'source_text': row['content']}},
                    entities=[{'name': n, 'type': '用户条款主题'} for n in names if n],
-                   rules=[{'content': row['content'], 'subject': row['subject'], 'action': row['action'],
-                           'condition': row['condition'], 'constraint': row['constraint']}])
+                   rules=rules)
     unit = JsonClauseRepository._from_payload(Path(STORE_PATH), payload)
     unit.clause_id = key
     for index, entity in enumerate(unit.entities):
