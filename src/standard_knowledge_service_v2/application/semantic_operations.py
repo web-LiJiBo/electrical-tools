@@ -76,7 +76,11 @@ _ROLES = {'cooling_fan': r'风机|风扇', 'oil_pump': r'(?:冷却)?油泵', 'ta
           'inverter': r'逆变器', 'battery_pcs': r'储能(?:变流器)?'}
 
 
-def _accessory_roles(text, patterns):
+_ACCESSORY_NAMES = {**_ROLES, 'cooling_fan': r'(?:冷却)?(?:风机|风扇)',
+                    'tap_changer': r'(?:有载)?调压装置'}
+
+
+def _accessory_roles(text, patterns, *, literals=None):
     """Read a consecutive noun list, without crossing another owner or action."""
     prefix = re.match(r'的?(?:(?:那|这|该)台|各自的?|分别的?)?', text)
     tail = text[prefix.end():]
@@ -87,6 +91,11 @@ def _accessory_roles(text, patterns):
         if not matches:
             return roles
         kind, match = max(matches, key=lambda pair: pair[1].end())
+        if literals is not None:
+            # A numbered child must be bound by its own explicit identity.
+            if re.match(r'(?:#?\d|[一二三四五六七八九十]+号|[(（])', tail[match.end():]):
+                return roles
+            literals.add((kind, match.group()))
         roles.add(kind)
         tail = tail[match.end():]
         join = re.match(r'(?:以及|和|与|及|、)(?:其|它的)?', tail)
@@ -102,8 +111,7 @@ def _explicit_targets(query, devices, profile, *, require_ownership=False):
     owners = {device['device_id'] for device in devices if device['device_type'] == 'transformer'}
     groups = profile.get('groups', {})
     groups = list(groups.values()) if isinstance(groups, dict) else groups
-    roles = {**_ROLES, 'cooling_fan': r'(?:冷却)?(?:风机|风扇)',
-             'tap_changer': r'(?:有载)?调压装置'}
+    roles = _ACCESSORY_NAMES
     from .target_groups import catalog_group_evidence
     collective = catalog_group_evidence(query, devices, profile, role_names=_ROLES)
     required = set()
@@ -157,16 +165,43 @@ def _accessory_reference_members(target, source, devices, profile):
     return targets if len(targets) > 1 and targets <= children and targets <= _explicit_targets(source, devices, profile) else set()
 
 
-def _shared_suffix_target(target, source, owner, devices):
-    """Accept only a catalog owner plus an explicitly shared accessory suffix."""
-    owners = [device for device in devices if device['device_type'] == 'transformer']
-    if len(_mentions(source, owners)) < 2 or not re.search(r'各自|分别|和|与|及|、', source):
+def _shared_accessory_target(item, source, devices, profile):
+    """Prove a missing span using one coordinated owner/accessory phrase."""
+    owners = [d for d in devices if d['device_type'] == 'transformer']
+    target = reference_text(item['target_text'])
+    owner = item.get('owner_id', '').upper()
+    key = item.get('device_id', '').upper()
+    targets = catalog_spans(target, owners)
+    if len(targets) != 1:
         return False
-    device = next((device for device in owners if device['device_id'] == owner), {})
-    for alias in [device.get('device_id', ''), device.get('display_name', ''), *device.get('aliases', [])]:
-        if alias and re.fullmatch(re.escape(_compact(alias)) + r'的?(?:冷却风机|风机|油泵|调压装置|有载调压装置)', _compact(target)):
-            role = re.sub('^' + re.escape(_compact(alias)) + '的?', '', _compact(target))
-            return _compact(alias) in _compact(source) and role in _compact(source)
+    parent, start, end = next(iter(targets))
+    if start or (owner and parent != owner):
+        return False
+    name = target[end:].removeprefix('的')
+    groups = profile.get('groups', {})
+    groups = list(groups.values()) if isinstance(groups, dict) else groups
+    text = reference_text(source)
+    spans = sorted(catalog_spans(source, owners), key=lambda s: s[1:])
+    for index, (candidate, left, right) in enumerate(spans):
+        if candidate != parent or text[left:right] != target[:end]:
+            continue
+        suffix = right
+        for _, begin, finish in spans[index + 1:]:
+            if not re.fullmatch(r'和|与|及|、|以及', text[suffix:begin]):
+                break
+            suffix = finish
+        literals = set()
+        roles = _accessory_roles(text[suffix:], _ACCESSORY_NAMES, literals=literals)
+        previous_owner = index > 0 and re.fullmatch(
+            r'和|与|及|、|以及', text[spans[index-1][2]:left])
+        if suffix == right and not previous_owner and len(roles) < 2:
+            continue
+        for role, literal in literals:
+            if literal != name:
+                continue
+            children = {g[role] for g in groups if g.get('transformer') == parent and g.get(role)}
+            if children == {key} and any(d['device_id'] == key and d['device_type'] == role for d in devices):
+                return True
     return False
 
 
@@ -188,7 +223,7 @@ def bind_target(item, query, devices, profile, *, previous=None, conversation_co
             and _explicit_targets(query, devices, profile) == {item.get('device_id', '').upper()}):
         source = query
     if not target or (reference_text(target) not in reference_text(source)
-            and not collective and not _shared_suffix_target(target, source, item.get('owner_id', '').upper(), devices)):
+            and not collective and not _shared_accessory_target(item, source, devices, profile)):
         return '', '设备目标缺少对应原文证据，请明确设备。'
     key = item.get('device_id', '').upper()
     by_id = {device['device_id']: device for device in devices}

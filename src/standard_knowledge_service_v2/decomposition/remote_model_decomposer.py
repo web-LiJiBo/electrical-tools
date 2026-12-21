@@ -130,7 +130,7 @@ class RemoteModelDecomposer:
         catalog_context: dict | None = None,
     ) -> str:
         context = json.dumps(conversation_context[-4:], ensure_ascii=False)
-        catalog = '' if catalog_context is None else '可用设备目录：' + json.dumps(catalog_context, ensure_ascii=False) + '\n'
+        catalog = '' if catalog_context is None else '可用设备目录：' + json.dumps(catalog_context, ensure_ascii=False, separators=(',', ':')) + '\n'
         user_prompt = (
             f"场景提示：{scenario_hint or '无'}\n最近上下文：{context}\n"
             f"{catalog}用户问题：{query.strip()}\n请严格输出一个JSON对象。"

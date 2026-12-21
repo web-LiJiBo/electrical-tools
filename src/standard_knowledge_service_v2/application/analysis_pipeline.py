@@ -92,8 +92,14 @@ class AnalysisPipeline:
         from ..decomposition.remote_model_decomposer import RemoteModelDecomposer
         if isinstance(self.decomposer, RemoteModelDecomposer):
             from .semantic_operations import catalog_context
+            from .model_catalog import project
+            readonly = (request.parameters.get('structured_assessment') is True
+                        and not request.parameters.get('simulation_mode')
+                        and not request.parameters.get('action_parameters')
+                        and not request.parameters.get('simulation_session_id'))
+            catalog = None if readonly else project(request.query, catalog_context(self, request))
             decomposed = self.decomposer.decompose(request.query, request.scenario_hint,
-                request.conversation_context, catalog_context=catalog_context(self, request))
+                request.conversation_context, catalog_context=catalog)
         else:
             decomposed = self.decomposer.decompose(request.query, request.scenario_hint, request.conversation_context)
         online = isinstance(self.decomposer, RemoteModelDecomposer) and not (
@@ -248,10 +254,8 @@ class AnalysisPipeline:
                 return respond(request, state, data, evidence, warnings)
         review_catalog = catalog_context(self, request) if needs_review else None
         if review_catalog:
-            for device in review_catalog['devices']:
-                for action in device['actions'].values():
-                    action.pop('condition', None)
-                    action.pop('constraints', None)
+            from .model_catalog import project
+            review_catalog = project(request.query, review_catalog, decomposed)
         context = review_packet(request.query, decomposed, review_catalog, request.conversation_context) if needs_review else None
         if context is not None:
             if decomposed.clause_context:

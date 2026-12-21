@@ -319,3 +319,47 @@ def test_model_resolved_pronoun_must_match_the_previous_user_device(monkeypatch)
     result = app.analyze(AnalysisRequest(query, parameters=params,
         conversation_context=[{'role':'user','content':'查询主变2冷却风机'}]))
     assert not result.data.get('simulation_preview')
+
+
+@pytest.mark.parametrize('join', ['和', '与', '以及', '、'])
+def test_shared_parent_in_coordinate_status_query(monkeypatch, join):
+    query = f'二号主变的风机{join}油泵现在都在运行吗？'
+    questions = [dict(device_id=key, target_text='二号主变的'+name,
+                      owner_id='SIM-TRANSFORMER-02', query_kind='device_status',
+                      requested_action='', requested_fields=['running'], source_text=query,
+                      clarification='') for name,key in [('风机','SIM-MB-FAN-01'),('油泵','SIM-MB-PUMP-01')]]
+    app, params, before, calls = planned_app(monkeypatch, query, [], questions)
+    result = app.analyze(AnalysisRequest(query, parameters=params))
+    assert result.status == 'answered'
+    assert {d['device_id'] for d in result.data['devices']} == {q['device_id'] for q in questions}
+    assert len(calls) == 1 and app.simulation_runtime.snapshot(before['session_id']) == before
+
+
+@pytest.mark.parametrize('text', [
+    '二号主变的风机和一号主变的油泵',
+    '二号主变的风机运行吗？油泵呢？',
+    '二号主变的风机和油泵1',
+    '二号主变的风机和断路器',
+    '只启动二号主变的风机，不要启动油泵',
+    '二号主变的风机和不要启动的油泵',
+])
+def test_shared_parent_cannot_borrow_an_unrelated_child(text):
+    from standard_knowledge_service_v2.application.semantic_operations import bind_target
+    catalog = SimulationRuntime(event_path=None).catalog
+    row = operation(text, device='SIM-MB-PUMP-01')
+    row.update(owner_id='SIM-TRANSFORMER-02', target_text='二号主变的油泵')
+    key, reason = bind_target(row, text, list(catalog.devices.values()), catalog.scenarios['all_devices'])
+    assert not key and reason
+
+
+def test_shared_parent_rejects_mismatched_owner_and_child_ids():
+    from standard_knowledge_service_v2.application.semantic_operations import bind_target
+    catalog = SimulationRuntime(event_path=None).catalog
+    text = '启动二号主变的风机和油泵'
+    row = operation(text, device='SIM-MB-PUMP-01')
+    row.update(owner_id='SIM-TRANSFORMER-02', target_text='二号主变的油泵')
+    def bind(item):
+        return bind_target(item, text, list(catalog.devices.values()), catalog.scenarios['all_devices'])
+    assert bind(row) == ('SIM-MB-PUMP-01', '')
+    assert not bind(dict(row, device_id='SIM-IEC-PUMP-01'))[0]
+    assert not bind(dict(row, owner_id='SIM-TRANSFORMER-01'))[0]

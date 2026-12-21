@@ -192,7 +192,9 @@ def test_readiness_answer_states_live_running_state_and_readable_preconditions(r
                                           decomposed=diagnostic_plan(query))
     text = data['answer']['text']
     assert '运行状态：' + label in text
-    for evidence in ('供电可用：当前1', '设备故障：当前1', '检修闭锁：当前0', '启动许可：当前1'):
+    assert next(item for item in data['query_results'][0]['readiness']['checks']
+                if item['field'] == 'maintenance_lockout')['actual'] == 0
+    for evidence in ('供电可用：当前1', '设备故障：当前1', '检修闭锁：当前未闭锁', '启动许可：当前1'):
         assert evidence in text
     assert next(item for item in data['query_results'][0]['readiness']['checks']
                 if item['field'] == 'device_fault')['actual'] == 1
