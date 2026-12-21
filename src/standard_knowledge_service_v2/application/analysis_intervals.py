@@ -49,6 +49,27 @@ def _analysis_convert(value, source, target, labels=(), unit_definitions=None):
     return _convert(value,source,target,unit_definitions)
 
 
+def _measurement_span(fact):
+    """Bind a complete literal quantity after a stated operating condition."""
+    source = fact.get('source_text', '')
+    value = str(fact.get('value_text') or fact['value'])
+    unit = fact.get('unit_text') or fact.get('unit')
+    if not unit or not value:
+        return None
+    # Match the observation, not another number in its operating condition.
+    pattern = (r'在(?P<condition>[^，,；;。？?\n]{1,34}?)下\s*'
+               r'(?P<name>[\u4e00-\u9fffA-Za-z]{2,24}?)\s*'
+               r'(?:实测为|测得为|测得|实测|为|是|等于|达到|[:：=])\s*'
+               + re.escape(value) + r'\s*' + re.escape(unit) + r'(?![a-zA-Z0-9])')
+    matches = list(re.finditer(pattern, source))
+    if len(matches) != 1:
+        return None
+    condition, name = matches[0].groups()
+    if not fact['parameter'].endswith(name) or not re.search(r'\d', condition):
+        return None
+    return condition.strip(), name
+
+
 def analysis_groups(understanding, parameter_labels=None, unit_definitions=None):
     """Each model-authored subquestion has its own assumptions, not one global set."""
     groups = {}
@@ -66,6 +87,9 @@ def analysis_groups(understanding, parameter_labels=None, unit_definitions=None)
         query_index = min(matches)[1] if matches else None
         scope = queries[query_index]['source_text'] if query_index is not None else source
         key = (scope, fact.get('device_id', ''), fact.get('subject', ''), fact['parameter'])
+        span = _measurement_span(fact)
+        if span:
+            key += (span[0],)
         value = fact['value']
         if key in groups:
             try:
@@ -76,8 +100,12 @@ def analysis_groups(understanding, parameter_labels=None, unit_definitions=None)
         names = labels.get(fact['parameter'],set()) | {fact['parameter']}
         stated = sorted(name for name in names if name and name in source)
         stated = [name for name in stated if not any(name != other and name in other for other in stated)]
+        if span and not stated:
+            stated = [span[1]]
         group = groups.setdefault(key, dict(analysis_index=len(groups), query_index=query_index,
             source_text=scope, parameter=fact['parameter'], unit=fact.get('unit', ''), labels=stated, assumptions=[]))
+        if span:
+            group['measurement_scope'] = span
         term = dict(operator=fact['operator'], value=value)
         if term not in group['assumptions']:
             group['assumptions'].append(term)
@@ -102,7 +130,7 @@ BOUND_WORDS = {
 }
 
 
-def _literal_bound(claim, source, labels):
+def _literal_bound(claim, source, labels, measurement_scope=None):
     # Parse the whole comparator token so "不应超过" cannot also prove ">".
     words = sorted(((word, op) for op, pattern in BOUND_WORDS.items() for word in pattern.split('|')), key=lambda x: len(x[0]), reverse=True)
     token = '|'.join(word if word.startswith('(?') else re.escape(word) for word, _ in words)
@@ -120,6 +148,18 @@ def _literal_bound(claim, source, labels):
             continue  # A negation outside the supported comparator is not a positive bound.
         if (operators.get(match['op'],'==') != selected or _number(match['value']) != _number(claim['value'])):
             continue
+        if measurement_scope:
+            condition, name = measurement_scope
+            # Keep condition and quantity on the same bound, including when
+            # one quote contains several ratings or similarly named quantities.
+            required = re.sub(r'\s+', '', condition) + '下' + name
+            scoped = re.compile(r'(?<![\d.])' + re.escape(required) + r'(?:应|须|为)?$')
+            if not scoped.search(re.sub(r'\s+', '', prefix)):
+                continue
+            if not any(left <= match.start() and match.end() <= right
+                       and scoped.search(re.sub(r'\s+', '', source[max(start,left):match.start()]))
+                       for left,right in spans):
+                continue
         # Proof must include the original complete comparator, and a matching
         # quantity in this comparison's own segment, not a preceding quantity.
         if any(left <= match.start() and match.end() <= right
@@ -145,8 +185,13 @@ def verify_numeric_assessments(claims, groups, clauses, adopted_ids):
                 or claim.get('operator') not in ('=', '==', '<', '<=', '>', '>=')):
             raise ValueError('numerical bound lacks literal source evidence')
         group = groups[claim['analysis_index']]
-        if not _literal_bound(claim, by_id[claim['rule_id']]['quote'], group.get('labels',[])):
-            raise ValueError('source comparison differs from numerical explanation')
+        if not _literal_bound(claim, by_id[claim['rule_id']]['quote'], group.get('labels',[]),
+                              group.get('measurement_scope')):
+            error = ValueError('source comparison differs from numerical explanation')
+            error.detail = dict(analysis_index=group['analysis_index'], parameter=group['parameter'],
+                                literal_labels=group['labels'], measurement_scope=group.get('measurement_scope'),
+                                rule_id=claim['rule_id'])
+            raise error
         if group['conflicting']:
             continue
         marker = (claim['analysis_index'], claim['rule_id'], claim['quote'])

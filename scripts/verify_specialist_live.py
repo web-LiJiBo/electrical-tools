@@ -47,7 +47,7 @@ def run_one(task):
     from standard_knowledge_service_v2.contracts import AnalysisRequest
     from standard_knowledge_service_v2.retrieval_engine import JsonClauseRepository,LocalLunwenRetrievalAdapter
     started = time.monotonic()
-    row = dict(question=question, file=file, calls=[], started=datetime.now(timezone.utc).isoformat())
+    row = dict(question=question, file=file, requires_relation=True, calls=[], started=datetime.now(timezone.utc).isoformat())
     try:
         unit = JsonClauseRepository._from_payload(DB/file,read(DB/file))
         llm = RemoteModelDecomposer(RemoteModelConfig('https://api.deepseek.com','deepseek-flash',
@@ -81,7 +81,7 @@ def grade(folder,cases):
             path=folder/(c['id']+side+'.json')
             r=read(path) if path.exists() else dict(error='缺少记录')
             value, errors=score(c,r)
-            sides.append(dict(side=side, value=value, errors=errors, calls=len(r.get('calls',[])),
+            sides.append(dict(side=side, requires_relation=r.get("requires_relation",False), value=value, errors=errors, calls=len(r.get('calls',[])),
                               answer=r.get('response',{}).get('data',{}).get('answer',{}).get('text','')))
         scores.append(dict(id=c['id'],passed=all(not x['errors'] for x in sides), sides=sides,
                            consistency=pair(*(x['value'] for x in sides)) if len(sides)==2 else None))

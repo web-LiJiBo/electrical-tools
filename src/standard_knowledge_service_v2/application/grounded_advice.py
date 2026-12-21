@@ -297,6 +297,10 @@ class GroundedAdviceService:
         data['advice']['device_snapshots'] = devices
         if data.get('candidate_instruction'):
             data['candidate_instruction']['payload'] = {}
+        if structured and advice['answer_supported']:
+            from .measurement_check import finalize
+            finalize(data, request.query)
+            advice = data['advice']
         advice_text = concise_advice_text(data['advice']['summary'], data['advice']['suggestions'])
         if not advice['answer_supported']:
             data['advice']['conversion'] = {'status': 'not_proposed', 'reason': advice['unable_reason']}

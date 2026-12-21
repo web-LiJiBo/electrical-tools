@@ -148,3 +148,46 @@ def test_unparsed_negative_requirement_cannot_prove_a_positive_comparison():
     claim=dict(analysis_index=0,rule_id='r',quote='不允许热点温升超过78K',operator='>',value=78,unit='K')
     with pytest.raises(ValueError):
         verify_numeric_assessments([claim],analysis_groups(vars(plan)),[dict(rule_id='r',quote=claim['quote'])],['r'])
+
+
+def scoped_groups(parameter='过电流运行时间'):
+    from standard_knowledge_service_v2.application.analysis_intervals import analysis_groups
+    source = '链式STATCOM在1.2倍额定电流下运行时间为1.8s'
+    facts = [dict(parameter='过电流倍数', value=1.2, unit='倍额定电流', operator='=', source_text=source),
+             dict(parameter=parameter, value=1.8, unit='s', operator='=', source_text=source)]
+    return analysis_groups(dict(queries=[dict(source_text=source)], analysis_facts=facts))
+
+
+@pytest.mark.parametrize('parameter', ['过电流运行时间', '运行时间'])
+def test_quantity_is_grounded_in_source_not_model_prefix(parameter):
+    from standard_knowledge_service_v2.application.analysis_intervals import verify_numeric_assessments
+    groups = scoped_groups(parameter)
+    assert groups[1]['labels'] == ['运行时间']
+    assert groups[1]['measurement_scope'] == ('1.2倍额定电流','运行时间')
+    source = '链式STATCOM在1.2倍额定电流下运行时间应不低于2s'
+    claim = dict(analysis_index=1, rule_id='r', quote=source, operator='>=', value=2, unit='s')
+    assert verify_numeric_assessments([claim],groups,[dict(rule_id='r',quote=source)],['r'])[0]['result']=='outside'
+
+
+@pytest.mark.parametrize('source', [
+    '在1.1倍额定电流下运行时间应不低于2s',
+    '在11.2倍额定电流下运行时间应不低于2s',
+    '在1.2倍额定电流下停机时间应不低于2s',
+    '在1.2倍额定电流下运行时间应不低于2min',
+    '在1.2倍额定电流下运行时间应不低于3s，在1.1倍额定电流下运行时间应不低于2s'])
+def test_other_conditions_and_other_quantities_cannot_authorize_bound(source):
+    from standard_knowledge_service_v2.application.analysis_intervals import verify_numeric_assessments
+    claim=dict(analysis_index=1,rule_id='r',quote=source,operator='>=',value=2,unit='s')
+    with pytest.raises(ValueError) as caught:
+        verify_numeric_assessments([claim],scoped_groups(),[dict(rule_id='r',quote=source)],['r'])
+    assert caught.value.detail['literal_labels']==['运行时间']
+
+
+def test_distinct_conditions_keep_separate_measurements():
+    from standard_knowledge_service_v2.application.analysis_intervals import analysis_groups
+    facts = [dict(parameter='运行工况振动幅值',value=v,unit='mm',operator='=',
+                  source_text=f'设备在{n}倍额定转速下振动幅值为{v}mm') for n,v in [(1,2),(2,3)]]
+    groups=analysis_groups(dict(queries=[dict(source_text='，'.join(x['source_text'] for x in facts))],
+                                analysis_facts=facts))
+    assert [g['labels'] for g in groups]==[['振动幅值'],['振动幅值']]
+    assert [g['lower'] for g in groups]==['2','3']

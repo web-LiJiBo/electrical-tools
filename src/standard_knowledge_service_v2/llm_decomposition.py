@@ -55,6 +55,7 @@ JSON字段：
 }
 
 统一语义约定：
+- analysis_facts中工况与实测量分别提取。实测量parameter优先逐字使用原问题中的完整物理量名称，保留相别、部位、最大值等限定，不拼接工况或自行添加前缀。source_text保留对应工况、物理量、读数及单位，不能把工况数值当作实测值。
 - analysis_facts是只用于本次条款分析的检测结果、参考/假设数据和工况，不更新模拟设备，可以没有设备编号。保留用户所述实测或参考用途，不把实测强改为假设。例如某电压等级变压器的局放验收测量值、某冷却方式的绕组平均温升用于判断时，不需要在目录选择某台主变；设备类别、电压、冷却方式和物理量应保留在subject/scenario/analysis_facts及检索概念中。context_facts继续记录明确对应某台已登记设备的状态，确认为current时才采用；没有明确设备的分析值不能塞入context_facts或借用相似设备编号。已指明设备的当前故障、供电和许可等不能为了绕过状态校验转为分析数据。操作目标仍只入operations.parameters，执行前提仍入conditions。
 - 用户只分析假设时，数值条件互斥本身可以解释，不要求提供实际测量值。不同“如果”子问分别列queries，同一子问中同时成立的比较条件保留在同一分析范围；analysis_facts.source_text引用所属子问的连续原文，usage=reference，不能把不同假设合成一组条件。边界跨越或矛盾不自动写clarification；实际操作、真实身份或来源适用条件仍按本次诉求处理。
 - 每项operations额外填写instruction_basis=direct或clauses，只判断该项操作是否明确要求依据条款生成；另一个查询中的“按条款判断”不能把直接操作变成条款操作。例如“启动某设备，同时按条款判断一项检测结果”，启动的instruction_basis=direct，检测结果另列assessment查询和analysis_facts。scenario.instruction_basis概括操作依据，不因为独立知识查询而改变操作路线。只有操作本身要求按条款生成时才用clauses。
