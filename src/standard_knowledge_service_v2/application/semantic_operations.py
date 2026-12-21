@@ -406,6 +406,11 @@ def factual_plan_queries(understanding, request, snapshot, devices, profile, *, 
         entry = {name: deepcopy(device.get(name)) for name in fields}
         from .simulation_query import _query_labels
         entry.update(_query_labels(device))
+        # Normalize only the query copy. Runtime facts still take precedence.
+        for field, value in (entry.get('runtime_facts') or {}).items():
+            if (type((entry.get('state') or {}).get(field)) is bool
+                    and type(value) is int and value in (0, 1)):
+                entry['runtime_facts'][field] = bool(value)
         if item['query_kind'] == 'device_capability':
             entry['actions'] = list(device.get('actions', {}))
         result = {'query_kind': item['query_kind'], 'source_query': item['source_text'], 'devices': [entry], 'requested_fields': item.get('requested_fields', [])}

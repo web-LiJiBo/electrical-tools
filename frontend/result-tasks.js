@@ -12,6 +12,15 @@
     const rows=(result.data?.query_results||[]).filter(row=>row.data||row.status||row.evidence?.length);
     const d=result.data||{};
     if(typeof instructionFeedback!=='undefined'&&['summary','instruction'].includes(tab)){
+      if (tab === 'instruction' && instructionFeedback.basisMarkup) {
+        const items = d.simulation_plan?.steps || d.simulation_batch?.items || [{preview:d.simulation_preview}];
+        items.forEach((item,index) => {
+          const html = instructionFeedback.basisMarkup(d,item);
+          if (!html) return;
+          const id = d.simulation_plan ? 'simulate-plan-preview-'+index : d.simulation_batch ? 'simulate-batch-'+index : 'simulate-execute';
+          document.getElementById(id)?.insertAdjacentHTML('beforebegin',html);
+        });
+      }
       const feedback=instructionFeedback.rows(d);
       const html=tab==='instruction'?instructionFeedback.detailsMarkup(feedback.filter(r=>r.status!=='generated'&&r.status!=='executed')):instructionFeedback.summaryMarkup(feedback);
       if(html)output.insertAdjacentHTML('beforeend',html);

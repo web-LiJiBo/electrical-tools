@@ -44,6 +44,43 @@ def independent(operations):
     return True
 
 
+def _assessment_key(row):
+    return tuple(row.get(k) for k in ('device_id', 'action', 'source_text', 'order'))
+
+
+def _bind_assessments(common, items, operations, sources, profiles, validate):
+    rows = common.get('operation_assessments')
+    if not isinstance(rows, list) or len(rows) > 8 or not all(isinstance(r, dict) for r in rows):
+        return
+    keys = [_assessment_key(row) for row in rows]
+    for key, row in zip(keys, rows):
+        # Never infer permission or borrow citations from a different action.
+        matches = [i for i in items if isinstance(i, dict) and isinstance(i.get('operation'), dict)
+                   and _assessment_key({**i['operation'], 'device_id': i.get('device_id'),
+                                        'action': i.get('action')}) == key]
+        if 'rule_ids' not in row:
+            if row.get('supported') is False:
+                row['rule_ids'] = []
+            elif len(matches) == 1 and keys.count(key) == 1:
+                row['rule_ids'] = deepcopy(matches[0].get('rule_ids'))
+    if len(operations) < 2 or not independent(operations):
+        return
+    # A malformed local assessment cannot authorize a draft. Missing matches
+    # fail per-item validation below. Global evidence errors must still fail.
+    valid = []
+    for row in rows:
+        try:
+            validate({**common, 'operation_assessments': [row], 'instructions': []}, sources, profiles)
+        except ValueError as exc:
+            if str(exc) != 'operation assessment schema' or keys.count(_assessment_key(row)) != 1:
+                raise
+            if sum(_assessment_key(op) == _assessment_key(row) for op in operations) != 1:
+                raise
+            continue
+        valid.append(row)
+    common['operation_assessments'] = valid
+
+
 def validate_candidates(raw, sources, profiles, resolved, operations, validate):
     if 'instructions' not in raw:
         return validate(raw,sources,profiles)  # Legacy single-instruction contract.
@@ -51,6 +88,7 @@ def validate_candidates(raw, sources, profiles, resolved, operations, validate):
     if not isinstance(items,list) or len(items)>8:
         raise ValueError('invalid instruction batch')
     common={k:deepcopy(v) for k,v in raw.items() if k!='instructions'}
+    _bind_assessments(common, items, operations, sources, profiles, validate)
     base=validate({**common,'instructions':[]},sources,profiles)
     if items and not base['answer_supported']:
         raise ValueError('unsupported knowledge cannot propose operations')
@@ -62,7 +100,7 @@ def validate_candidates(raw, sources, profiles, resolved, operations, validate):
             check_proposal_parameters([checked],resolved)
             accepted.append(checked)
         except (ValueError,TypeError,KeyError):
-            gap=generation_gaps([op],profiles,resolved,raw.get('operation_assessments',[]))[0]
+            gap=generation_gaps([op],profiles,resolved,common.get('operation_assessments',[]))[0]
             if gap['reason_code']=='no_supported_proposal':
                 gap.update(reason_code='proposal_validation_failed',reason='该项操作的结构、原文引用、动作支持或目标核验未通过，未生成该项指令。')
             rejected.append(gap)

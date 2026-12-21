@@ -1,0 +1,1832 @@
+{
+  "version": 1,
+  "scope": "协议预览配对补充集，基于模拟模板和已有联锁用例，不计入条款解释一致率。",
+  "cases": [
+    {
+      "id": "P001",
+      "scene": "offshore_wind",
+      "condition": "turbine_standby",
+      "device_ids": [
+        "SIM-OW-IEC-TURBINE-01",
+        "SIM-OW-MB-TURBINE-01"
+      ],
+      "action": "start",
+      "label": "启动风机至待并网状态",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.running"
+      }
+    },
+    {
+      "id": "P002",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-TURBINE-01",
+        "SIM-OW-MB-TURBINE-01"
+      ],
+      "action": "stop",
+      "label": "风机模拟停机",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": false,
+        "feedback": "state.running"
+      }
+    },
+    {
+      "id": "P003",
+      "scene": "offshore_wind",
+      "condition": "turbine_sync_ready",
+      "device_ids": [
+        "SIM-OW-IEC-TURBINE-01",
+        "SIM-OW-MB-TURBINE-01"
+      ],
+      "action": "connect_grid",
+      "label": "风机并网",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "runtime_facts.grid_connected"
+      }
+    },
+    {
+      "id": "P004",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-TURBINE-01",
+        "SIM-OW-MB-TURBINE-01"
+      ],
+      "action": "limit_power",
+      "label": "设置风机有功功率上限",
+      "parameters": {
+        "power_limit_mw": 6
+      },
+      "expected": {
+        "status": "generated",
+        "unit": "MW",
+        "value": 6,
+        "feedback": "runtime_facts.power_limit_mw"
+      }
+    },
+    {
+      "id": "P005",
+      "scene": "offshore_wind",
+      "condition": "curtailment_release",
+      "device_ids": [
+        "SIM-OW-IEC-TURBINE-01",
+        "SIM-OW-MB-TURBINE-01"
+      ],
+      "action": "release_power_limit",
+      "label": "解除风机限功率，恢复额定功率上限",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "runtime_facts.power_limit_mw"
+      }
+    },
+    {
+      "id": "P006",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-TURBINE-01",
+        "SIM-OW-MB-TURBINE-01"
+      ],
+      "action": "adjust_reactive_power",
+      "label": "调整风机无功功率",
+      "parameters": {
+        "reactive_power_mvar": 1.5
+      },
+      "expected": {
+        "status": "generated",
+        "unit": "Mvar",
+        "value": 1.5,
+        "feedback": "state.reactive_setpoint_mvar"
+      }
+    },
+    {
+      "id": "P007",
+      "scene": "offshore_wind",
+      "condition": "collector_overcurrent",
+      "device_ids": [
+        "SIM-OW-IEC-COLLECTOR-LINE-01",
+        "SIM-OW-MB-COLLECTOR-LINE-01"
+      ],
+      "action": "alarm",
+      "label": "发送集电线路过流模拟告警",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.alarm_notified"
+      }
+    },
+    {
+      "id": "P008",
+      "scene": "offshore_wind",
+      "condition": "collector_alarm_pending",
+      "device_ids": [
+        "SIM-OW-IEC-COLLECTOR-LINE-01",
+        "SIM-OW-MB-COLLECTOR-LINE-01"
+      ],
+      "action": "acknowledge_alarm",
+      "label": "确认模拟告警",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.alarm_acknowledged"
+      }
+    },
+    {
+      "id": "P009",
+      "scene": "offshore_wind",
+      "condition": "collector_overcurrent",
+      "device_ids": [
+        "SIM-OW-IEC-COLLECTOR-LINE-01",
+        "SIM-OW-MB-COLLECTOR-LINE-01"
+      ],
+      "action": "trigger_recording",
+      "label": "触发集电线路故障录波",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.record_ready"
+      }
+    },
+    {
+      "id": "P010",
+      "scene": "offshore_wind",
+      "condition": "collector_fault_recorded",
+      "device_ids": [
+        "SIM-OW-IEC-COLLECTOR-LINE-01",
+        "SIM-OW-MB-COLLECTOR-LINE-01"
+      ],
+      "action": "locate_fault",
+      "label": "根据故障录波生成集电线路测距报告",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.location_report_ready"
+      }
+    },
+    {
+      "id": "P011",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-COLLECTOR-LINE-01",
+        "SIM-OW-MB-COLLECTOR-LINE-01"
+      ],
+      "action": "start_pq_monitor",
+      "label": "启动电能质量监测",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.pq_monitoring"
+      }
+    },
+    {
+      "id": "P012",
+      "scene": "offshore_wind",
+      "condition": "collector_pq_running",
+      "device_ids": [
+        "SIM-OW-IEC-COLLECTOR-LINE-01",
+        "SIM-OW-MB-COLLECTOR-LINE-01"
+      ],
+      "action": "stop_pq_monitor",
+      "label": "停止电能质量监测",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": false,
+        "feedback": "state.pq_monitoring"
+      }
+    },
+    {
+      "id": "P013",
+      "scene": "offshore_wind",
+      "condition": "cable_hotspot",
+      "device_ids": [
+        "SIM-OW-IEC-SUBMARINE-CABLE-01",
+        "SIM-OW-MB-SUBMARINE-CABLE-01"
+      ],
+      "action": "alarm",
+      "label": "发送海缆温度模拟告警",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.alarm_notified"
+      }
+    },
+    {
+      "id": "P014",
+      "scene": "offshore_wind",
+      "condition": "cable_alarm_pending",
+      "device_ids": [
+        "SIM-OW-IEC-SUBMARINE-CABLE-01",
+        "SIM-OW-MB-SUBMARINE-CABLE-01"
+      ],
+      "action": "acknowledge_alarm",
+      "label": "确认模拟告警",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.alarm_acknowledged"
+      }
+    },
+    {
+      "id": "P015",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-SUBMARINE-CABLE-01",
+        "SIM-OW-MB-SUBMARINE-CABLE-01"
+      ],
+      "action": "scan_temperature",
+      "label": "扫描海缆全线温度剖面",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.thermal_profile_ready"
+      }
+    },
+    {
+      "id": "P016",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-SUBMARINE-CABLE-01",
+        "SIM-OW-MB-SUBMARINE-CABLE-01"
+      ],
+      "action": "set_scan_interval",
+      "label": "调整海缆测温扫描周期",
+      "parameters": {
+        "scan_interval_s": 30
+      },
+      "expected": {
+        "status": "generated",
+        "unit": "s",
+        "value": 30,
+        "feedback": "state.scan_interval_s"
+      }
+    },
+    {
+      "id": "P017",
+      "scene": "offshore_wind",
+      "condition": "cable_fiber_fault",
+      "device_ids": [
+        "SIM-OW-IEC-SUBMARINE-CABLE-01",
+        "SIM-OW-MB-SUBMARINE-CABLE-01"
+      ],
+      "action": "switch_to_backup_fiber",
+      "label": "切换至备用测温光纤",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.backup_fiber_active"
+      }
+    },
+    {
+      "id": "P018",
+      "scene": "offshore_wind",
+      "condition": "cable_profile_ready",
+      "device_ids": [
+        "SIM-OW-IEC-SUBMARINE-CABLE-01",
+        "SIM-OW-MB-SUBMARINE-CABLE-01"
+      ],
+      "action": "assess_ampacity",
+      "label": "根据温度剖面生成动态载流量评估报告",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.ampacity_report_ready"
+      }
+    },
+    {
+      "id": "P019",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-BREAKER-01",
+        "SIM-OW-MB-BREAKER-01"
+      ],
+      "action": "trip",
+      "label": "分闸",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": false,
+        "feedback": "state.position"
+      }
+    },
+    {
+      "id": "P020",
+      "scene": "offshore_wind",
+      "condition": "breaker_restoration_ready",
+      "device_ids": [
+        "SIM-OW-IEC-BREAKER-01",
+        "SIM-OW-MB-BREAKER-01"
+      ],
+      "action": "close",
+      "label": "合闸",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.position"
+      }
+    },
+    {
+      "id": "P021",
+      "scene": "offshore_wind",
+      "condition": "breaker_needs_charge",
+      "device_ids": [
+        "SIM-OW-IEC-BREAKER-01",
+        "SIM-OW-MB-BREAKER-01"
+      ],
+      "action": "charge_spring",
+      "label": "启动断路器弹簧储能",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "runtime_facts.spring_charged"
+      }
+    },
+    {
+      "id": "P022",
+      "scene": "offshore_wind",
+      "condition": "breaker_condensation",
+      "device_ids": [
+        "SIM-OW-IEC-BREAKER-01",
+        "SIM-OW-MB-BREAKER-01"
+      ],
+      "action": "start_heater",
+      "label": "启动机构箱防凝露加热",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.cabinet_heater_running"
+      }
+    },
+    {
+      "id": "P023",
+      "scene": "offshore_wind",
+      "condition": "breaker_cabinet_dry",
+      "device_ids": [
+        "SIM-OW-IEC-BREAKER-01",
+        "SIM-OW-MB-BREAKER-01"
+      ],
+      "action": "stop_heater",
+      "label": "停止机构箱防凝露加热",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": false,
+        "feedback": "state.cabinet_heater_running"
+      }
+    },
+    {
+      "id": "P024",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-BREAKER-01",
+        "SIM-OW-MB-BREAKER-01"
+      ],
+      "action": "diagnose_mechanism",
+      "label": "生成断路器机构状态诊断报告",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.diagnostic_report_ready"
+      }
+    },
+    {
+      "id": "P025",
+      "scene": "offshore_wind",
+      "condition": "transformer_overheat",
+      "device_ids": [
+        "SIM-OW-IEC-TRANSFORMER-01",
+        "SIM-OW-MB-TRANSFORMER-01"
+      ],
+      "action": "alarm",
+      "label": "发送变压器温升模拟告警",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.alarm_notified"
+      }
+    },
+    {
+      "id": "P026",
+      "scene": "offshore_wind",
+      "condition": "transformer_alarm_pending",
+      "device_ids": [
+        "SIM-OW-IEC-TRANSFORMER-01",
+        "SIM-OW-MB-TRANSFORMER-01"
+      ],
+      "action": "acknowledge_alarm",
+      "label": "确认变压器温升告警",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.alarm_acknowledged"
+      }
+    },
+    {
+      "id": "P027",
+      "scene": "offshore_wind",
+      "condition": "transformer_cooling_ready",
+      "device_ids": [
+        "SIM-OW-IEC-TRANSFORMER-01",
+        "SIM-OW-MB-TRANSFORMER-01"
+      ],
+      "action": "start_cooling",
+      "label": "启动主冷却组强迫风冷",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.cooling_running"
+      }
+    },
+    {
+      "id": "P028",
+      "scene": "offshore_wind",
+      "condition": "transformer_light_load",
+      "device_ids": [
+        "SIM-OW-IEC-TRANSFORMER-01",
+        "SIM-OW-MB-TRANSFORMER-01"
+      ],
+      "action": "stop_cooling",
+      "label": "停止主冷却组强迫风冷",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": false,
+        "feedback": "state.cooling_running"
+      }
+    },
+    {
+      "id": "P029",
+      "scene": "offshore_wind",
+      "condition": "transformer_overheat",
+      "device_ids": [
+        "SIM-OW-IEC-TRANSFORMER-01",
+        "SIM-OW-MB-TRANSFORMER-01"
+      ],
+      "action": "start_backup_cooling",
+      "label": "启动备用冷却组",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.backup_cooling_running"
+      }
+    },
+    {
+      "id": "P030",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-TRANSFORMER-01",
+        "SIM-OW-MB-TRANSFORMER-01"
+      ],
+      "action": "raise",
+      "label": "分接开关升一档",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "runtime_facts.tap_position"
+      }
+    },
+    {
+      "id": "P031",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-TRANSFORMER-01",
+        "SIM-OW-MB-TRANSFORMER-01"
+      ],
+      "action": "lower",
+      "label": "分接开关降一档",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "runtime_facts.tap_position"
+      }
+    },
+    {
+      "id": "P032",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-TRANSFORMER-01",
+        "SIM-OW-MB-TRANSFORMER-01"
+      ],
+      "action": "set_tap",
+      "label": "设定分接开关目标档位",
+      "parameters": {
+        "tap_position": 11
+      },
+      "expected": {
+        "status": "generated",
+        "unit": "档",
+        "value": 11,
+        "feedback": "runtime_facts.tap_position"
+      }
+    },
+    {
+      "id": "P033",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-TRANSFORMER-01",
+        "SIM-OW-MB-TRANSFORMER-01"
+      ],
+      "action": "enable_auto_voltage",
+      "label": "投入自动调压",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.auto_voltage_control"
+      }
+    },
+    {
+      "id": "P034",
+      "scene": "offshore_wind",
+      "condition": "transformer_auto_voltage",
+      "device_ids": [
+        "SIM-OW-IEC-TRANSFORMER-01",
+        "SIM-OW-MB-TRANSFORMER-01"
+      ],
+      "action": "disable_auto_voltage",
+      "label": "切回手动调压",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": false,
+        "feedback": "state.auto_voltage_control"
+      }
+    },
+    {
+      "id": "P035",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-SVG-01",
+        "SIM-OW-MB-SVG-01"
+      ],
+      "action": "adjust_reactive_power",
+      "label": "调整无功功率",
+      "parameters": {
+        "reactive_power_mvar": 1.5
+      },
+      "expected": {
+        "status": "generated",
+        "unit": "Mvar",
+        "value": 1.5,
+        "feedback": "state.reactive_power_mvar"
+      }
+    },
+    {
+      "id": "P036",
+      "scene": "offshore_wind",
+      "condition": "svg_cooling_fault",
+      "device_ids": [
+        "SIM-OW-IEC-SVG-01",
+        "SIM-OW-MB-SVG-01"
+      ],
+      "action": "alarm",
+      "label": "发送功率单元过温模拟告警",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.alarm_notified"
+      }
+    },
+    {
+      "id": "P037",
+      "scene": "offshore_wind",
+      "condition": "svg_alarm_pending",
+      "device_ids": [
+        "SIM-OW-IEC-SVG-01",
+        "SIM-OW-MB-SVG-01"
+      ],
+      "action": "acknowledge_alarm",
+      "label": "确认功率单元过温告警",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.alarm_acknowledged"
+      }
+    },
+    {
+      "id": "P038",
+      "scene": "offshore_wind",
+      "condition": "svg_standby",
+      "device_ids": [
+        "SIM-OW-IEC-SVG-01",
+        "SIM-OW-MB-SVG-01"
+      ],
+      "action": "start",
+      "label": "启动静止无功发生器并网运行",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.running"
+      }
+    },
+    {
+      "id": "P039",
+      "scene": "offshore_wind",
+      "condition": "svg_stop_ready",
+      "device_ids": [
+        "SIM-OW-IEC-SVG-01",
+        "SIM-OW-MB-SVG-01"
+      ],
+      "action": "stop",
+      "label": "停止静止无功发生器运行",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": false,
+        "feedback": "state.running"
+      }
+    },
+    {
+      "id": "P040",
+      "scene": "offshore_wind",
+      "condition": "svg_voltage_control",
+      "device_ids": [
+        "SIM-OW-IEC-SVG-01",
+        "SIM-OW-MB-SVG-01"
+      ],
+      "action": "set_constant_q_mode",
+      "label": "切换至定无功模式",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "runtime_facts.constant_q_mode"
+      }
+    },
+    {
+      "id": "P041",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-SVG-01",
+        "SIM-OW-MB-SVG-01"
+      ],
+      "action": "set_constant_voltage_mode",
+      "label": "切换至定电压模式",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "runtime_facts.constant_voltage_mode"
+      }
+    },
+    {
+      "id": "P042",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-SVG-01",
+        "SIM-OW-MB-SVG-01"
+      ],
+      "action": "set_constant_pf_mode",
+      "label": "切换至定功率因数模式",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "runtime_facts.constant_pf_mode"
+      }
+    },
+    {
+      "id": "P043",
+      "scene": "offshore_wind",
+      "condition": "svg_voltage_control",
+      "device_ids": [
+        "SIM-OW-IEC-SVG-01",
+        "SIM-OW-MB-SVG-01"
+      ],
+      "action": "regulate_voltage",
+      "label": "调整并网点目标电压",
+      "parameters": {
+        "voltage_kv": 35.5
+      },
+      "expected": {
+        "status": "generated",
+        "unit": "kV",
+        "value": 35.5,
+        "feedback": "state.voltage_setpoint_kv"
+      }
+    },
+    {
+      "id": "P044",
+      "scene": "offshore_wind",
+      "condition": "svg_pf_control",
+      "device_ids": [
+        "SIM-OW-IEC-SVG-01",
+        "SIM-OW-MB-SVG-01"
+      ],
+      "action": "set_power_factor",
+      "label": "设定目标功率因数",
+      "parameters": {
+        "power_factor_target": 0.98
+      },
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": 0.98,
+        "feedback": "state.power_factor_target"
+      }
+    },
+    {
+      "id": "P045",
+      "scene": "offshore_wind",
+      "condition": "svg_cooling_fault",
+      "device_ids": [
+        "SIM-OW-IEC-SVG-01",
+        "SIM-OW-MB-SVG-01"
+      ],
+      "action": "start_backup_pump",
+      "label": "启动备用冷却泵",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.backup_pump_running"
+      }
+    },
+    {
+      "id": "P046",
+      "scene": "offshore_wind",
+      "condition": "svg_reset_ready",
+      "device_ids": [
+        "SIM-OW-IEC-SVG-01",
+        "SIM-OW-MB-SVG-01"
+      ],
+      "action": "reset",
+      "label": "故障消除后复归保护闭锁",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "runtime_facts.protection_lockout"
+      }
+    },
+    {
+      "id": "P047",
+      "scene": "offshore_wind",
+      "condition": "strong_gust",
+      "device_ids": [
+        "SIM-OW-IEC-MET-MAST-01",
+        "SIM-OW-MB-MET-MAST-01"
+      ],
+      "action": "alarm",
+      "label": "发送阵风模拟告警",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.alarm_notified"
+      }
+    },
+    {
+      "id": "P048",
+      "scene": "offshore_wind",
+      "condition": "mast_alarm_pending",
+      "device_ids": [
+        "SIM-OW-IEC-MET-MAST-01",
+        "SIM-OW-MB-MET-MAST-01"
+      ],
+      "action": "acknowledge_alarm",
+      "label": "确认阵风告警",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.alarm_acknowledged"
+      }
+    },
+    {
+      "id": "P049",
+      "scene": "offshore_wind",
+      "condition": "mast_acquisition_paused",
+      "device_ids": [
+        "SIM-OW-IEC-MET-MAST-01",
+        "SIM-OW-MB-MET-MAST-01"
+      ],
+      "action": "start_acquisition",
+      "label": "启动测风数据采集",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.acquisition_running"
+      }
+    },
+    {
+      "id": "P050",
+      "scene": "offshore_wind",
+      "condition": "mast_maintenance",
+      "device_ids": [
+        "SIM-OW-IEC-MET-MAST-01",
+        "SIM-OW-MB-MET-MAST-01"
+      ],
+      "action": "stop_acquisition",
+      "label": "暂停测风数据采集",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": false,
+        "feedback": "state.acquisition_running"
+      }
+    },
+    {
+      "id": "P051",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-MET-MAST-01",
+        "SIM-OW-MB-MET-MAST-01"
+      ],
+      "action": "set_sampling_interval",
+      "label": "设置采集器采样周期",
+      "parameters": {
+        "sampling_interval_s": 2
+      },
+      "expected": {
+        "status": "generated",
+        "unit": "s",
+        "value": 2,
+        "feedback": "state.sampling_interval_s"
+      }
+    },
+    {
+      "id": "P052",
+      "scene": "offshore_wind",
+      "condition": "mast_icing",
+      "device_ids": [
+        "SIM-OW-IEC-MET-MAST-01",
+        "SIM-OW-MB-MET-MAST-01"
+      ],
+      "action": "start_heating",
+      "label": "启动风速仪加热",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.heater_running"
+      }
+    },
+    {
+      "id": "P053",
+      "scene": "offshore_wind",
+      "condition": "mast_deiced",
+      "device_ids": [
+        "SIM-OW-IEC-MET-MAST-01",
+        "SIM-OW-MB-MET-MAST-01"
+      ],
+      "action": "stop_heating",
+      "label": "停止风速仪加热",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": false,
+        "feedback": "state.heater_running"
+      }
+    },
+    {
+      "id": "P054",
+      "scene": "offshore_wind",
+      "condition": "mast_sensor_fault",
+      "device_ids": [
+        "SIM-OW-IEC-MET-MAST-01",
+        "SIM-OW-MB-MET-MAST-01"
+      ],
+      "action": "switch_anemometer",
+      "label": "切换至备用风速仪",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.backup_anemometer_active"
+      }
+    },
+    {
+      "id": "P055",
+      "scene": "offshore_wind",
+      "condition": "mast_link_restored",
+      "device_ids": [
+        "SIM-OW-IEC-MET-MAST-01",
+        "SIM-OW-MB-MET-MAST-01"
+      ],
+      "action": "backfill_data",
+      "label": "请求补传缺失的测风记录",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.backfill_requested"
+      }
+    },
+    {
+      "id": "P056",
+      "scene": "offshore_wind",
+      "condition": "mast_link_restored",
+      "device_ids": [
+        "SIM-OW-IEC-MET-MAST-01",
+        "SIM-OW-MB-MET-MAST-01"
+      ],
+      "action": "sync_clock",
+      "label": "同步采集器时钟",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "runtime_facts.clock_offset_s"
+      }
+    },
+    {
+      "id": "P057",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-MET-MAST-01",
+        "SIM-OW-MB-MET-MAST-01"
+      ],
+      "action": "self_test",
+      "label": "请求测风设备自检",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.self_test_requested"
+      }
+    },
+    {
+      "id": "P058",
+      "scene": "grid_fault_isolation",
+      "condition": "overcurrent",
+      "device_ids": [
+        "SIM-GFI-IEC-RELAY-01",
+        "SIM-GFI-MB-RELAY-01"
+      ],
+      "action": "alarm",
+      "label": "发送保护装置模拟过流告警",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.alarm_notified"
+      }
+    },
+    {
+      "id": "P059",
+      "scene": "grid_fault_isolation",
+      "condition": "earth_fault_indicated",
+      "device_ids": [
+        "SIM-GFI-IEC-RELAY-01",
+        "SIM-GFI-MB-RELAY-01"
+      ],
+      "action": "earth_fault_alarm",
+      "label": "上送接地故障告警",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.earth_alarm_notified"
+      }
+    },
+    {
+      "id": "P060",
+      "scene": "grid_fault_isolation",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-GFI-IEC-RELAY-01",
+        "SIM-GFI-MB-RELAY-01"
+      ],
+      "action": "trigger_recording",
+      "label": "触发保护故障录波",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "runtime_facts.disturbance_record_ready"
+      }
+    },
+    {
+      "id": "P061",
+      "scene": "grid_fault_isolation",
+      "condition": "relay_trip_recorded",
+      "device_ids": [
+        "SIM-GFI-IEC-RELAY-01",
+        "SIM-GFI-MB-RELAY-01"
+      ],
+      "action": "upload_recording",
+      "label": "上送保护故障录波",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.recording_uploaded"
+      }
+    },
+    {
+      "id": "P062",
+      "scene": "grid_fault_isolation",
+      "condition": "relay_reset_ready",
+      "device_ids": [
+        "SIM-GFI-IEC-RELAY-01",
+        "SIM-GFI-MB-RELAY-01"
+      ],
+      "action": "reset_target",
+      "label": "复归保护动作信号",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.target_latched"
+      }
+    },
+    {
+      "id": "P063",
+      "scene": "grid_fault_isolation",
+      "condition": "relay_clock_drift",
+      "device_ids": [
+        "SIM-GFI-IEC-RELAY-01",
+        "SIM-GFI-MB-RELAY-01"
+      ],
+      "action": "sync_clock",
+      "label": "同步保护装置时钟",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.clock_synchronized"
+      }
+    },
+    {
+      "id": "P064",
+      "scene": "grid_fault_isolation",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-GFI-IEC-RELAY-01",
+        "SIM-GFI-MB-RELAY-01"
+      ],
+      "action": "check_trip_circuit",
+      "label": "检查跳闸回路监视信号",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.trip_circuit_checked"
+      }
+    },
+    {
+      "id": "P065",
+      "scene": "grid_fault_isolation",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-GFI-IEC-RECLOSER-01",
+        "SIM-GFI-MB-RECLOSER-01"
+      ],
+      "action": "trip",
+      "label": "模拟分闸",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": false,
+        "feedback": "state.position"
+      }
+    },
+    {
+      "id": "P066",
+      "scene": "grid_fault_isolation",
+      "condition": "restoration_ready",
+      "device_ids": [
+        "SIM-GFI-IEC-RECLOSER-01",
+        "SIM-GFI-MB-RECLOSER-01"
+      ],
+      "action": "close",
+      "label": "模拟合闸",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.position"
+      }
+    },
+    {
+      "id": "P067",
+      "scene": "grid_fault_isolation",
+      "condition": "reclosing_block_ready",
+      "device_ids": [
+        "SIM-GFI-IEC-RECLOSER-01",
+        "SIM-GFI-MB-RECLOSER-01"
+      ],
+      "action": "block_reclosing",
+      "label": "退出自动重合闸",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": false,
+        "feedback": "state.auto_reclose_enabled"
+      }
+    },
+    {
+      "id": "P068",
+      "scene": "grid_fault_isolation",
+      "condition": "reclosing_restore_ready",
+      "device_ids": [
+        "SIM-GFI-IEC-RECLOSER-01",
+        "SIM-GFI-MB-RECLOSER-01"
+      ],
+      "action": "enable_reclosing",
+      "label": "投入自动重合闸",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.auto_reclose_enabled"
+      }
+    },
+    {
+      "id": "P069",
+      "scene": "grid_fault_isolation",
+      "condition": "lockout_reset_ready",
+      "device_ids": [
+        "SIM-GFI-IEC-RECLOSER-01",
+        "SIM-GFI-MB-RECLOSER-01"
+      ],
+      "action": "reset_lockout",
+      "label": "复归重合失败闭锁",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.lockout"
+      }
+    },
+    {
+      "id": "P070",
+      "scene": "grid_fault_isolation",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-GFI-IEC-RECLOSER-01",
+        "SIM-GFI-MB-RECLOSER-01"
+      ],
+      "action": "test_battery",
+      "label": "执行后备电池带载测试",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.battery_test_completed"
+      }
+    },
+    {
+      "id": "P071",
+      "scene": "grid_fault_isolation",
+      "condition": "sectionalizing_ready",
+      "device_ids": [
+        "SIM-GFI-IEC-RECLOSER-01",
+        "SIM-GFI-MB-RECLOSER-01"
+      ],
+      "action": "upload_sequence",
+      "label": "上送重合闸事件顺序记录",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.sequence_uploaded"
+      }
+    },
+    {
+      "id": "P072",
+      "scene": "grid_fault_isolation",
+      "condition": "sectionalizing_ready",
+      "device_ids": [
+        "SIM-GFI-IEC-SECTIONALIZER-01",
+        "SIM-GFI-MB-SECTIONALIZER-01"
+      ],
+      "action": "open",
+      "label": "模拟分段隔离",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": false,
+        "feedback": "state.position"
+      }
+    },
+    {
+      "id": "P073",
+      "scene": "grid_fault_isolation",
+      "condition": "section_repaired",
+      "device_ids": [
+        "SIM-GFI-IEC-SECTIONALIZER-01",
+        "SIM-GFI-MB-SECTIONALIZER-01"
+      ],
+      "action": "close",
+      "label": "模拟恢复合闸",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.position"
+      }
+    },
+    {
+      "id": "P074",
+      "scene": "grid_fault_isolation",
+      "condition": "residual_count",
+      "device_ids": [
+        "SIM-GFI-IEC-SECTIONALIZER-01",
+        "SIM-GFI-MB-SECTIONALIZER-01"
+      ],
+      "action": "reset_count",
+      "label": "复归残余失电计数",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "runtime_facts.interruption_count"
+      }
+    },
+    {
+      "id": "P075",
+      "scene": "grid_fault_isolation",
+      "condition": "count_test_ready",
+      "device_ids": [
+        "SIM-GFI-IEC-SECTIONALIZER-01",
+        "SIM-GFI-MB-SECTIONALIZER-01"
+      ],
+      "action": "enter_count_test",
+      "label": "进入失电计数校验模式",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.count_test_mode"
+      }
+    },
+    {
+      "id": "P076",
+      "scene": "grid_fault_isolation",
+      "condition": "count_test_active",
+      "device_ids": [
+        "SIM-GFI-IEC-SECTIONALIZER-01",
+        "SIM-GFI-MB-SECTIONALIZER-01"
+      ],
+      "action": "test_count",
+      "label": "模拟一次失电计数脉冲",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.test_count"
+      }
+    },
+    {
+      "id": "P077",
+      "scene": "grid_fault_isolation",
+      "condition": "count_test_active",
+      "device_ids": [
+        "SIM-GFI-IEC-SECTIONALIZER-01",
+        "SIM-GFI-MB-SECTIONALIZER-01"
+      ],
+      "action": "exit_count_test",
+      "label": "退出失电计数校验模式",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.count_test_mode"
+      }
+    },
+    {
+      "id": "P078",
+      "scene": "grid_fault_isolation",
+      "condition": "relay_trip_recorded",
+      "device_ids": [
+        "SIM-GFI-IEC-SECTIONALIZER-01",
+        "SIM-GFI-MB-SECTIONALIZER-01"
+      ],
+      "action": "upload_count_log",
+      "label": "上送失电计数记录",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.count_log_uploaded"
+      }
+    },
+    {
+      "id": "P079",
+      "scene": "grid_fault_isolation",
+      "condition": "relay_trip_recorded",
+      "device_ids": [
+        "SIM-GFI-IEC-FAULT-INDICATOR-01",
+        "SIM-GFI-MB-FAULT-INDICATOR-01"
+      ],
+      "action": "alarm",
+      "label": "发送故障指示模拟告警",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.alarm_notified"
+      }
+    },
+    {
+      "id": "P080",
+      "scene": "grid_fault_isolation",
+      "condition": "restoration_ready",
+      "device_ids": [
+        "SIM-GFI-IEC-FAULT-INDICATOR-01",
+        "SIM-GFI-MB-FAULT-INDICATOR-01"
+      ],
+      "action": "reset",
+      "label": "复归故障指示",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": false,
+        "feedback": "state.fault_latched"
+      }
+    },
+    {
+      "id": "P081",
+      "scene": "grid_fault_isolation",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-GFI-IEC-FAULT-INDICATOR-01",
+        "SIM-GFI-MB-FAULT-INDICATOR-01"
+      ],
+      "action": "test_lamp",
+      "label": "执行指示灯闪烁自检",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.lamp_test_completed"
+      }
+    },
+    {
+      "id": "P082",
+      "scene": "grid_fault_isolation",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-GFI-IEC-FAULT-INDICATOR-01",
+        "SIM-GFI-MB-FAULT-INDICATOR-01"
+      ],
+      "action": "test_link",
+      "label": "执行通信回环测试",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.link_test_completed"
+      }
+    },
+    {
+      "id": "P083",
+      "scene": "grid_fault_isolation",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-GFI-IEC-FAULT-INDICATOR-01",
+        "SIM-GFI-MB-FAULT-INDICATOR-01"
+      ],
+      "action": "test_sensor",
+      "label": "执行电流采集通道自检",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.sensor_test_completed"
+      }
+    },
+    {
+      "id": "P084",
+      "scene": "grid_fault_isolation",
+      "condition": "relay_trip_recorded",
+      "device_ids": [
+        "SIM-GFI-IEC-FAULT-INDICATOR-01",
+        "SIM-GFI-MB-FAULT-INDICATOR-01"
+      ],
+      "action": "upload_fault_record",
+      "label": "补传故障记录",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.fault_record_uploaded"
+      }
+    },
+    {
+      "id": "P085",
+      "scene": "grid_fault_isolation",
+      "condition": "restoration_ready",
+      "device_ids": [
+        "SIM-GFI-IEC-FAULT-INDICATOR-01",
+        "SIM-GFI-MB-FAULT-INDICATOR-01"
+      ],
+      "action": "acknowledge_alarm",
+      "label": "确认故障指示告警",
+      "parameters": {},
+      "expected": {
+        "status": "generated",
+        "unit": "",
+        "value": true,
+        "feedback": "state.alarm_acknowledged"
+      }
+    },
+    {
+      "id": "P086",
+      "scene": "offshore_wind",
+      "condition": "turbine_standby",
+      "device_ids": [
+        "SIM-OW-IEC-TURBINE-01",
+        "SIM-OW-MB-TURBINE-01"
+      ],
+      "action": "connect_grid",
+      "label": "风机并网",
+      "parameters": {},
+      "expected": {
+        "status": "blocked",
+        "unit": "",
+        "value": null,
+        "feedback": null
+      }
+    },
+    {
+      "id": "P087",
+      "scene": "offshore_wind",
+      "condition": "wind_curtailment",
+      "device_ids": [
+        "SIM-OW-IEC-TURBINE-01",
+        "SIM-OW-MB-TURBINE-01"
+      ],
+      "action": "release_power_limit",
+      "label": "解除风机限功率，恢复额定功率上限",
+      "parameters": {},
+      "expected": {
+        "status": "blocked",
+        "unit": "",
+        "value": null,
+        "feedback": null
+      }
+    },
+    {
+      "id": "P088",
+      "scene": "offshore_wind",
+      "condition": "collector_overcurrent",
+      "device_ids": [
+        "SIM-OW-IEC-COLLECTOR-LINE-01",
+        "SIM-OW-MB-COLLECTOR-LINE-01"
+      ],
+      "action": "locate_fault",
+      "label": "根据故障录波生成集电线路测距报告",
+      "parameters": {},
+      "expected": {
+        "status": "blocked",
+        "unit": "",
+        "value": null,
+        "feedback": null
+      }
+    },
+    {
+      "id": "P089",
+      "scene": "offshore_wind",
+      "condition": "cable_fiber_fault",
+      "device_ids": [
+        "SIM-OW-IEC-SUBMARINE-CABLE-01",
+        "SIM-OW-MB-SUBMARINE-CABLE-01"
+      ],
+      "action": "scan_temperature",
+      "label": "扫描海缆全线温度剖面",
+      "parameters": {},
+      "expected": {
+        "status": "blocked",
+        "unit": "",
+        "value": null,
+        "feedback": null
+      }
+    },
+    {
+      "id": "P090",
+      "scene": "offshore_wind",
+      "condition": "breaker_needs_charge",
+      "device_ids": [
+        "SIM-OW-IEC-BREAKER-01",
+        "SIM-OW-MB-BREAKER-01"
+      ],
+      "action": "close",
+      "label": "合闸",
+      "parameters": {},
+      "expected": {
+        "status": "blocked",
+        "unit": "",
+        "value": null,
+        "feedback": null
+      }
+    },
+    {
+      "id": "P091",
+      "scene": "offshore_wind",
+      "condition": "breaker_restoration_ready",
+      "device_ids": [
+        "SIM-OW-IEC-BREAKER-01",
+        "SIM-OW-MB-BREAKER-01"
+      ],
+      "action": "trip",
+      "label": "分闸",
+      "parameters": {},
+      "expected": {
+        "status": "blocked",
+        "unit": "",
+        "value": null,
+        "feedback": null
+      }
+    },
+    {
+      "id": "P092",
+      "scene": "offshore_wind",
+      "condition": "transformer_overheat",
+      "device_ids": [
+        "SIM-OW-IEC-TRANSFORMER-01",
+        "SIM-OW-MB-TRANSFORMER-01"
+      ],
+      "action": "stop_cooling",
+      "label": "停止主冷却组强迫风冷",
+      "parameters": {},
+      "expected": {
+        "status": "blocked",
+        "unit": "",
+        "value": null,
+        "feedback": null
+      }
+    },
+    {
+      "id": "P093",
+      "scene": "offshore_wind",
+      "condition": "transformer_auto_voltage",
+      "device_ids": [
+        "SIM-OW-IEC-TRANSFORMER-01",
+        "SIM-OW-MB-TRANSFORMER-01"
+      ],
+      "action": "set_tap",
+      "label": "设定分接开关目标档位",
+      "parameters": {
+        "tap_position": 11
+      },
+      "expected": {
+        "status": "blocked",
+        "unit": "档",
+        "value": null,
+        "feedback": null
+      }
+    },
+    {
+      "id": "P094",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-TRANSFORMER-01",
+        "SIM-OW-MB-TRANSFORMER-01"
+      ],
+      "action": "set_tap",
+      "label": "设定分接开关目标档位",
+      "parameters": {
+        "tap_position": 10.5
+      },
+      "expected": {
+        "status": "blocked",
+        "unit": "档",
+        "value": null,
+        "feedback": null
+      }
+    },
+    {
+      "id": "P095",
+      "scene": "offshore_wind",
+      "condition": "svg_cooling_fault",
+      "device_ids": [
+        "SIM-OW-IEC-SVG-01",
+        "SIM-OW-MB-SVG-01"
+      ],
+      "action": "reset",
+      "label": "故障消除后复归保护闭锁",
+      "parameters": {},
+      "expected": {
+        "status": "blocked",
+        "unit": "",
+        "value": null,
+        "feedback": null
+      }
+    },
+    {
+      "id": "P096",
+      "scene": "offshore_wind",
+      "condition": "svg_voltage_control",
+      "device_ids": [
+        "SIM-OW-IEC-SVG-01",
+        "SIM-OW-MB-SVG-01"
+      ],
+      "action": "adjust_reactive_power",
+      "label": "调整无功功率",
+      "parameters": {
+        "reactive_power_mvar": 3
+      },
+      "expected": {
+        "status": "blocked",
+        "unit": "Mvar",
+        "value": null,
+        "feedback": null
+      }
+    },
+    {
+      "id": "P097",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-SVG-01",
+        "SIM-OW-MB-SVG-01"
+      ],
+      "action": "regulate_voltage",
+      "label": "调整并网点目标电压",
+      "parameters": {
+        "voltage_kv": 35.5
+      },
+      "expected": {
+        "status": "blocked",
+        "unit": "kV",
+        "value": null,
+        "feedback": null
+      }
+    },
+    {
+      "id": "P098",
+      "scene": "offshore_wind",
+      "condition": "strong_gust",
+      "device_ids": [
+        "SIM-OW-IEC-MET-MAST-01",
+        "SIM-OW-MB-MET-MAST-01"
+      ],
+      "action": "stop_acquisition",
+      "label": "暂停测风数据采集",
+      "parameters": {},
+      "expected": {
+        "status": "blocked",
+        "unit": "",
+        "value": null,
+        "feedback": null
+      }
+    },
+    {
+      "id": "P099",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-MET-MAST-01",
+        "SIM-OW-MB-MET-MAST-01"
+      ],
+      "action": "set_sampling_interval",
+      "label": "设置采集器采样周期",
+      "parameters": {
+        "sampling_interval_s": 1.5
+      },
+      "expected": {
+        "status": "blocked",
+        "unit": "s",
+        "value": null,
+        "feedback": null
+      }
+    },
+    {
+      "id": "P100",
+      "scene": "offshore_wind",
+      "condition": "normal",
+      "device_ids": [
+        "SIM-OW-IEC-MET-MAST-01",
+        "SIM-OW-MB-MET-MAST-01"
+      ],
+      "action": "backfill_data",
+      "label": "请求补传缺失的测风记录",
+      "parameters": {},
+      "expected": {
+        "status": "blocked",
+        "unit": "",
+        "value": null,
+        "feedback": null
+      }
+    }
+  ]
+}

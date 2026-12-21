@@ -8,6 +8,38 @@ from .action_parameters import _convert, _instruction_target_evidence, bind_busi
 from ..instruction_engine.operation_conditions import compile_conditions
 
 
+def _correct_catalog_identity(plan, query, devices):
+    """Only repair an unambiguous, literal single target before binding parameters."""
+    from ..decomposition.evidence import catalog_spans
+    rows = [*plan.operations, *plan.queries]
+    if len(rows) != 1 or plan.prohibitions:
+        return
+    row = rows[0]
+    target = reference_text(row.get('target_text', ''))
+    source = reference_text(row.get('source_text', ''))
+    if (not target or target not in source or source not in reference_text(query)
+            or row.get('owner_id') or row.get('clarification') or row.get('negated')):
+        return
+    old = row.get('device_id')
+    current = next((d for d in devices if d['device_id'] == old), None)
+    if not old or (current and any(reference_text(name) == target for name in
+            [old, current.get('display_name', ''), *current.get('aliases', [])])):
+        return
+    matches = {key for key, start, end in catalog_spans(target, devices)
+               if start == 0 and end == len(target)}
+    if len(matches) != 1:
+        return
+    key = next(iter(matches))
+    if old == key:
+        return
+    if {k for k, _, _ in catalog_spans(query, devices)} != matches:
+        return
+    if any(f.get('device_id') == old for f in plan.context_facts):
+        return  # Never transfer a model-bound state to a different device.
+    row['device_id'] = key
+    plan.normalization_notes.append(f'按原文唯一目录匹配校正设备编号：{old} → {key}')
+
+
 def normalize_plan(understanding, query, catalog, business_parameters=None, conversation_context=()):
     result = deepcopy(understanding)
     if result.operations is None or result.queries is None:
@@ -46,6 +78,7 @@ def normalize_plan(understanding, query, catalog, business_parameters=None, conv
         error = order_evidence_error([operation], query)
         if error and not operation.get('clarification'):
             operation['clarification'] = error
+    _correct_catalog_identity(result, query, list(catalog.devices.values()))
     supplied = (business_parameters or {}).get('action_parameters', {})
     supplied = supplied if isinstance(supplied, dict) else {}
     try:

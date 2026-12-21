@@ -104,3 +104,32 @@ def test_model_cannot_self_declare_server_diagnostic_role(monkeypatch):
     assert parsed.source=='model_api'
     assert 'review_role' not in parsed.operations[0] and 'diagnostic_reason' not in parsed.operations[0]
     assert not parsed.generation_diagnostics
+
+
+def test_assessment_uses_only_its_own_literal_proposal_citations():
+    raw, sources, ops, profiles = fixture()
+    raw['instructions'].pop()
+    raw['operation_assessments'] = [
+        {**{k: op[k] for k in ('device_id', 'action', 'source_text', 'order')},
+         'supported': i == 0, 'reason': '支持' if not i else '缺少条款支持'}
+        for i, op in enumerate(ops)]
+    checked = validate(raw, sources, ops, profiles)
+    assert [i['device_id'] for i in checked['instructions']] == ['SIM-A']
+    assert [a['rule_ids'] for a in checked['operation_assessments']] == [['r'], []]
+    assert 'rule_ids' not in raw['operation_assessments'][0]
+    raw['operation_assessments'][0]['source_text'] = '另一操作'
+    with pytest.raises(ValueError, match='operation assessment schema'):
+        validate(raw, sources, ops, profiles)
+
+
+def test_bad_assessment_never_licenses_its_draft():
+    raw, sources, ops, profiles = fixture()
+    raw['operation_assessments'] = [
+        {**{k: op[k] for k in ('device_id', 'action', 'source_text', 'order')},
+         'supported': True, 'reason': '支持', 'rule_ids': ['missing' if i else 'r']}
+        for i, op in enumerate(ops)]
+    assert [i['device_id'] for i in validate(raw, sources, ops, profiles)['instructions']] == ['SIM-A']
+    for i, op in enumerate(ops):
+        op['order'] = i + 1
+    with pytest.raises(ValueError):
+        validate(raw, sources, ops, profiles)

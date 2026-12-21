@@ -72,3 +72,31 @@ test('a generic unsupported proposal does not invent a clause refusal',()=>{
  const rows=ui.rows({advice:{generation_issues:[{device_id:'A',action:'start',reason_code:'no_supported_proposal',reason:'本次尚未形成通过校验的操作草案；不代表目录一定缺少动作或条款。'}]}});
  assert.equal(rows[0].category,'unknown');assert.doesNotMatch(ui.detailsMarkup(rows),/依据未通过/);
 });
+
+test('instruction basis uses only the selected preview and preserves source qualifiers and zero', () => {
+  const ui = helper('frontend/instruction-feedback.js', 'instructionFeedback');
+  const row = {
+    display_name: '演示设备', action_name: '分闸',
+    preview: {
+      status: 'generated',
+      analysis_evidence: [{rule_id:'A', source_text:'辅助设备（如有）应分闸。', quote:'辅助设备应分闸。'}],
+      candidate: {target:'SIM-A', protocol:'Modbus', payload:{
+        requested_action:'trip', engineering_value:false, slave_id:1, function_code:5, address:0
+      }}
+    }
+  };
+  const data = {advice:{instructions:[
+    {device_id:'SIM-B', action:'trip', rule_ids:['A'], support:{reason:'其他设备'}},
+    {device_id:'SIM-A', action:'trip', rule_ids:['A'], support:{reason:'对应动作',quotes:[{rule_id:'A',quote:'辅助设备应分闸。'}]}}
+  ]}};
+  const html = ui.basisMarkup(data,row);
+  assert.match(html,/（如有）/);
+  assert.match(html,/对应动作/);
+  assert.doesNotMatch(html,/其他设备/);
+  assert.match(html,/写入目标<\/dt><dd>0/);
+  assert.match(html,/地址 0/);
+  row.preview.analysis_evidence=[];
+  assert.doesNotMatch(ui.basisMarkup(data,row),/对应动作|条款原文/);
+  row.preview.status='blocked';
+  assert.equal(ui.basisMarkup(data,row),'');
+});

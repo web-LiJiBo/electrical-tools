@@ -66,10 +66,11 @@ def test_natural_language_action_previews_without_executing_or_sources():
     assert followup.data['devices'][0]['state']['running'] is False
 
 
-def test_query_reads_executed_session_and_never_executes_again():
+def test_query_reads_executed_session_and_never_executes_again(tmp_path):
     app = pipeline()
     from standard_knowledge_service_v2.application.simulation_access import simulation_runtime
     runtime = simulation_runtime(app)
+    runtime._event_path = tmp_path / "events.jsonl"
     session = runtime.create_session()
     sid = session['session_id']
     preview = runtime.preview(sid, 'SIM-IEC-FAN-01', 'start', {})
@@ -96,7 +97,7 @@ def test_temperature_assessment_can_retrieve_source_without_fixed_clause_hint():
     assert result.data['retrieval_trace']['device_bound_clause_id'] is None
 
 
-def test_standard_status_question_uses_requested_session_instead_of_legacy_seed():
+def test_standard_status_question_uses_requested_session_instead_of_legacy_seed(tmp_path):
     import json
     from pathlib import Path
     from standard_knowledge_service_v2.application.simulation_access import simulation_runtime
@@ -104,6 +105,7 @@ def test_standard_status_question_uses_requested_session_instead_of_legacy_seed(
     unit = JsonClauseRepository._from_payload(source, json.loads(source.read_text(encoding='utf-8')))
     app = AnalysisPipeline(LocalLunwenRetrievalAdapter(JsonClauseRepository([unit])), decomposer=RawTextFallback())
     runtime = simulation_runtime(app)
+    runtime._event_path = tmp_path / "events.jsonl"
     # Legacy seed for transformer 1 is hot; this session explicitly starts normal.
     sid = runtime.create_session(condition='normal')['session_id']
     result = app.analyze(AnalysisRequest('SIM-TRANSFORMER-01状态是否正常，符合标准吗？',

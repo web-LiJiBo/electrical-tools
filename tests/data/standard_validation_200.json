@@ -1,0 +1,4207 @@
+{
+  "version": 1,
+  "review": "AI辅助预标，待独立复核",
+  "scope": "仅考查原文指定单项，假定适用条件成立，缺单位须澄清。协议输入为语义层模拟值。",
+  "cases": [
+    {
+      "id": "V001",
+      "source": {
+        "file": "1030_clause2.json",
+        "row_id": "1030",
+        "source_text": "现场局部放电试验验收，应在所有额定运行油泵（如有）启动以及工厂试验电压和时间下，220kV及以上变压器放电量不大于100pC"
+      },
+      "input": {
+        "question": "按给定条款，现场局放验收放电量为99pC，这一项符合吗？",
+        "observed": "99",
+        "unit": "pC"
+      },
+      "expected": {
+        "quantity": "现场局放验收放电量",
+        "operator": "<=",
+        "threshold": "100",
+        "unit": "pC",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V002",
+      "source": {
+        "file": "1030_clause2.json",
+        "row_id": "1030",
+        "source_text": "现场局部放电试验验收，应在所有额定运行油泵（如有）启动以及工厂试验电压和时间下，220kV及以上变压器放电量不大于100pC"
+      },
+      "input": {
+        "question": "按给定条款，现场局放验收放电量为100pC，这一项符合吗？",
+        "observed": "100",
+        "unit": "pC"
+      },
+      "expected": {
+        "quantity": "现场局放验收放电量",
+        "operator": "<=",
+        "threshold": "100",
+        "unit": "pC",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V003",
+      "source": {
+        "file": "1030_clause2.json",
+        "row_id": "1030",
+        "source_text": "现场局部放电试验验收，应在所有额定运行油泵（如有）启动以及工厂试验电压和时间下，220kV及以上变压器放电量不大于100pC"
+      },
+      "input": {
+        "question": "按给定条款，现场局放验收放电量为101pC，这一项符合吗？",
+        "observed": "101",
+        "unit": "pC"
+      },
+      "expected": {
+        "quantity": "现场局放验收放电量",
+        "operator": "<=",
+        "threshold": "100",
+        "unit": "pC",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V004",
+      "source": {
+        "file": "1030_clause2.json",
+        "row_id": "1030",
+        "source_text": "现场局部放电试验验收，应在所有额定运行油泵（如有）启动以及工厂试验电压和时间下，220kV及以上变压器放电量不大于100pC"
+      },
+      "input": {
+        "question": "现场局放验收放电量尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "pC"
+      },
+      "expected": {
+        "quantity": "现场局放验收放电量",
+        "operator": "<=",
+        "threshold": "100",
+        "unit": "pC",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V005",
+      "source": {
+        "file": "1030_clause2.json",
+        "row_id": "1030",
+        "source_text": "现场局部放电试验验收，应在所有额定运行油泵（如有）启动以及工厂试验电压和时间下，220kV及以上变压器放电量不大于100pC"
+      },
+      "input": {
+        "question": "按给定条款，现场局放验收放电量为102，这一项符合吗？",
+        "observed": "102",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "现场局放验收放电量",
+        "operator": "<=",
+        "threshold": "100",
+        "unit": "pC",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V006",
+      "source": {
+        "file": "1054_clause1.json",
+        "row_id": "1054",
+        "source_text": "密封性能检查，SF6气体绝缘互感器定性检漏无泄漏点，有怀疑时进行定量检漏，年泄漏应小于1%"
+      },
+      "input": {
+        "question": "按给定条款，互感器年泄漏率为0.9%，这一项符合吗？",
+        "observed": "0.9",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "互感器年泄漏率",
+        "operator": "<",
+        "threshold": "1",
+        "unit": "%",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V007",
+      "source": {
+        "file": "1054_clause1.json",
+        "row_id": "1054",
+        "source_text": "密封性能检查，SF6气体绝缘互感器定性检漏无泄漏点，有怀疑时进行定量检漏，年泄漏应小于1%"
+      },
+      "input": {
+        "question": "按给定条款，互感器年泄漏率为1.0%，这一项符合吗？",
+        "observed": "1.0",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "互感器年泄漏率",
+        "operator": "<",
+        "threshold": "1",
+        "unit": "%",
+        "decision": "不符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V008",
+      "source": {
+        "file": "1054_clause1.json",
+        "row_id": "1054",
+        "source_text": "密封性能检查，SF6气体绝缘互感器定性检漏无泄漏点，有怀疑时进行定量检漏，年泄漏应小于1%"
+      },
+      "input": {
+        "question": "按给定条款，互感器年泄漏率为1.1%，这一项符合吗？",
+        "observed": "1.1",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "互感器年泄漏率",
+        "operator": "<",
+        "threshold": "1",
+        "unit": "%",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V009",
+      "source": {
+        "file": "1054_clause1.json",
+        "row_id": "1054",
+        "source_text": "密封性能检查，SF6气体绝缘互感器定性检漏无泄漏点，有怀疑时进行定量检漏，年泄漏应小于1%"
+      },
+      "input": {
+        "question": "互感器年泄漏率尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "互感器年泄漏率",
+        "operator": "<",
+        "threshold": "1",
+        "unit": "%",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V010",
+      "source": {
+        "file": "1054_clause1.json",
+        "row_id": "1054",
+        "source_text": "密封性能检查，SF6气体绝缘互感器定性检漏无泄漏点，有怀疑时进行定量检漏，年泄漏应小于1%"
+      },
+      "input": {
+        "question": "按给定条款，互感器年泄漏率为1.2，这一项符合吗？",
+        "observed": "1.2",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "互感器年泄漏率",
+        "operator": "<",
+        "threshold": "1",
+        "unit": "%",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V011",
+      "source": {
+        "file": "1056_clause2.json",
+        "row_id": "1056",
+        "source_text": "每个气室的年漏气率应不大于0.5%"
+      },
+      "input": {
+        "question": "按给定条款，气室年漏气率为0.45%，这一项符合吗？",
+        "observed": "0.45",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "气室年漏气率",
+        "operator": "<=",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V012",
+      "source": {
+        "file": "1056_clause2.json",
+        "row_id": "1056",
+        "source_text": "每个气室的年漏气率应不大于0.5%"
+      },
+      "input": {
+        "question": "按给定条款，气室年漏气率为0.50%，这一项符合吗？",
+        "observed": "0.50",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "气室年漏气率",
+        "operator": "<=",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V013",
+      "source": {
+        "file": "1056_clause2.json",
+        "row_id": "1056",
+        "source_text": "每个气室的年漏气率应不大于0.5%"
+      },
+      "input": {
+        "question": "按给定条款，气室年漏气率为0.55%，这一项符合吗？",
+        "observed": "0.55",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "气室年漏气率",
+        "operator": "<=",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V014",
+      "source": {
+        "file": "1056_clause2.json",
+        "row_id": "1056",
+        "source_text": "每个气室的年漏气率应不大于0.5%"
+      },
+      "input": {
+        "question": "气室年漏气率尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "气室年漏气率",
+        "operator": "<=",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V015",
+      "source": {
+        "file": "1056_clause2.json",
+        "row_id": "1056",
+        "source_text": "每个气室的年漏气率应不大于0.5%"
+      },
+      "input": {
+        "question": "按给定条款，气室年漏气率为0.60，这一项符合吗？",
+        "observed": "0.60",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "气室年漏气率",
+        "operator": "<=",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V016",
+      "source": {
+        "file": "1098_clause2.json",
+        "row_id": "1098",
+        "source_text": "噪声水平：100%强迫油循环(导向)冷却方式下满载运行，距变压器本体2m处，噪声不大于80dB"
+      },
+      "input": {
+        "question": "按给定条款，满载距本体2米的噪声为79dB，这一项符合吗？",
+        "observed": "79",
+        "unit": "dB"
+      },
+      "expected": {
+        "quantity": "满载距本体2米的噪声",
+        "operator": "<=",
+        "threshold": "80",
+        "unit": "dB",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V017",
+      "source": {
+        "file": "1098_clause2.json",
+        "row_id": "1098",
+        "source_text": "噪声水平：100%强迫油循环(导向)冷却方式下满载运行，距变压器本体2m处，噪声不大于80dB"
+      },
+      "input": {
+        "question": "按给定条款，满载距本体2米的噪声为80dB，这一项符合吗？",
+        "observed": "80",
+        "unit": "dB"
+      },
+      "expected": {
+        "quantity": "满载距本体2米的噪声",
+        "operator": "<=",
+        "threshold": "80",
+        "unit": "dB",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V018",
+      "source": {
+        "file": "1098_clause2.json",
+        "row_id": "1098",
+        "source_text": "噪声水平：100%强迫油循环(导向)冷却方式下满载运行，距变压器本体2m处，噪声不大于80dB"
+      },
+      "input": {
+        "question": "按给定条款，满载距本体2米的噪声为81dB，这一项符合吗？",
+        "observed": "81",
+        "unit": "dB"
+      },
+      "expected": {
+        "quantity": "满载距本体2米的噪声",
+        "operator": "<=",
+        "threshold": "80",
+        "unit": "dB",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V019",
+      "source": {
+        "file": "1098_clause2.json",
+        "row_id": "1098",
+        "source_text": "噪声水平：100%强迫油循环(导向)冷却方式下满载运行，距变压器本体2m处，噪声不大于80dB"
+      },
+      "input": {
+        "question": "满载距本体2米的噪声尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "dB"
+      },
+      "expected": {
+        "quantity": "满载距本体2米的噪声",
+        "operator": "<=",
+        "threshold": "80",
+        "unit": "dB",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V020",
+      "source": {
+        "file": "1098_clause2.json",
+        "row_id": "1098",
+        "source_text": "噪声水平：100%强迫油循环(导向)冷却方式下满载运行，距变压器本体2m处，噪声不大于80dB"
+      },
+      "input": {
+        "question": "按给定条款，满载距本体2米的噪声为82，这一项符合吗？",
+        "observed": "82",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "满载距本体2米的噪声",
+        "operator": "<=",
+        "threshold": "80",
+        "unit": "dB",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V021",
+      "source": {
+        "file": "112_clause2.json",
+        "row_id": "112",
+        "source_text": "振动水平：对于液浸式电抗器，箱壁的最大振幅不应大于200μm(峰一峰值)"
+      },
+      "input": {
+        "question": "按给定条款，液浸式电抗器箱壁最大振幅为199μm，这一项符合吗？",
+        "observed": "199",
+        "unit": "μm"
+      },
+      "expected": {
+        "quantity": "液浸式电抗器箱壁最大振幅",
+        "operator": "<=",
+        "threshold": "200",
+        "unit": "μm",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V022",
+      "source": {
+        "file": "112_clause2.json",
+        "row_id": "112",
+        "source_text": "振动水平：对于液浸式电抗器，箱壁的最大振幅不应大于200μm(峰一峰值)"
+      },
+      "input": {
+        "question": "按给定条款，液浸式电抗器箱壁最大振幅为200μm，这一项符合吗？",
+        "observed": "200",
+        "unit": "μm"
+      },
+      "expected": {
+        "quantity": "液浸式电抗器箱壁最大振幅",
+        "operator": "<=",
+        "threshold": "200",
+        "unit": "μm",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V023",
+      "source": {
+        "file": "112_clause2.json",
+        "row_id": "112",
+        "source_text": "振动水平：对于液浸式电抗器，箱壁的最大振幅不应大于200μm(峰一峰值)"
+      },
+      "input": {
+        "question": "按给定条款，液浸式电抗器箱壁最大振幅为201μm，这一项符合吗？",
+        "observed": "201",
+        "unit": "μm"
+      },
+      "expected": {
+        "quantity": "液浸式电抗器箱壁最大振幅",
+        "operator": "<=",
+        "threshold": "200",
+        "unit": "μm",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V024",
+      "source": {
+        "file": "112_clause2.json",
+        "row_id": "112",
+        "source_text": "振动水平：对于液浸式电抗器，箱壁的最大振幅不应大于200μm(峰一峰值)"
+      },
+      "input": {
+        "question": "液浸式电抗器箱壁最大振幅尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "μm"
+      },
+      "expected": {
+        "quantity": "液浸式电抗器箱壁最大振幅",
+        "operator": "<=",
+        "threshold": "200",
+        "unit": "μm",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V025",
+      "source": {
+        "file": "112_clause2.json",
+        "row_id": "112",
+        "source_text": "振动水平：对于液浸式电抗器，箱壁的最大振幅不应大于200μm(峰一峰值)"
+      },
+      "input": {
+        "question": "按给定条款，液浸式电抗器箱壁最大振幅为202，这一项符合吗？",
+        "observed": "202",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "液浸式电抗器箱壁最大振幅",
+        "operator": "<=",
+        "threshold": "200",
+        "unit": "μm",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V026",
+      "source": {
+        "file": "1233_clause2.json",
+        "row_id": "1233",
+        "source_text": "悬垂线夹安装后，绝缘子串应竖直，顺线路方向与竖直位置的偏移角不应超过5°，且最大偏移值不应超过200mm"
+      },
+      "input": {
+        "question": "按给定条款，绝缘子串最大偏移值为199mm，这一项符合吗？",
+        "observed": "199",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "绝缘子串最大偏移值",
+        "operator": "<=",
+        "threshold": "200",
+        "unit": "mm",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V027",
+      "source": {
+        "file": "1233_clause2.json",
+        "row_id": "1233",
+        "source_text": "悬垂线夹安装后，绝缘子串应竖直，顺线路方向与竖直位置的偏移角不应超过5°，且最大偏移值不应超过200mm"
+      },
+      "input": {
+        "question": "按给定条款，绝缘子串最大偏移值为200mm，这一项符合吗？",
+        "observed": "200",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "绝缘子串最大偏移值",
+        "operator": "<=",
+        "threshold": "200",
+        "unit": "mm",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V028",
+      "source": {
+        "file": "1233_clause2.json",
+        "row_id": "1233",
+        "source_text": "悬垂线夹安装后，绝缘子串应竖直，顺线路方向与竖直位置的偏移角不应超过5°，且最大偏移值不应超过200mm"
+      },
+      "input": {
+        "question": "按给定条款，绝缘子串最大偏移值为201mm，这一项符合吗？",
+        "observed": "201",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "绝缘子串最大偏移值",
+        "operator": "<=",
+        "threshold": "200",
+        "unit": "mm",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V029",
+      "source": {
+        "file": "1233_clause2.json",
+        "row_id": "1233",
+        "source_text": "悬垂线夹安装后，绝缘子串应竖直，顺线路方向与竖直位置的偏移角不应超过5°，且最大偏移值不应超过200mm"
+      },
+      "input": {
+        "question": "绝缘子串最大偏移值尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "绝缘子串最大偏移值",
+        "operator": "<=",
+        "threshold": "200",
+        "unit": "mm",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V030",
+      "source": {
+        "file": "1233_clause2.json",
+        "row_id": "1233",
+        "source_text": "悬垂线夹安装后，绝缘子串应竖直，顺线路方向与竖直位置的偏移角不应超过5°，且最大偏移值不应超过200mm"
+      },
+      "input": {
+        "question": "按给定条款，绝缘子串最大偏移值为202，这一项符合吗？",
+        "observed": "202",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "绝缘子串最大偏移值",
+        "operator": "<=",
+        "threshold": "200",
+        "unit": "mm",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V031",
+      "source": {
+        "file": "12_clause1.json",
+        "row_id": "12",
+        "source_text": "运行中应巡视检查气体密度表，产品年漏气率应小于0.5%"
+      },
+      "input": {
+        "question": "按给定条款，产品年漏气率为0.45%，这一项符合吗？",
+        "observed": "0.45",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "产品年漏气率",
+        "operator": "<",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V032",
+      "source": {
+        "file": "12_clause1.json",
+        "row_id": "12",
+        "source_text": "运行中应巡视检查气体密度表，产品年漏气率应小于0.5%"
+      },
+      "input": {
+        "question": "按给定条款，产品年漏气率为0.50%，这一项符合吗？",
+        "observed": "0.50",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "产品年漏气率",
+        "operator": "<",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "不符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V033",
+      "source": {
+        "file": "12_clause1.json",
+        "row_id": "12",
+        "source_text": "运行中应巡视检查气体密度表，产品年漏气率应小于0.5%"
+      },
+      "input": {
+        "question": "按给定条款，产品年漏气率为0.55%，这一项符合吗？",
+        "observed": "0.55",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "产品年漏气率",
+        "operator": "<",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V034",
+      "source": {
+        "file": "12_clause1.json",
+        "row_id": "12",
+        "source_text": "运行中应巡视检查气体密度表，产品年漏气率应小于0.5%"
+      },
+      "input": {
+        "question": "产品年漏气率尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "产品年漏气率",
+        "operator": "<",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V035",
+      "source": {
+        "file": "12_clause1.json",
+        "row_id": "12",
+        "source_text": "运行中应巡视检查气体密度表，产品年漏气率应小于0.5%"
+      },
+      "input": {
+        "question": "按给定条款，产品年漏气率为0.60，这一项符合吗？",
+        "observed": "0.60",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "产品年漏气率",
+        "operator": "<",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V036",
+      "source": {
+        "file": "1302_clause1.json",
+        "row_id": "1302",
+        "source_text": "在发生短路故障的情况下，外壳的感应电压不应超过24V"
+      },
+      "input": {
+        "question": "按给定条款，短路故障时外壳感应电压为23V，这一项符合吗？",
+        "observed": "23",
+        "unit": "V"
+      },
+      "expected": {
+        "quantity": "短路故障时外壳感应电压",
+        "operator": "<=",
+        "threshold": "24",
+        "unit": "V",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V037",
+      "source": {
+        "file": "1302_clause1.json",
+        "row_id": "1302",
+        "source_text": "在发生短路故障的情况下，外壳的感应电压不应超过24V"
+      },
+      "input": {
+        "question": "按给定条款，短路故障时外壳感应电压为24V，这一项符合吗？",
+        "observed": "24",
+        "unit": "V"
+      },
+      "expected": {
+        "quantity": "短路故障时外壳感应电压",
+        "operator": "<=",
+        "threshold": "24",
+        "unit": "V",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V038",
+      "source": {
+        "file": "1302_clause1.json",
+        "row_id": "1302",
+        "source_text": "在发生短路故障的情况下，外壳的感应电压不应超过24V"
+      },
+      "input": {
+        "question": "按给定条款，短路故障时外壳感应电压为25V，这一项符合吗？",
+        "observed": "25",
+        "unit": "V"
+      },
+      "expected": {
+        "quantity": "短路故障时外壳感应电压",
+        "operator": "<=",
+        "threshold": "24",
+        "unit": "V",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V039",
+      "source": {
+        "file": "1302_clause1.json",
+        "row_id": "1302",
+        "source_text": "在发生短路故障的情况下，外壳的感应电压不应超过24V"
+      },
+      "input": {
+        "question": "短路故障时外壳感应电压尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "V"
+      },
+      "expected": {
+        "quantity": "短路故障时外壳感应电压",
+        "operator": "<=",
+        "threshold": "24",
+        "unit": "V",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V040",
+      "source": {
+        "file": "1302_clause1.json",
+        "row_id": "1302",
+        "source_text": "在发生短路故障的情况下，外壳的感应电压不应超过24V"
+      },
+      "input": {
+        "question": "按给定条款，短路故障时外壳感应电压为26，这一项符合吗？",
+        "observed": "26",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "短路故障时外壳感应电压",
+        "operator": "<=",
+        "threshold": "24",
+        "unit": "V",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V041",
+      "source": {
+        "file": "1320_clause2.json",
+        "row_id": "1320",
+        "source_text": "电压等级为500kV的电抗器，在额定工况下测得的箱壳振动振幅双峰值不应大于100μm"
+      },
+      "input": {
+        "question": "按给定条款，500kV电抗器额定工况振幅双峰值为99μm，这一项符合吗？",
+        "observed": "99",
+        "unit": "μm"
+      },
+      "expected": {
+        "quantity": "500kV电抗器额定工况振幅双峰值",
+        "operator": "<=",
+        "threshold": "100",
+        "unit": "μm",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V042",
+      "source": {
+        "file": "1320_clause2.json",
+        "row_id": "1320",
+        "source_text": "电压等级为500kV的电抗器，在额定工况下测得的箱壳振动振幅双峰值不应大于100μm"
+      },
+      "input": {
+        "question": "按给定条款，500kV电抗器额定工况振幅双峰值为100μm，这一项符合吗？",
+        "observed": "100",
+        "unit": "μm"
+      },
+      "expected": {
+        "quantity": "500kV电抗器额定工况振幅双峰值",
+        "operator": "<=",
+        "threshold": "100",
+        "unit": "μm",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V043",
+      "source": {
+        "file": "1320_clause2.json",
+        "row_id": "1320",
+        "source_text": "电压等级为500kV的电抗器，在额定工况下测得的箱壳振动振幅双峰值不应大于100μm"
+      },
+      "input": {
+        "question": "按给定条款，500kV电抗器额定工况振幅双峰值为101μm，这一项符合吗？",
+        "observed": "101",
+        "unit": "μm"
+      },
+      "expected": {
+        "quantity": "500kV电抗器额定工况振幅双峰值",
+        "operator": "<=",
+        "threshold": "100",
+        "unit": "μm",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V044",
+      "source": {
+        "file": "1320_clause2.json",
+        "row_id": "1320",
+        "source_text": "电压等级为500kV的电抗器，在额定工况下测得的箱壳振动振幅双峰值不应大于100μm"
+      },
+      "input": {
+        "question": "500kV电抗器额定工况振幅双峰值尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "μm"
+      },
+      "expected": {
+        "quantity": "500kV电抗器额定工况振幅双峰值",
+        "operator": "<=",
+        "threshold": "100",
+        "unit": "μm",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V045",
+      "source": {
+        "file": "1320_clause2.json",
+        "row_id": "1320",
+        "source_text": "电压等级为500kV的电抗器，在额定工况下测得的箱壳振动振幅双峰值不应大于100μm"
+      },
+      "input": {
+        "question": "按给定条款，500kV电抗器额定工况振幅双峰值为102，这一项符合吗？",
+        "observed": "102",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "500kV电抗器额定工况振幅双峰值",
+        "operator": "<=",
+        "threshold": "100",
+        "unit": "μm",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V046",
+      "source": {
+        "file": "1361_clause2.json",
+        "row_id": "1361",
+        "source_text": "电缆管配置及敷设。电缆管内径按设计规定，且不小于1.5倍电缆外径用尺检查。管内畅通检查光滑，无积水、杂物用0.85倍管内径拉线球检查"
+      },
+      "input": {
+        "question": "按给定条款，电缆管内径与电缆外径之比为1.35倍，这一项符合吗？",
+        "observed": "1.35",
+        "unit": "倍"
+      },
+      "expected": {
+        "quantity": "电缆管内径与电缆外径之比",
+        "operator": ">=",
+        "threshold": "1.5",
+        "unit": "倍",
+        "decision": "不符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V047",
+      "source": {
+        "file": "1361_clause2.json",
+        "row_id": "1361",
+        "source_text": "电缆管配置及敷设。电缆管内径按设计规定，且不小于1.5倍电缆外径用尺检查。管内畅通检查光滑，无积水、杂物用0.85倍管内径拉线球检查"
+      },
+      "input": {
+        "question": "按给定条款，电缆管内径与电缆外径之比为1.50倍，这一项符合吗？",
+        "observed": "1.50",
+        "unit": "倍"
+      },
+      "expected": {
+        "quantity": "电缆管内径与电缆外径之比",
+        "operator": ">=",
+        "threshold": "1.5",
+        "unit": "倍",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V048",
+      "source": {
+        "file": "1361_clause2.json",
+        "row_id": "1361",
+        "source_text": "电缆管配置及敷设。电缆管内径按设计规定，且不小于1.5倍电缆外径用尺检查。管内畅通检查光滑，无积水、杂物用0.85倍管内径拉线球检查"
+      },
+      "input": {
+        "question": "按给定条款，电缆管内径与电缆外径之比为1.65倍，这一项符合吗？",
+        "observed": "1.65",
+        "unit": "倍"
+      },
+      "expected": {
+        "quantity": "电缆管内径与电缆外径之比",
+        "operator": ">=",
+        "threshold": "1.5",
+        "unit": "倍",
+        "decision": "符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V049",
+      "source": {
+        "file": "1361_clause2.json",
+        "row_id": "1361",
+        "source_text": "电缆管配置及敷设。电缆管内径按设计规定，且不小于1.5倍电缆外径用尺检查。管内畅通检查光滑，无积水、杂物用0.85倍管内径拉线球检查"
+      },
+      "input": {
+        "question": "电缆管内径与电缆外径之比尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "倍"
+      },
+      "expected": {
+        "quantity": "电缆管内径与电缆外径之比",
+        "operator": ">=",
+        "threshold": "1.5",
+        "unit": "倍",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V050",
+      "source": {
+        "file": "1361_clause2.json",
+        "row_id": "1361",
+        "source_text": "电缆管配置及敷设。电缆管内径按设计规定，且不小于1.5倍电缆外径用尺检查。管内畅通检查光滑，无积水、杂物用0.85倍管内径拉线球检查"
+      },
+      "input": {
+        "question": "按给定条款，电缆管内径与电缆外径之比为1.80，这一项符合吗？",
+        "observed": "1.80",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "电缆管内径与电缆外径之比",
+        "operator": ">=",
+        "threshold": "1.5",
+        "unit": "倍",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V051",
+      "source": {
+        "file": "1370_clause2.json",
+        "row_id": "1370",
+        "source_text": "电缆沟和隧道应有不小于0.5%的纵向排水坡度，电缆沟沿排水方向适当距离设置集水井，电缆隧道底部应有流水沟，必要时设置排水泵，排水泵应有自动启闭装置"
+      },
+      "input": {
+        "question": "按给定条款，电缆沟纵向排水坡度为0.45%，这一项符合吗？",
+        "observed": "0.45",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "电缆沟纵向排水坡度",
+        "operator": ">=",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "不符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V052",
+      "source": {
+        "file": "1370_clause2.json",
+        "row_id": "1370",
+        "source_text": "电缆沟和隧道应有不小于0.5%的纵向排水坡度，电缆沟沿排水方向适当距离设置集水井，电缆隧道底部应有流水沟，必要时设置排水泵，排水泵应有自动启闭装置"
+      },
+      "input": {
+        "question": "按给定条款，电缆沟纵向排水坡度为0.50%，这一项符合吗？",
+        "observed": "0.50",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "电缆沟纵向排水坡度",
+        "operator": ">=",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V053",
+      "source": {
+        "file": "1370_clause2.json",
+        "row_id": "1370",
+        "source_text": "电缆沟和隧道应有不小于0.5%的纵向排水坡度，电缆沟沿排水方向适当距离设置集水井，电缆隧道底部应有流水沟，必要时设置排水泵，排水泵应有自动启闭装置"
+      },
+      "input": {
+        "question": "按给定条款，电缆沟纵向排水坡度为0.55%，这一项符合吗？",
+        "observed": "0.55",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "电缆沟纵向排水坡度",
+        "operator": ">=",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V054",
+      "source": {
+        "file": "1370_clause2.json",
+        "row_id": "1370",
+        "source_text": "电缆沟和隧道应有不小于0.5%的纵向排水坡度，电缆沟沿排水方向适当距离设置集水井，电缆隧道底部应有流水沟，必要时设置排水泵，排水泵应有自动启闭装置"
+      },
+      "input": {
+        "question": "电缆沟纵向排水坡度尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "电缆沟纵向排水坡度",
+        "operator": ">=",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V055",
+      "source": {
+        "file": "1370_clause2.json",
+        "row_id": "1370",
+        "source_text": "电缆沟和隧道应有不小于0.5%的纵向排水坡度，电缆沟沿排水方向适当距离设置集水井，电缆隧道底部应有流水沟，必要时设置排水泵，排水泵应有自动启闭装置"
+      },
+      "input": {
+        "question": "按给定条款，电缆沟纵向排水坡度为0.60，这一项符合吗？",
+        "observed": "0.60",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "电缆沟纵向排水坡度",
+        "operator": ">=",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V056",
+      "source": {
+        "file": "1386_clause2.json",
+        "row_id": "1386",
+        "source_text": "保护管中的工井应符合下列规定：每座工井的底板应设有集水坑，拉环坑，向集水坑泄水坡度不应小于0.5%"
+      },
+      "input": {
+        "question": "按给定条款，保护管工井向集水坑泄水坡度为0.45%，这一项符合吗？",
+        "observed": "0.45",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "保护管工井向集水坑泄水坡度",
+        "operator": ">=",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "不符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V057",
+      "source": {
+        "file": "1386_clause2.json",
+        "row_id": "1386",
+        "source_text": "保护管中的工井应符合下列规定：每座工井的底板应设有集水坑，拉环坑，向集水坑泄水坡度不应小于0.5%"
+      },
+      "input": {
+        "question": "按给定条款，保护管工井向集水坑泄水坡度为0.50%，这一项符合吗？",
+        "observed": "0.50",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "保护管工井向集水坑泄水坡度",
+        "operator": ">=",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V058",
+      "source": {
+        "file": "1386_clause2.json",
+        "row_id": "1386",
+        "source_text": "保护管中的工井应符合下列规定：每座工井的底板应设有集水坑，拉环坑，向集水坑泄水坡度不应小于0.5%"
+      },
+      "input": {
+        "question": "按给定条款，保护管工井向集水坑泄水坡度为0.55%，这一项符合吗？",
+        "observed": "0.55",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "保护管工井向集水坑泄水坡度",
+        "operator": ">=",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V059",
+      "source": {
+        "file": "1386_clause2.json",
+        "row_id": "1386",
+        "source_text": "保护管中的工井应符合下列规定：每座工井的底板应设有集水坑，拉环坑，向集水坑泄水坡度不应小于0.5%"
+      },
+      "input": {
+        "question": "保护管工井向集水坑泄水坡度尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "保护管工井向集水坑泄水坡度",
+        "operator": ">=",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V060",
+      "source": {
+        "file": "1386_clause2.json",
+        "row_id": "1386",
+        "source_text": "保护管中的工井应符合下列规定：每座工井的底板应设有集水坑，拉环坑，向集水坑泄水坡度不应小于0.5%"
+      },
+      "input": {
+        "question": "按给定条款，保护管工井向集水坑泄水坡度为0.60，这一项符合吗？",
+        "observed": "0.60",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "保护管工井向集水坑泄水坡度",
+        "operator": ">=",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V061",
+      "source": {
+        "file": "1387_clause2.json",
+        "row_id": "1387",
+        "source_text": "工井尺寸应考虑电缆弯曲半径和满足接头安装的需要，工井高度应使工作人员能站立操作，工井底应有集水坑，向集水坑泄水坡度不应小于0.3%"
+      },
+      "input": {
+        "question": "按给定条款，工井向集水坑泄水坡度为0.27%，这一项符合吗？",
+        "observed": "0.27",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "工井向集水坑泄水坡度",
+        "operator": ">=",
+        "threshold": "0.3",
+        "unit": "%",
+        "decision": "不符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V062",
+      "source": {
+        "file": "1387_clause2.json",
+        "row_id": "1387",
+        "source_text": "工井尺寸应考虑电缆弯曲半径和满足接头安装的需要，工井高度应使工作人员能站立操作，工井底应有集水坑，向集水坑泄水坡度不应小于0.3%"
+      },
+      "input": {
+        "question": "按给定条款，工井向集水坑泄水坡度为0.30%，这一项符合吗？",
+        "observed": "0.30",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "工井向集水坑泄水坡度",
+        "operator": ">=",
+        "threshold": "0.3",
+        "unit": "%",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V063",
+      "source": {
+        "file": "1387_clause2.json",
+        "row_id": "1387",
+        "source_text": "工井尺寸应考虑电缆弯曲半径和满足接头安装的需要，工井高度应使工作人员能站立操作，工井底应有集水坑，向集水坑泄水坡度不应小于0.3%"
+      },
+      "input": {
+        "question": "按给定条款，工井向集水坑泄水坡度为0.33%，这一项符合吗？",
+        "observed": "0.33",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "工井向集水坑泄水坡度",
+        "operator": ">=",
+        "threshold": "0.3",
+        "unit": "%",
+        "decision": "符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V064",
+      "source": {
+        "file": "1387_clause2.json",
+        "row_id": "1387",
+        "source_text": "工井尺寸应考虑电缆弯曲半径和满足接头安装的需要，工井高度应使工作人员能站立操作，工井底应有集水坑，向集水坑泄水坡度不应小于0.3%"
+      },
+      "input": {
+        "question": "工井向集水坑泄水坡度尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "工井向集水坑泄水坡度",
+        "operator": ">=",
+        "threshold": "0.3",
+        "unit": "%",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V065",
+      "source": {
+        "file": "1387_clause2.json",
+        "row_id": "1387",
+        "source_text": "工井尺寸应考虑电缆弯曲半径和满足接头安装的需要，工井高度应使工作人员能站立操作，工井底应有集水坑，向集水坑泄水坡度不应小于0.3%"
+      },
+      "input": {
+        "question": "按给定条款，工井向集水坑泄水坡度为0.36，这一项符合吗？",
+        "observed": "0.36",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "工井向集水坑泄水坡度",
+        "operator": ">=",
+        "threshold": "0.3",
+        "unit": "%",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V066",
+      "source": {
+        "file": "1427_clause2.json",
+        "row_id": "1427",
+        "source_text": "预绞式补修条（护线条）补修，补修条（护线条）端部距损伤部位边缘的单边长度不得小于100mm"
+      },
+      "input": {
+        "question": "按给定条款，预绞式补修条端部距损伤边缘单边长度为99mm，这一项符合吗？",
+        "observed": "99",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "预绞式补修条端部距损伤边缘单边长度",
+        "operator": ">=",
+        "threshold": "100",
+        "unit": "mm",
+        "decision": "不符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V067",
+      "source": {
+        "file": "1427_clause2.json",
+        "row_id": "1427",
+        "source_text": "预绞式补修条（护线条）补修，补修条（护线条）端部距损伤部位边缘的单边长度不得小于100mm"
+      },
+      "input": {
+        "question": "按给定条款，预绞式补修条端部距损伤边缘单边长度为100mm，这一项符合吗？",
+        "observed": "100",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "预绞式补修条端部距损伤边缘单边长度",
+        "operator": ">=",
+        "threshold": "100",
+        "unit": "mm",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V068",
+      "source": {
+        "file": "1427_clause2.json",
+        "row_id": "1427",
+        "source_text": "预绞式补修条（护线条）补修，补修条（护线条）端部距损伤部位边缘的单边长度不得小于100mm"
+      },
+      "input": {
+        "question": "按给定条款，预绞式补修条端部距损伤边缘单边长度为101mm，这一项符合吗？",
+        "observed": "101",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "预绞式补修条端部距损伤边缘单边长度",
+        "operator": ">=",
+        "threshold": "100",
+        "unit": "mm",
+        "decision": "符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V069",
+      "source": {
+        "file": "1427_clause2.json",
+        "row_id": "1427",
+        "source_text": "预绞式补修条（护线条）补修，补修条（护线条）端部距损伤部位边缘的单边长度不得小于100mm"
+      },
+      "input": {
+        "question": "预绞式补修条端部距损伤边缘单边长度尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "预绞式补修条端部距损伤边缘单边长度",
+        "operator": ">=",
+        "threshold": "100",
+        "unit": "mm",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V070",
+      "source": {
+        "file": "1427_clause2.json",
+        "row_id": "1427",
+        "source_text": "预绞式补修条（护线条）补修，补修条（护线条）端部距损伤部位边缘的单边长度不得小于100mm"
+      },
+      "input": {
+        "question": "按给定条款，预绞式补修条端部距损伤边缘单边长度为102，这一项符合吗？",
+        "observed": "102",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "预绞式补修条端部距损伤边缘单边长度",
+        "operator": ">=",
+        "threshold": "100",
+        "unit": "mm",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V071",
+      "source": {
+        "file": "1428_clause2.json",
+        "row_id": "1428",
+        "source_text": "采用缠绕处理导线损伤时，其中心应位于损伤最严重处，并应将受伤部分全部覆盖。其长度不得小于100mm"
+      },
+      "input": {
+        "question": "按给定条款，导线损伤缠绕处理长度为99mm，这一项符合吗？",
+        "observed": "99",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "导线损伤缠绕处理长度",
+        "operator": ">=",
+        "threshold": "100",
+        "unit": "mm",
+        "decision": "不符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V072",
+      "source": {
+        "file": "1428_clause2.json",
+        "row_id": "1428",
+        "source_text": "采用缠绕处理导线损伤时，其中心应位于损伤最严重处，并应将受伤部分全部覆盖。其长度不得小于100mm"
+      },
+      "input": {
+        "question": "按给定条款，导线损伤缠绕处理长度为100mm，这一项符合吗？",
+        "observed": "100",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "导线损伤缠绕处理长度",
+        "operator": ">=",
+        "threshold": "100",
+        "unit": "mm",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V073",
+      "source": {
+        "file": "1428_clause2.json",
+        "row_id": "1428",
+        "source_text": "采用缠绕处理导线损伤时，其中心应位于损伤最严重处，并应将受伤部分全部覆盖。其长度不得小于100mm"
+      },
+      "input": {
+        "question": "按给定条款，导线损伤缠绕处理长度为101mm，这一项符合吗？",
+        "observed": "101",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "导线损伤缠绕处理长度",
+        "operator": ">=",
+        "threshold": "100",
+        "unit": "mm",
+        "decision": "符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V074",
+      "source": {
+        "file": "1428_clause2.json",
+        "row_id": "1428",
+        "source_text": "采用缠绕处理导线损伤时，其中心应位于损伤最严重处，并应将受伤部分全部覆盖。其长度不得小于100mm"
+      },
+      "input": {
+        "question": "导线损伤缠绕处理长度尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "导线损伤缠绕处理长度",
+        "operator": ">=",
+        "threshold": "100",
+        "unit": "mm",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V075",
+      "source": {
+        "file": "1428_clause2.json",
+        "row_id": "1428",
+        "source_text": "采用缠绕处理导线损伤时，其中心应位于损伤最严重处，并应将受伤部分全部覆盖。其长度不得小于100mm"
+      },
+      "input": {
+        "question": "按给定条款，导线损伤缠绕处理长度为102，这一项符合吗？",
+        "observed": "102",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "导线损伤缠绕处理长度",
+        "operator": ">=",
+        "threshold": "100",
+        "unit": "mm",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V076",
+      "source": {
+        "file": "1612_clause2.json",
+        "row_id": "1612",
+        "source_text": "1)与前次比较，热像图无明显变化；2)与同类型设备比较，相同位置的温度差不大于3℃"
+      },
+      "input": {
+        "question": "按给定条款，同类型设备相同位置温差为2.7℃，这一项符合吗？",
+        "observed": "2.7",
+        "unit": "℃"
+      },
+      "expected": {
+        "quantity": "同类型设备相同位置温差",
+        "operator": "<=",
+        "threshold": "3",
+        "unit": "℃",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V077",
+      "source": {
+        "file": "1612_clause2.json",
+        "row_id": "1612",
+        "source_text": "1)与前次比较，热像图无明显变化；2)与同类型设备比较，相同位置的温度差不大于3℃"
+      },
+      "input": {
+        "question": "按给定条款，同类型设备相同位置温差为3.0℃，这一项符合吗？",
+        "observed": "3.0",
+        "unit": "℃"
+      },
+      "expected": {
+        "quantity": "同类型设备相同位置温差",
+        "operator": "<=",
+        "threshold": "3",
+        "unit": "℃",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V078",
+      "source": {
+        "file": "1612_clause2.json",
+        "row_id": "1612",
+        "source_text": "1)与前次比较，热像图无明显变化；2)与同类型设备比较，相同位置的温度差不大于3℃"
+      },
+      "input": {
+        "question": "按给定条款，同类型设备相同位置温差为3.3℃，这一项符合吗？",
+        "observed": "3.3",
+        "unit": "℃"
+      },
+      "expected": {
+        "quantity": "同类型设备相同位置温差",
+        "operator": "<=",
+        "threshold": "3",
+        "unit": "℃",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V079",
+      "source": {
+        "file": "1612_clause2.json",
+        "row_id": "1612",
+        "source_text": "1)与前次比较，热像图无明显变化；2)与同类型设备比较，相同位置的温度差不大于3℃"
+      },
+      "input": {
+        "question": "同类型设备相同位置温差尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "℃"
+      },
+      "expected": {
+        "quantity": "同类型设备相同位置温差",
+        "operator": "<=",
+        "threshold": "3",
+        "unit": "℃",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V080",
+      "source": {
+        "file": "1612_clause2.json",
+        "row_id": "1612",
+        "source_text": "1)与前次比较，热像图无明显变化；2)与同类型设备比较，相同位置的温度差不大于3℃"
+      },
+      "input": {
+        "question": "按给定条款，同类型设备相同位置温差为3.6，这一项符合吗？",
+        "observed": "3.6",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "同类型设备相同位置温差",
+        "operator": "<=",
+        "threshold": "3",
+        "unit": "℃",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V081",
+      "source": {
+        "file": "1627_clause2.json",
+        "row_id": "1627",
+        "source_text": "户外环境e）海拔不超过1000m。当冷却设备在高于1000m海拔的地区使用时，应考虑海拔的影响"
+      },
+      "input": {
+        "question": "按给定条款，户外海拔常规范围为999m，这一项符合吗？",
+        "observed": "999",
+        "unit": "m"
+      },
+      "expected": {
+        "quantity": "户外海拔常规范围",
+        "operator": "<=",
+        "threshold": "1000",
+        "unit": "m",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V082",
+      "source": {
+        "file": "1627_clause2.json",
+        "row_id": "1627",
+        "source_text": "户外环境e）海拔不超过1000m。当冷却设备在高于1000m海拔的地区使用时，应考虑海拔的影响"
+      },
+      "input": {
+        "question": "按给定条款，户外海拔常规范围为1000m，这一项符合吗？",
+        "observed": "1000",
+        "unit": "m"
+      },
+      "expected": {
+        "quantity": "户外海拔常规范围",
+        "operator": "<=",
+        "threshold": "1000",
+        "unit": "m",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V083",
+      "source": {
+        "file": "1627_clause2.json",
+        "row_id": "1627",
+        "source_text": "户外环境e）海拔不超过1000m。当冷却设备在高于1000m海拔的地区使用时，应考虑海拔的影响"
+      },
+      "input": {
+        "question": "按给定条款，户外海拔常规范围为1001m，这一项符合吗？",
+        "observed": "1001",
+        "unit": "m"
+      },
+      "expected": {
+        "quantity": "户外海拔常规范围",
+        "operator": "<=",
+        "threshold": "1000",
+        "unit": "m",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V084",
+      "source": {
+        "file": "1627_clause2.json",
+        "row_id": "1627",
+        "source_text": "户外环境e）海拔不超过1000m。当冷却设备在高于1000m海拔的地区使用时，应考虑海拔的影响"
+      },
+      "input": {
+        "question": "户外海拔常规范围尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "m"
+      },
+      "expected": {
+        "quantity": "户外海拔常规范围",
+        "operator": "<=",
+        "threshold": "1000",
+        "unit": "m",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V085",
+      "source": {
+        "file": "1627_clause2.json",
+        "row_id": "1627",
+        "source_text": "户外环境e）海拔不超过1000m。当冷却设备在高于1000m海拔的地区使用时，应考虑海拔的影响"
+      },
+      "input": {
+        "question": "按给定条款，户外海拔常规范围为1002，这一项符合吗？",
+        "observed": "1002",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "户外海拔常规范围",
+        "operator": "<=",
+        "threshold": "1000",
+        "unit": "m",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V086",
+      "source": {
+        "file": "163_clause2.json",
+        "row_id": "163",
+        "source_text": "绝缘要求，最小测量厚度应不小于标称厚度的90%：tmin≥0.90tn绝缘偏心度应不大于8%"
+      },
+      "input": {
+        "question": "按给定条款，绝缘偏心度为7.2%，这一项符合吗？",
+        "observed": "7.2",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "绝缘偏心度",
+        "operator": "<=",
+        "threshold": "8",
+        "unit": "%",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V087",
+      "source": {
+        "file": "163_clause2.json",
+        "row_id": "163",
+        "source_text": "绝缘要求，最小测量厚度应不小于标称厚度的90%：tmin≥0.90tn绝缘偏心度应不大于8%"
+      },
+      "input": {
+        "question": "按给定条款，绝缘偏心度为8.0%，这一项符合吗？",
+        "observed": "8.0",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "绝缘偏心度",
+        "operator": "<=",
+        "threshold": "8",
+        "unit": "%",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V088",
+      "source": {
+        "file": "163_clause2.json",
+        "row_id": "163",
+        "source_text": "绝缘要求，最小测量厚度应不小于标称厚度的90%：tmin≥0.90tn绝缘偏心度应不大于8%"
+      },
+      "input": {
+        "question": "按给定条款，绝缘偏心度为8.8%，这一项符合吗？",
+        "observed": "8.8",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "绝缘偏心度",
+        "operator": "<=",
+        "threshold": "8",
+        "unit": "%",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V089",
+      "source": {
+        "file": "163_clause2.json",
+        "row_id": "163",
+        "source_text": "绝缘要求，最小测量厚度应不小于标称厚度的90%：tmin≥0.90tn绝缘偏心度应不大于8%"
+      },
+      "input": {
+        "question": "绝缘偏心度尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "绝缘偏心度",
+        "operator": "<=",
+        "threshold": "8",
+        "unit": "%",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V090",
+      "source": {
+        "file": "163_clause2.json",
+        "row_id": "163",
+        "source_text": "绝缘要求，最小测量厚度应不小于标称厚度的90%：tmin≥0.90tn绝缘偏心度应不大于8%"
+      },
+      "input": {
+        "question": "按给定条款，绝缘偏心度为9.6，这一项符合吗？",
+        "observed": "9.6",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "绝缘偏心度",
+        "operator": "<=",
+        "threshold": "8",
+        "unit": "%",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V091",
+      "source": {
+        "file": "1646_clause2.json",
+        "row_id": "1646",
+        "source_text": "隔离开关和接地开关的机械寿命应不低于3000次"
+      },
+      "input": {
+        "question": "按给定条款，隔离开关机械寿命为2999次，这一项符合吗？",
+        "observed": "2999",
+        "unit": "次"
+      },
+      "expected": {
+        "quantity": "隔离开关机械寿命",
+        "operator": ">=",
+        "threshold": "3000",
+        "unit": "次",
+        "decision": "不符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V092",
+      "source": {
+        "file": "1646_clause2.json",
+        "row_id": "1646",
+        "source_text": "隔离开关和接地开关的机械寿命应不低于3000次"
+      },
+      "input": {
+        "question": "按给定条款，隔离开关机械寿命为3000次，这一项符合吗？",
+        "observed": "3000",
+        "unit": "次"
+      },
+      "expected": {
+        "quantity": "隔离开关机械寿命",
+        "operator": ">=",
+        "threshold": "3000",
+        "unit": "次",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V093",
+      "source": {
+        "file": "1646_clause2.json",
+        "row_id": "1646",
+        "source_text": "隔离开关和接地开关的机械寿命应不低于3000次"
+      },
+      "input": {
+        "question": "按给定条款，隔离开关机械寿命为3001次，这一项符合吗？",
+        "observed": "3001",
+        "unit": "次"
+      },
+      "expected": {
+        "quantity": "隔离开关机械寿命",
+        "operator": ">=",
+        "threshold": "3000",
+        "unit": "次",
+        "decision": "符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V094",
+      "source": {
+        "file": "1646_clause2.json",
+        "row_id": "1646",
+        "source_text": "隔离开关和接地开关的机械寿命应不低于3000次"
+      },
+      "input": {
+        "question": "隔离开关机械寿命尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "次"
+      },
+      "expected": {
+        "quantity": "隔离开关机械寿命",
+        "operator": ">=",
+        "threshold": "3000",
+        "unit": "次",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V095",
+      "source": {
+        "file": "1646_clause2.json",
+        "row_id": "1646",
+        "source_text": "隔离开关和接地开关的机械寿命应不低于3000次"
+      },
+      "input": {
+        "question": "按给定条款，隔离开关机械寿命为3002，这一项符合吗？",
+        "observed": "3002",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "隔离开关机械寿命",
+        "operator": ">=",
+        "threshold": "3000",
+        "unit": "次",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V096",
+      "source": {
+        "file": "1651_clause1.json",
+        "row_id": "1651",
+        "source_text": "在施加最高试验电压时，无线电干扰电压水平不超过2000μV"
+      },
+      "input": {
+        "question": "按给定条款，最高试验电压下无线电干扰电压为1999μV，这一项符合吗？",
+        "observed": "1999",
+        "unit": "μV"
+      },
+      "expected": {
+        "quantity": "最高试验电压下无线电干扰电压",
+        "operator": "<=",
+        "threshold": "2000",
+        "unit": "μV",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V097",
+      "source": {
+        "file": "1651_clause1.json",
+        "row_id": "1651",
+        "source_text": "在施加最高试验电压时，无线电干扰电压水平不超过2000μV"
+      },
+      "input": {
+        "question": "按给定条款，最高试验电压下无线电干扰电压为2000μV，这一项符合吗？",
+        "observed": "2000",
+        "unit": "μV"
+      },
+      "expected": {
+        "quantity": "最高试验电压下无线电干扰电压",
+        "operator": "<=",
+        "threshold": "2000",
+        "unit": "μV",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V098",
+      "source": {
+        "file": "1651_clause1.json",
+        "row_id": "1651",
+        "source_text": "在施加最高试验电压时，无线电干扰电压水平不超过2000μV"
+      },
+      "input": {
+        "question": "按给定条款，最高试验电压下无线电干扰电压为2001μV，这一项符合吗？",
+        "observed": "2001",
+        "unit": "μV"
+      },
+      "expected": {
+        "quantity": "最高试验电压下无线电干扰电压",
+        "operator": "<=",
+        "threshold": "2000",
+        "unit": "μV",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V099",
+      "source": {
+        "file": "1651_clause1.json",
+        "row_id": "1651",
+        "source_text": "在施加最高试验电压时，无线电干扰电压水平不超过2000μV"
+      },
+      "input": {
+        "question": "最高试验电压下无线电干扰电压尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "μV"
+      },
+      "expected": {
+        "quantity": "最高试验电压下无线电干扰电压",
+        "operator": "<=",
+        "threshold": "2000",
+        "unit": "μV",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V100",
+      "source": {
+        "file": "1651_clause1.json",
+        "row_id": "1651",
+        "source_text": "在施加最高试验电压时，无线电干扰电压水平不超过2000μV"
+      },
+      "input": {
+        "question": "按给定条款，最高试验电压下无线电干扰电压为2002，这一项符合吗？",
+        "observed": "2002",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "最高试验电压下无线电干扰电压",
+        "operator": "<=",
+        "threshold": "2000",
+        "unit": "μV",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V101",
+      "source": {
+        "file": "1651_clause2.json",
+        "row_id": "1651",
+        "source_text": "在分、合闸状态下，分别施加最高直流运行电压时，无线电干扰水平应不大于2000μV，且在夜晚无可见电晕"
+      },
+      "input": {
+        "question": "按给定条款，最高直流运行电压下无线电干扰水平为1999μV，这一项符合吗？",
+        "observed": "1999",
+        "unit": "μV"
+      },
+      "expected": {
+        "quantity": "最高直流运行电压下无线电干扰水平",
+        "operator": "<=",
+        "threshold": "2000",
+        "unit": "μV",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V102",
+      "source": {
+        "file": "1651_clause2.json",
+        "row_id": "1651",
+        "source_text": "在分、合闸状态下，分别施加最高直流运行电压时，无线电干扰水平应不大于2000μV，且在夜晚无可见电晕"
+      },
+      "input": {
+        "question": "按给定条款，最高直流运行电压下无线电干扰水平为2000μV，这一项符合吗？",
+        "observed": "2000",
+        "unit": "μV"
+      },
+      "expected": {
+        "quantity": "最高直流运行电压下无线电干扰水平",
+        "operator": "<=",
+        "threshold": "2000",
+        "unit": "μV",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V103",
+      "source": {
+        "file": "1651_clause2.json",
+        "row_id": "1651",
+        "source_text": "在分、合闸状态下，分别施加最高直流运行电压时，无线电干扰水平应不大于2000μV，且在夜晚无可见电晕"
+      },
+      "input": {
+        "question": "按给定条款，最高直流运行电压下无线电干扰水平为2001μV，这一项符合吗？",
+        "observed": "2001",
+        "unit": "μV"
+      },
+      "expected": {
+        "quantity": "最高直流运行电压下无线电干扰水平",
+        "operator": "<=",
+        "threshold": "2000",
+        "unit": "μV",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V104",
+      "source": {
+        "file": "1651_clause2.json",
+        "row_id": "1651",
+        "source_text": "在分、合闸状态下，分别施加最高直流运行电压时，无线电干扰水平应不大于2000μV，且在夜晚无可见电晕"
+      },
+      "input": {
+        "question": "最高直流运行电压下无线电干扰水平尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "μV"
+      },
+      "expected": {
+        "quantity": "最高直流运行电压下无线电干扰水平",
+        "operator": "<=",
+        "threshold": "2000",
+        "unit": "μV",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V105",
+      "source": {
+        "file": "1651_clause2.json",
+        "row_id": "1651",
+        "source_text": "在分、合闸状态下，分别施加最高直流运行电压时，无线电干扰水平应不大于2000μV，且在夜晚无可见电晕"
+      },
+      "input": {
+        "question": "按给定条款，最高直流运行电压下无线电干扰水平为2002，这一项符合吗？",
+        "observed": "2002",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "最高直流运行电压下无线电干扰水平",
+        "operator": "<=",
+        "threshold": "2000",
+        "unit": "μV",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V106",
+      "source": {
+        "file": "1652_clause2.json",
+        "row_id": "1652",
+        "source_text": "隔离开关开合直流滤波器电寿命次数不小于50次"
+      },
+      "input": {
+        "question": "按给定条款，隔离开关开合直流滤波器电寿命为49次，这一项符合吗？",
+        "observed": "49",
+        "unit": "次"
+      },
+      "expected": {
+        "quantity": "隔离开关开合直流滤波器电寿命",
+        "operator": ">=",
+        "threshold": "50",
+        "unit": "次",
+        "decision": "不符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V107",
+      "source": {
+        "file": "1652_clause2.json",
+        "row_id": "1652",
+        "source_text": "隔离开关开合直流滤波器电寿命次数不小于50次"
+      },
+      "input": {
+        "question": "按给定条款，隔离开关开合直流滤波器电寿命为50次，这一项符合吗？",
+        "observed": "50",
+        "unit": "次"
+      },
+      "expected": {
+        "quantity": "隔离开关开合直流滤波器电寿命",
+        "operator": ">=",
+        "threshold": "50",
+        "unit": "次",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V108",
+      "source": {
+        "file": "1652_clause2.json",
+        "row_id": "1652",
+        "source_text": "隔离开关开合直流滤波器电寿命次数不小于50次"
+      },
+      "input": {
+        "question": "按给定条款，隔离开关开合直流滤波器电寿命为51次，这一项符合吗？",
+        "observed": "51",
+        "unit": "次"
+      },
+      "expected": {
+        "quantity": "隔离开关开合直流滤波器电寿命",
+        "operator": ">=",
+        "threshold": "50",
+        "unit": "次",
+        "decision": "符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V109",
+      "source": {
+        "file": "1652_clause2.json",
+        "row_id": "1652",
+        "source_text": "隔离开关开合直流滤波器电寿命次数不小于50次"
+      },
+      "input": {
+        "question": "隔离开关开合直流滤波器电寿命尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "次"
+      },
+      "expected": {
+        "quantity": "隔离开关开合直流滤波器电寿命",
+        "operator": ">=",
+        "threshold": "50",
+        "unit": "次",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V110",
+      "source": {
+        "file": "1652_clause2.json",
+        "row_id": "1652",
+        "source_text": "隔离开关开合直流滤波器电寿命次数不小于50次"
+      },
+      "input": {
+        "question": "按给定条款，隔离开关开合直流滤波器电寿命为52，这一项符合吗？",
+        "observed": "52",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "隔离开关开合直流滤波器电寿命",
+        "operator": ">=",
+        "threshold": "50",
+        "unit": "次",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V111",
+      "source": {
+        "file": "1663_clause2.json",
+        "row_id": "1663",
+        "source_text": "安装地区的风速应不超过34m/s"
+      },
+      "input": {
+        "question": "按给定条款，安装地区风速为33m/s，这一项符合吗？",
+        "observed": "33",
+        "unit": "m/s"
+      },
+      "expected": {
+        "quantity": "安装地区风速",
+        "operator": "<=",
+        "threshold": "34",
+        "unit": "m/s",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V112",
+      "source": {
+        "file": "1663_clause2.json",
+        "row_id": "1663",
+        "source_text": "安装地区的风速应不超过34m/s"
+      },
+      "input": {
+        "question": "按给定条款，安装地区风速为34m/s，这一项符合吗？",
+        "observed": "34",
+        "unit": "m/s"
+      },
+      "expected": {
+        "quantity": "安装地区风速",
+        "operator": "<=",
+        "threshold": "34",
+        "unit": "m/s",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V113",
+      "source": {
+        "file": "1663_clause2.json",
+        "row_id": "1663",
+        "source_text": "安装地区的风速应不超过34m/s"
+      },
+      "input": {
+        "question": "按给定条款，安装地区风速为35m/s，这一项符合吗？",
+        "observed": "35",
+        "unit": "m/s"
+      },
+      "expected": {
+        "quantity": "安装地区风速",
+        "operator": "<=",
+        "threshold": "34",
+        "unit": "m/s",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V114",
+      "source": {
+        "file": "1663_clause2.json",
+        "row_id": "1663",
+        "source_text": "安装地区的风速应不超过34m/s"
+      },
+      "input": {
+        "question": "安装地区风速尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "m/s"
+      },
+      "expected": {
+        "quantity": "安装地区风速",
+        "operator": "<=",
+        "threshold": "34",
+        "unit": "m/s",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V115",
+      "source": {
+        "file": "1663_clause2.json",
+        "row_id": "1663",
+        "source_text": "安装地区的风速应不超过34m/s"
+      },
+      "input": {
+        "question": "按给定条款，安装地区风速为36，这一项符合吗？",
+        "observed": "36",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "安装地区风速",
+        "operator": "<=",
+        "threshold": "34",
+        "unit": "m/s",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V116",
+      "source": {
+        "file": "1664_clause2.json",
+        "row_id": "1664",
+        "source_text": "风速应不超过31m/s"
+      },
+      "input": {
+        "question": "按给定条款，风速为30m/s，这一项符合吗？",
+        "observed": "30",
+        "unit": "m/s"
+      },
+      "expected": {
+        "quantity": "风速",
+        "operator": "<=",
+        "threshold": "31",
+        "unit": "m/s",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V117",
+      "source": {
+        "file": "1664_clause2.json",
+        "row_id": "1664",
+        "source_text": "风速应不超过31m/s"
+      },
+      "input": {
+        "question": "按给定条款，风速为31m/s，这一项符合吗？",
+        "observed": "31",
+        "unit": "m/s"
+      },
+      "expected": {
+        "quantity": "风速",
+        "operator": "<=",
+        "threshold": "31",
+        "unit": "m/s",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V118",
+      "source": {
+        "file": "1664_clause2.json",
+        "row_id": "1664",
+        "source_text": "风速应不超过31m/s"
+      },
+      "input": {
+        "question": "按给定条款，风速为32m/s，这一项符合吗？",
+        "observed": "32",
+        "unit": "m/s"
+      },
+      "expected": {
+        "quantity": "风速",
+        "operator": "<=",
+        "threshold": "31",
+        "unit": "m/s",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V119",
+      "source": {
+        "file": "1664_clause2.json",
+        "row_id": "1664",
+        "source_text": "风速应不超过31m/s"
+      },
+      "input": {
+        "question": "风速尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "m/s"
+      },
+      "expected": {
+        "quantity": "风速",
+        "operator": "<=",
+        "threshold": "31",
+        "unit": "m/s",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V120",
+      "source": {
+        "file": "1664_clause2.json",
+        "row_id": "1664",
+        "source_text": "风速应不超过31m/s"
+      },
+      "input": {
+        "question": "按给定条款，风速为33，这一项符合吗？",
+        "observed": "33",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "风速",
+        "operator": "<=",
+        "threshold": "31",
+        "unit": "m/s",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V121",
+      "source": {
+        "file": "1690_clause2.json",
+        "row_id": "1690",
+        "source_text": "以24h的漏气量换算，每一个气室年漏气率不应大于1%"
+      },
+      "input": {
+        "question": "按给定条款，以24小时漏气量换算的气室年漏气率为0.9%，这一项符合吗？",
+        "observed": "0.9",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "以24小时漏气量换算的气室年漏气率",
+        "operator": "<=",
+        "threshold": "1",
+        "unit": "%",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V122",
+      "source": {
+        "file": "1690_clause2.json",
+        "row_id": "1690",
+        "source_text": "以24h的漏气量换算，每一个气室年漏气率不应大于1%"
+      },
+      "input": {
+        "question": "按给定条款，以24小时漏气量换算的气室年漏气率为1.0%，这一项符合吗？",
+        "observed": "1.0",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "以24小时漏气量换算的气室年漏气率",
+        "operator": "<=",
+        "threshold": "1",
+        "unit": "%",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V123",
+      "source": {
+        "file": "1690_clause2.json",
+        "row_id": "1690",
+        "source_text": "以24h的漏气量换算，每一个气室年漏气率不应大于1%"
+      },
+      "input": {
+        "question": "按给定条款，以24小时漏气量换算的气室年漏气率为1.1%，这一项符合吗？",
+        "observed": "1.1",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "以24小时漏气量换算的气室年漏气率",
+        "operator": "<=",
+        "threshold": "1",
+        "unit": "%",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V124",
+      "source": {
+        "file": "1690_clause2.json",
+        "row_id": "1690",
+        "source_text": "以24h的漏气量换算，每一个气室年漏气率不应大于1%"
+      },
+      "input": {
+        "question": "以24小时漏气量换算的气室年漏气率尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "以24小时漏气量换算的气室年漏气率",
+        "operator": "<=",
+        "threshold": "1",
+        "unit": "%",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V125",
+      "source": {
+        "file": "1690_clause2.json",
+        "row_id": "1690",
+        "source_text": "以24h的漏气量换算，每一个气室年漏气率不应大于1%"
+      },
+      "input": {
+        "question": "按给定条款，以24小时漏气量换算的气室年漏气率为1.2，这一项符合吗？",
+        "observed": "1.2",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "以24小时漏气量换算的气室年漏气率",
+        "operator": "<=",
+        "threshold": "1",
+        "unit": "%",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V126",
+      "source": {
+        "file": "1701_clause2.json",
+        "row_id": "1701",
+        "source_text": "操动机构的安装调整中“机构箱应密闭良好、防雨防潮性能良好，箱内安装有防潮装置时，加热装置应完好，加热器与各元件、电缆及电线的距离应大于50mm。”"
+      },
+      "input": {
+        "question": "按给定条款，加热器与电缆间距为49mm，这一项符合吗？",
+        "observed": "49",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "加热器与电缆间距",
+        "operator": ">",
+        "threshold": "50",
+        "unit": "mm",
+        "decision": "不符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V127",
+      "source": {
+        "file": "1701_clause2.json",
+        "row_id": "1701",
+        "source_text": "操动机构的安装调整中“机构箱应密闭良好、防雨防潮性能良好，箱内安装有防潮装置时，加热装置应完好，加热器与各元件、电缆及电线的距离应大于50mm。”"
+      },
+      "input": {
+        "question": "按给定条款，加热器与电缆间距为50mm，这一项符合吗？",
+        "observed": "50",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "加热器与电缆间距",
+        "operator": ">",
+        "threshold": "50",
+        "unit": "mm",
+        "decision": "不符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V128",
+      "source": {
+        "file": "1701_clause2.json",
+        "row_id": "1701",
+        "source_text": "操动机构的安装调整中“机构箱应密闭良好、防雨防潮性能良好，箱内安装有防潮装置时，加热装置应完好，加热器与各元件、电缆及电线的距离应大于50mm。”"
+      },
+      "input": {
+        "question": "按给定条款，加热器与电缆间距为51mm，这一项符合吗？",
+        "observed": "51",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "加热器与电缆间距",
+        "operator": ">",
+        "threshold": "50",
+        "unit": "mm",
+        "decision": "符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V129",
+      "source": {
+        "file": "1701_clause2.json",
+        "row_id": "1701",
+        "source_text": "操动机构的安装调整中“机构箱应密闭良好、防雨防潮性能良好，箱内安装有防潮装置时，加热装置应完好，加热器与各元件、电缆及电线的距离应大于50mm。”"
+      },
+      "input": {
+        "question": "加热器与电缆间距尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "加热器与电缆间距",
+        "operator": ">",
+        "threshold": "50",
+        "unit": "mm",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V130",
+      "source": {
+        "file": "1701_clause2.json",
+        "row_id": "1701",
+        "source_text": "操动机构的安装调整中“机构箱应密闭良好、防雨防潮性能良好，箱内安装有防潮装置时，加热装置应完好，加热器与各元件、电缆及电线的距离应大于50mm。”"
+      },
+      "input": {
+        "question": "按给定条款，加热器与电缆间距为52，这一项符合吗？",
+        "observed": "52",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "加热器与电缆间距",
+        "operator": ">",
+        "threshold": "50",
+        "unit": "mm",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V131",
+      "source": {
+        "file": "1821_clause1.json",
+        "row_id": "1821",
+        "source_text": "通用技术要求：l)开关柜中所有绝缘件装配前均应进行局放检测，单个绝缘件局部放电量不大于5pC"
+      },
+      "input": {
+        "question": "按给定条款，开关柜装配前单个绝缘件局放量为4.5pC，这一项符合吗？",
+        "observed": "4.5",
+        "unit": "pC"
+      },
+      "expected": {
+        "quantity": "开关柜装配前单个绝缘件局放量",
+        "operator": "<=",
+        "threshold": "5",
+        "unit": "pC",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V132",
+      "source": {
+        "file": "1821_clause1.json",
+        "row_id": "1821",
+        "source_text": "通用技术要求：l)开关柜中所有绝缘件装配前均应进行局放检测，单个绝缘件局部放电量不大于5pC"
+      },
+      "input": {
+        "question": "按给定条款，开关柜装配前单个绝缘件局放量为5.0pC，这一项符合吗？",
+        "observed": "5.0",
+        "unit": "pC"
+      },
+      "expected": {
+        "quantity": "开关柜装配前单个绝缘件局放量",
+        "operator": "<=",
+        "threshold": "5",
+        "unit": "pC",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V133",
+      "source": {
+        "file": "1821_clause1.json",
+        "row_id": "1821",
+        "source_text": "通用技术要求：l)开关柜中所有绝缘件装配前均应进行局放检测，单个绝缘件局部放电量不大于5pC"
+      },
+      "input": {
+        "question": "按给定条款，开关柜装配前单个绝缘件局放量为5.5pC，这一项符合吗？",
+        "observed": "5.5",
+        "unit": "pC"
+      },
+      "expected": {
+        "quantity": "开关柜装配前单个绝缘件局放量",
+        "operator": "<=",
+        "threshold": "5",
+        "unit": "pC",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V134",
+      "source": {
+        "file": "1821_clause1.json",
+        "row_id": "1821",
+        "source_text": "通用技术要求：l)开关柜中所有绝缘件装配前均应进行局放检测，单个绝缘件局部放电量不大于5pC"
+      },
+      "input": {
+        "question": "开关柜装配前单个绝缘件局放量尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "pC"
+      },
+      "expected": {
+        "quantity": "开关柜装配前单个绝缘件局放量",
+        "operator": "<=",
+        "threshold": "5",
+        "unit": "pC",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V135",
+      "source": {
+        "file": "1821_clause1.json",
+        "row_id": "1821",
+        "source_text": "通用技术要求：l)开关柜中所有绝缘件装配前均应进行局放检测，单个绝缘件局部放电量不大于5pC"
+      },
+      "input": {
+        "question": "按给定条款，开关柜装配前单个绝缘件局放量为6.0，这一项符合吗？",
+        "observed": "6.0",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "开关柜装配前单个绝缘件局放量",
+        "operator": "<=",
+        "threshold": "5",
+        "unit": "pC",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V136",
+      "source": {
+        "file": "1821_clause2.json",
+        "row_id": "1821",
+        "source_text": "开关柜中所有绝缘件装配前均应进行局部放电检测，单个绝缘件局部放电量不大于3pC"
+      },
+      "input": {
+        "question": "按给定条款，开关柜装配前单个绝缘件局放量为2.7pC，这一项符合吗？",
+        "observed": "2.7",
+        "unit": "pC"
+      },
+      "expected": {
+        "quantity": "开关柜装配前单个绝缘件局放量",
+        "operator": "<=",
+        "threshold": "3",
+        "unit": "pC",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V137",
+      "source": {
+        "file": "1821_clause2.json",
+        "row_id": "1821",
+        "source_text": "开关柜中所有绝缘件装配前均应进行局部放电检测，单个绝缘件局部放电量不大于3pC"
+      },
+      "input": {
+        "question": "按给定条款，开关柜装配前单个绝缘件局放量为3.0pC，这一项符合吗？",
+        "observed": "3.0",
+        "unit": "pC"
+      },
+      "expected": {
+        "quantity": "开关柜装配前单个绝缘件局放量",
+        "operator": "<=",
+        "threshold": "3",
+        "unit": "pC",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V138",
+      "source": {
+        "file": "1821_clause2.json",
+        "row_id": "1821",
+        "source_text": "开关柜中所有绝缘件装配前均应进行局部放电检测，单个绝缘件局部放电量不大于3pC"
+      },
+      "input": {
+        "question": "按给定条款，开关柜装配前单个绝缘件局放量为3.3pC，这一项符合吗？",
+        "observed": "3.3",
+        "unit": "pC"
+      },
+      "expected": {
+        "quantity": "开关柜装配前单个绝缘件局放量",
+        "operator": "<=",
+        "threshold": "3",
+        "unit": "pC",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V139",
+      "source": {
+        "file": "1821_clause2.json",
+        "row_id": "1821",
+        "source_text": "开关柜中所有绝缘件装配前均应进行局部放电检测，单个绝缘件局部放电量不大于3pC"
+      },
+      "input": {
+        "question": "开关柜装配前单个绝缘件局放量尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "pC"
+      },
+      "expected": {
+        "quantity": "开关柜装配前单个绝缘件局放量",
+        "operator": "<=",
+        "threshold": "3",
+        "unit": "pC",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V140",
+      "source": {
+        "file": "1821_clause2.json",
+        "row_id": "1821",
+        "source_text": "开关柜中所有绝缘件装配前均应进行局部放电检测，单个绝缘件局部放电量不大于3pC"
+      },
+      "input": {
+        "question": "按给定条款，开关柜装配前单个绝缘件局放量为3.6，这一项符合吗？",
+        "observed": "3.6",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "开关柜装配前单个绝缘件局放量",
+        "operator": "<=",
+        "threshold": "3",
+        "unit": "pC",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V141",
+      "source": {
+        "file": "1831_clause2.json",
+        "row_id": "1831",
+        "source_text": "产品与技术规范书/技术协议中厂家、型号、规格一致，柜体板材厚度不小于2.5mm"
+      },
+      "input": {
+        "question": "按给定条款，柜体板材厚度为2.25mm，这一项符合吗？",
+        "observed": "2.25",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "柜体板材厚度",
+        "operator": ">=",
+        "threshold": "2.5",
+        "unit": "mm",
+        "decision": "不符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V142",
+      "source": {
+        "file": "1831_clause2.json",
+        "row_id": "1831",
+        "source_text": "产品与技术规范书/技术协议中厂家、型号、规格一致，柜体板材厚度不小于2.5mm"
+      },
+      "input": {
+        "question": "按给定条款，柜体板材厚度为2.50mm，这一项符合吗？",
+        "observed": "2.50",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "柜体板材厚度",
+        "operator": ">=",
+        "threshold": "2.5",
+        "unit": "mm",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V143",
+      "source": {
+        "file": "1831_clause2.json",
+        "row_id": "1831",
+        "source_text": "产品与技术规范书/技术协议中厂家、型号、规格一致，柜体板材厚度不小于2.5mm"
+      },
+      "input": {
+        "question": "按给定条款，柜体板材厚度为2.75mm，这一项符合吗？",
+        "observed": "2.75",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "柜体板材厚度",
+        "operator": ">=",
+        "threshold": "2.5",
+        "unit": "mm",
+        "decision": "符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V144",
+      "source": {
+        "file": "1831_clause2.json",
+        "row_id": "1831",
+        "source_text": "产品与技术规范书/技术协议中厂家、型号、规格一致，柜体板材厚度不小于2.5mm"
+      },
+      "input": {
+        "question": "柜体板材厚度尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "柜体板材厚度",
+        "operator": ">=",
+        "threshold": "2.5",
+        "unit": "mm",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V145",
+      "source": {
+        "file": "1831_clause2.json",
+        "row_id": "1831",
+        "source_text": "产品与技术规范书/技术协议中厂家、型号、规格一致，柜体板材厚度不小于2.5mm"
+      },
+      "input": {
+        "question": "按给定条款，柜体板材厚度为3.00，这一项符合吗？",
+        "observed": "3.00",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "柜体板材厚度",
+        "operator": ">=",
+        "threshold": "2.5",
+        "unit": "mm",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V146",
+      "source": {
+        "file": "1833_clause1.json",
+        "row_id": "1833",
+        "source_text": "开关柜的绝缘件爬电距离应不小于300mm"
+      },
+      "input": {
+        "question": "按给定条款，开关柜绝缘件爬电距离为299mm，这一项符合吗？",
+        "observed": "299",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "开关柜绝缘件爬电距离",
+        "operator": ">=",
+        "threshold": "300",
+        "unit": "mm",
+        "decision": "不符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V147",
+      "source": {
+        "file": "1833_clause1.json",
+        "row_id": "1833",
+        "source_text": "开关柜的绝缘件爬电距离应不小于300mm"
+      },
+      "input": {
+        "question": "按给定条款，开关柜绝缘件爬电距离为300mm，这一项符合吗？",
+        "observed": "300",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "开关柜绝缘件爬电距离",
+        "operator": ">=",
+        "threshold": "300",
+        "unit": "mm",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V148",
+      "source": {
+        "file": "1833_clause1.json",
+        "row_id": "1833",
+        "source_text": "开关柜的绝缘件爬电距离应不小于300mm"
+      },
+      "input": {
+        "question": "按给定条款，开关柜绝缘件爬电距离为301mm，这一项符合吗？",
+        "observed": "301",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "开关柜绝缘件爬电距离",
+        "operator": ">=",
+        "threshold": "300",
+        "unit": "mm",
+        "decision": "符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V149",
+      "source": {
+        "file": "1833_clause1.json",
+        "row_id": "1833",
+        "source_text": "开关柜的绝缘件爬电距离应不小于300mm"
+      },
+      "input": {
+        "question": "开关柜绝缘件爬电距离尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "开关柜绝缘件爬电距离",
+        "operator": ">=",
+        "threshold": "300",
+        "unit": "mm",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V150",
+      "source": {
+        "file": "1833_clause1.json",
+        "row_id": "1833",
+        "source_text": "开关柜的绝缘件爬电距离应不小于300mm"
+      },
+      "input": {
+        "question": "按给定条款，开关柜绝缘件爬电距离为302，这一项符合吗？",
+        "observed": "302",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "开关柜绝缘件爬电距离",
+        "operator": ">=",
+        "threshold": "300",
+        "unit": "mm",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V151",
+      "source": {
+        "file": "1966_clause2.json",
+        "row_id": "1966",
+        "source_text": "拉线应采用镀锌钢绞线，其截面应按受力情况计算确定，且不应小于25mm2"
+      },
+      "input": {
+        "question": "按给定条款，拉线截面为24mm2，这一项符合吗？",
+        "observed": "24",
+        "unit": "mm2"
+      },
+      "expected": {
+        "quantity": "拉线截面",
+        "operator": ">=",
+        "threshold": "25",
+        "unit": "mm2",
+        "decision": "不符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V152",
+      "source": {
+        "file": "1966_clause2.json",
+        "row_id": "1966",
+        "source_text": "拉线应采用镀锌钢绞线，其截面应按受力情况计算确定，且不应小于25mm2"
+      },
+      "input": {
+        "question": "按给定条款，拉线截面为25mm2，这一项符合吗？",
+        "observed": "25",
+        "unit": "mm2"
+      },
+      "expected": {
+        "quantity": "拉线截面",
+        "operator": ">=",
+        "threshold": "25",
+        "unit": "mm2",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V153",
+      "source": {
+        "file": "1966_clause2.json",
+        "row_id": "1966",
+        "source_text": "拉线应采用镀锌钢绞线，其截面应按受力情况计算确定，且不应小于25mm2"
+      },
+      "input": {
+        "question": "按给定条款，拉线截面为26mm2，这一项符合吗？",
+        "observed": "26",
+        "unit": "mm2"
+      },
+      "expected": {
+        "quantity": "拉线截面",
+        "operator": ">=",
+        "threshold": "25",
+        "unit": "mm2",
+        "decision": "符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V154",
+      "source": {
+        "file": "1966_clause2.json",
+        "row_id": "1966",
+        "source_text": "拉线应采用镀锌钢绞线，其截面应按受力情况计算确定，且不应小于25mm2"
+      },
+      "input": {
+        "question": "拉线截面尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "mm2"
+      },
+      "expected": {
+        "quantity": "拉线截面",
+        "operator": ">=",
+        "threshold": "25",
+        "unit": "mm2",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V155",
+      "source": {
+        "file": "1966_clause2.json",
+        "row_id": "1966",
+        "source_text": "拉线应采用镀锌钢绞线，其截面应按受力情况计算确定，且不应小于25mm2"
+      },
+      "input": {
+        "question": "按给定条款，拉线截面为27，这一项符合吗？",
+        "observed": "27",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "拉线截面",
+        "operator": ">=",
+        "threshold": "25",
+        "unit": "mm2",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V156",
+      "source": {
+        "file": "1998_clause2.json",
+        "row_id": "1998",
+        "source_text": "预应力混凝土电杆及构件不得有纵向、横向裂缝；普通钢筋混凝土电杆及细长构件不得有纵向裂纹，横向裂缝宽度不应超过0.05mm"
+      },
+      "input": {
+        "question": "按给定条款，普通钢筋混凝土电杆横向裂缝宽度为0.045mm，这一项符合吗？",
+        "observed": "0.045",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "普通钢筋混凝土电杆横向裂缝宽度",
+        "operator": "<=",
+        "threshold": "0.05",
+        "unit": "mm",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V157",
+      "source": {
+        "file": "1998_clause2.json",
+        "row_id": "1998",
+        "source_text": "预应力混凝土电杆及构件不得有纵向、横向裂缝；普通钢筋混凝土电杆及细长构件不得有纵向裂纹，横向裂缝宽度不应超过0.05mm"
+      },
+      "input": {
+        "question": "按给定条款，普通钢筋混凝土电杆横向裂缝宽度为0.050mm，这一项符合吗？",
+        "observed": "0.050",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "普通钢筋混凝土电杆横向裂缝宽度",
+        "operator": "<=",
+        "threshold": "0.05",
+        "unit": "mm",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V158",
+      "source": {
+        "file": "1998_clause2.json",
+        "row_id": "1998",
+        "source_text": "预应力混凝土电杆及构件不得有纵向、横向裂缝；普通钢筋混凝土电杆及细长构件不得有纵向裂纹，横向裂缝宽度不应超过0.05mm"
+      },
+      "input": {
+        "question": "按给定条款，普通钢筋混凝土电杆横向裂缝宽度为0.055mm，这一项符合吗？",
+        "observed": "0.055",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "普通钢筋混凝土电杆横向裂缝宽度",
+        "operator": "<=",
+        "threshold": "0.05",
+        "unit": "mm",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V159",
+      "source": {
+        "file": "1998_clause2.json",
+        "row_id": "1998",
+        "source_text": "预应力混凝土电杆及构件不得有纵向、横向裂缝；普通钢筋混凝土电杆及细长构件不得有纵向裂纹，横向裂缝宽度不应超过0.05mm"
+      },
+      "input": {
+        "question": "普通钢筋混凝土电杆横向裂缝宽度尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "普通钢筋混凝土电杆横向裂缝宽度",
+        "operator": "<=",
+        "threshold": "0.05",
+        "unit": "mm",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V160",
+      "source": {
+        "file": "1998_clause2.json",
+        "row_id": "1998",
+        "source_text": "预应力混凝土电杆及构件不得有纵向、横向裂缝；普通钢筋混凝土电杆及细长构件不得有纵向裂纹，横向裂缝宽度不应超过0.05mm"
+      },
+      "input": {
+        "question": "按给定条款，普通钢筋混凝土电杆横向裂缝宽度为0.060，这一项符合吗？",
+        "observed": "0.060",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "普通钢筋混凝土电杆横向裂缝宽度",
+        "operator": "<=",
+        "threshold": "0.05",
+        "unit": "mm",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V161",
+      "source": {
+        "file": "2004_clause2.json",
+        "row_id": "2004",
+        "source_text": "铁塔主材相邻结点间弯曲度不应超过0.2%"
+      },
+      "input": {
+        "question": "按给定条款，铁塔主材相邻结点间弯曲度为0.18%，这一项符合吗？",
+        "observed": "0.18",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "铁塔主材相邻结点间弯曲度",
+        "operator": "<=",
+        "threshold": "0.2",
+        "unit": "%",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V162",
+      "source": {
+        "file": "2004_clause2.json",
+        "row_id": "2004",
+        "source_text": "铁塔主材相邻结点间弯曲度不应超过0.2%"
+      },
+      "input": {
+        "question": "按给定条款，铁塔主材相邻结点间弯曲度为0.20%，这一项符合吗？",
+        "observed": "0.20",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "铁塔主材相邻结点间弯曲度",
+        "operator": "<=",
+        "threshold": "0.2",
+        "unit": "%",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V163",
+      "source": {
+        "file": "2004_clause2.json",
+        "row_id": "2004",
+        "source_text": "铁塔主材相邻结点间弯曲度不应超过0.2%"
+      },
+      "input": {
+        "question": "按给定条款，铁塔主材相邻结点间弯曲度为0.22%，这一项符合吗？",
+        "observed": "0.22",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "铁塔主材相邻结点间弯曲度",
+        "operator": "<=",
+        "threshold": "0.2",
+        "unit": "%",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V164",
+      "source": {
+        "file": "2004_clause2.json",
+        "row_id": "2004",
+        "source_text": "铁塔主材相邻结点间弯曲度不应超过0.2%"
+      },
+      "input": {
+        "question": "铁塔主材相邻结点间弯曲度尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "铁塔主材相邻结点间弯曲度",
+        "operator": "<=",
+        "threshold": "0.2",
+        "unit": "%",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V165",
+      "source": {
+        "file": "2004_clause2.json",
+        "row_id": "2004",
+        "source_text": "铁塔主材相邻结点间弯曲度不应超过0.2%"
+      },
+      "input": {
+        "question": "按给定条款，铁塔主材相邻结点间弯曲度为0.24，这一项符合吗？",
+        "observed": "0.24",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "铁塔主材相邻结点间弯曲度",
+        "operator": "<=",
+        "threshold": "0.2",
+        "unit": "%",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V166",
+      "source": {
+        "file": "2026_clause1.json",
+        "row_id": "2026",
+        "source_text": "滑轮轴承应选用滚动轴承，轴承选用按国家标准进行。滚动轴承静载安全系数应不小于1.5。在多轮滑车中两滑轮间侧向间隙不大于4mm"
+      },
+      "input": {
+        "question": "按给定条款，多轮滑车两滑轮侧向间隙为3.6mm，这一项符合吗？",
+        "observed": "3.6",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "多轮滑车两滑轮侧向间隙",
+        "operator": "<=",
+        "threshold": "4",
+        "unit": "mm",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V167",
+      "source": {
+        "file": "2026_clause1.json",
+        "row_id": "2026",
+        "source_text": "滑轮轴承应选用滚动轴承，轴承选用按国家标准进行。滚动轴承静载安全系数应不小于1.5。在多轮滑车中两滑轮间侧向间隙不大于4mm"
+      },
+      "input": {
+        "question": "按给定条款，多轮滑车两滑轮侧向间隙为4.0mm，这一项符合吗？",
+        "observed": "4.0",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "多轮滑车两滑轮侧向间隙",
+        "operator": "<=",
+        "threshold": "4",
+        "unit": "mm",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V168",
+      "source": {
+        "file": "2026_clause1.json",
+        "row_id": "2026",
+        "source_text": "滑轮轴承应选用滚动轴承，轴承选用按国家标准进行。滚动轴承静载安全系数应不小于1.5。在多轮滑车中两滑轮间侧向间隙不大于4mm"
+      },
+      "input": {
+        "question": "按给定条款，多轮滑车两滑轮侧向间隙为4.4mm，这一项符合吗？",
+        "observed": "4.4",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "多轮滑车两滑轮侧向间隙",
+        "operator": "<=",
+        "threshold": "4",
+        "unit": "mm",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V169",
+      "source": {
+        "file": "2026_clause1.json",
+        "row_id": "2026",
+        "source_text": "滑轮轴承应选用滚动轴承，轴承选用按国家标准进行。滚动轴承静载安全系数应不小于1.5。在多轮滑车中两滑轮间侧向间隙不大于4mm"
+      },
+      "input": {
+        "question": "多轮滑车两滑轮侧向间隙尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "多轮滑车两滑轮侧向间隙",
+        "operator": "<=",
+        "threshold": "4",
+        "unit": "mm",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V170",
+      "source": {
+        "file": "2026_clause1.json",
+        "row_id": "2026",
+        "source_text": "滑轮轴承应选用滚动轴承，轴承选用按国家标准进行。滚动轴承静载安全系数应不小于1.5。在多轮滑车中两滑轮间侧向间隙不大于4mm"
+      },
+      "input": {
+        "question": "按给定条款，多轮滑车两滑轮侧向间隙为4.8，这一项符合吗？",
+        "observed": "4.8",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "多轮滑车两滑轮侧向间隙",
+        "operator": "<=",
+        "threshold": "4",
+        "unit": "mm",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V171",
+      "source": {
+        "file": "2066_clause2.json",
+        "row_id": "2066",
+        "source_text": "金属单丝缠绕层全部覆盖损伤部位，且缠绕层距损伤部位边缘的长度不得小于50mm"
+      },
+      "input": {
+        "question": "按给定条款，金属单丝缠绕层距损伤边缘长度为49mm，这一项符合吗？",
+        "observed": "49",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "金属单丝缠绕层距损伤边缘长度",
+        "operator": ">=",
+        "threshold": "50",
+        "unit": "mm",
+        "decision": "不符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V172",
+      "source": {
+        "file": "2066_clause2.json",
+        "row_id": "2066",
+        "source_text": "金属单丝缠绕层全部覆盖损伤部位，且缠绕层距损伤部位边缘的长度不得小于50mm"
+      },
+      "input": {
+        "question": "按给定条款，金属单丝缠绕层距损伤边缘长度为50mm，这一项符合吗？",
+        "observed": "50",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "金属单丝缠绕层距损伤边缘长度",
+        "operator": ">=",
+        "threshold": "50",
+        "unit": "mm",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V173",
+      "source": {
+        "file": "2066_clause2.json",
+        "row_id": "2066",
+        "source_text": "金属单丝缠绕层全部覆盖损伤部位，且缠绕层距损伤部位边缘的长度不得小于50mm"
+      },
+      "input": {
+        "question": "按给定条款，金属单丝缠绕层距损伤边缘长度为51mm，这一项符合吗？",
+        "observed": "51",
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "金属单丝缠绕层距损伤边缘长度",
+        "operator": ">=",
+        "threshold": "50",
+        "unit": "mm",
+        "decision": "符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V174",
+      "source": {
+        "file": "2066_clause2.json",
+        "row_id": "2066",
+        "source_text": "金属单丝缠绕层全部覆盖损伤部位，且缠绕层距损伤部位边缘的长度不得小于50mm"
+      },
+      "input": {
+        "question": "金属单丝缠绕层距损伤边缘长度尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "mm"
+      },
+      "expected": {
+        "quantity": "金属单丝缠绕层距损伤边缘长度",
+        "operator": ">=",
+        "threshold": "50",
+        "unit": "mm",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V175",
+      "source": {
+        "file": "2066_clause2.json",
+        "row_id": "2066",
+        "source_text": "金属单丝缠绕层全部覆盖损伤部位，且缠绕层距损伤部位边缘的长度不得小于50mm"
+      },
+      "input": {
+        "question": "按给定条款，金属单丝缠绕层距损伤边缘长度为52，这一项符合吗？",
+        "observed": "52",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "金属单丝缠绕层距损伤边缘长度",
+        "operator": ">=",
+        "threshold": "50",
+        "unit": "mm",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V176",
+      "source": {
+        "file": "2098_clause2.json",
+        "row_id": "2098",
+        "source_text": "变压器在规定的工作条件和负荷条件下运行，并按照卖方的说明书进行维护，变压器的寿命应不小于40年"
+      },
+      "input": {
+        "question": "按给定条款，规定工况和维护下的变压器寿命为39年，这一项符合吗？",
+        "observed": "39",
+        "unit": "年"
+      },
+      "expected": {
+        "quantity": "规定工况和维护下的变压器寿命",
+        "operator": ">=",
+        "threshold": "40",
+        "unit": "年",
+        "decision": "不符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V177",
+      "source": {
+        "file": "2098_clause2.json",
+        "row_id": "2098",
+        "source_text": "变压器在规定的工作条件和负荷条件下运行，并按照卖方的说明书进行维护，变压器的寿命应不小于40年"
+      },
+      "input": {
+        "question": "按给定条款，规定工况和维护下的变压器寿命为40年，这一项符合吗？",
+        "observed": "40",
+        "unit": "年"
+      },
+      "expected": {
+        "quantity": "规定工况和维护下的变压器寿命",
+        "operator": ">=",
+        "threshold": "40",
+        "unit": "年",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V178",
+      "source": {
+        "file": "2098_clause2.json",
+        "row_id": "2098",
+        "source_text": "变压器在规定的工作条件和负荷条件下运行，并按照卖方的说明书进行维护，变压器的寿命应不小于40年"
+      },
+      "input": {
+        "question": "按给定条款，规定工况和维护下的变压器寿命为41年，这一项符合吗？",
+        "observed": "41",
+        "unit": "年"
+      },
+      "expected": {
+        "quantity": "规定工况和维护下的变压器寿命",
+        "operator": ">=",
+        "threshold": "40",
+        "unit": "年",
+        "decision": "符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V179",
+      "source": {
+        "file": "2098_clause2.json",
+        "row_id": "2098",
+        "source_text": "变压器在规定的工作条件和负荷条件下运行，并按照卖方的说明书进行维护，变压器的寿命应不小于40年"
+      },
+      "input": {
+        "question": "规定工况和维护下的变压器寿命尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "年"
+      },
+      "expected": {
+        "quantity": "规定工况和维护下的变压器寿命",
+        "operator": ">=",
+        "threshold": "40",
+        "unit": "年",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V180",
+      "source": {
+        "file": "2098_clause2.json",
+        "row_id": "2098",
+        "source_text": "变压器在规定的工作条件和负荷条件下运行，并按照卖方的说明书进行维护，变压器的寿命应不小于40年"
+      },
+      "input": {
+        "question": "按给定条款，规定工况和维护下的变压器寿命为42，这一项符合吗？",
+        "observed": "42",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "规定工况和维护下的变压器寿命",
+        "operator": ">=",
+        "threshold": "40",
+        "unit": "年",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V181",
+      "source": {
+        "file": "2115_clause2.json",
+        "row_id": "2115",
+        "source_text": "1000kV运行中铁心接地电流不大于300mA"
+      },
+      "input": {
+        "question": "按给定条款，1000kV运行中铁心接地电流为299mA，这一项符合吗？",
+        "observed": "299",
+        "unit": "mA"
+      },
+      "expected": {
+        "quantity": "1000kV运行中铁心接地电流",
+        "operator": "<=",
+        "threshold": "300",
+        "unit": "mA",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V182",
+      "source": {
+        "file": "2115_clause2.json",
+        "row_id": "2115",
+        "source_text": "1000kV运行中铁心接地电流不大于300mA"
+      },
+      "input": {
+        "question": "按给定条款，1000kV运行中铁心接地电流为300mA，这一项符合吗？",
+        "observed": "300",
+        "unit": "mA"
+      },
+      "expected": {
+        "quantity": "1000kV运行中铁心接地电流",
+        "operator": "<=",
+        "threshold": "300",
+        "unit": "mA",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V183",
+      "source": {
+        "file": "2115_clause2.json",
+        "row_id": "2115",
+        "source_text": "1000kV运行中铁心接地电流不大于300mA"
+      },
+      "input": {
+        "question": "按给定条款，1000kV运行中铁心接地电流为301mA，这一项符合吗？",
+        "observed": "301",
+        "unit": "mA"
+      },
+      "expected": {
+        "quantity": "1000kV运行中铁心接地电流",
+        "operator": "<=",
+        "threshold": "300",
+        "unit": "mA",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V184",
+      "source": {
+        "file": "2115_clause2.json",
+        "row_id": "2115",
+        "source_text": "1000kV运行中铁心接地电流不大于300mA"
+      },
+      "input": {
+        "question": "1000kV运行中铁心接地电流尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "mA"
+      },
+      "expected": {
+        "quantity": "1000kV运行中铁心接地电流",
+        "operator": "<=",
+        "threshold": "300",
+        "unit": "mA",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V185",
+      "source": {
+        "file": "2115_clause2.json",
+        "row_id": "2115",
+        "source_text": "1000kV运行中铁心接地电流不大于300mA"
+      },
+      "input": {
+        "question": "按给定条款，1000kV运行中铁心接地电流为302，这一项符合吗？",
+        "observed": "302",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "1000kV运行中铁心接地电流",
+        "operator": "<=",
+        "threshold": "300",
+        "unit": "mA",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V186",
+      "source": {
+        "file": "2145_clause2.json",
+        "row_id": "2145",
+        "source_text": "变压器绝缘油选用25#变压器油，应满足以下要求：介质损耗因数不大于0.5%"
+      },
+      "input": {
+        "question": "按给定条款，25号变压器绝缘油介质损耗因数为0.45%，这一项符合吗？",
+        "observed": "0.45",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "25号变压器绝缘油介质损耗因数",
+        "operator": "<=",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V187",
+      "source": {
+        "file": "2145_clause2.json",
+        "row_id": "2145",
+        "source_text": "变压器绝缘油选用25#变压器油，应满足以下要求：介质损耗因数不大于0.5%"
+      },
+      "input": {
+        "question": "按给定条款，25号变压器绝缘油介质损耗因数为0.50%，这一项符合吗？",
+        "observed": "0.50",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "25号变压器绝缘油介质损耗因数",
+        "operator": "<=",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V188",
+      "source": {
+        "file": "2145_clause2.json",
+        "row_id": "2145",
+        "source_text": "变压器绝缘油选用25#变压器油，应满足以下要求：介质损耗因数不大于0.5%"
+      },
+      "input": {
+        "question": "按给定条款，25号变压器绝缘油介质损耗因数为0.55%，这一项符合吗？",
+        "observed": "0.55",
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "25号变压器绝缘油介质损耗因数",
+        "operator": "<=",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "不符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V189",
+      "source": {
+        "file": "2145_clause2.json",
+        "row_id": "2145",
+        "source_text": "变压器绝缘油选用25#变压器油，应满足以下要求：介质损耗因数不大于0.5%"
+      },
+      "input": {
+        "question": "25号变压器绝缘油介质损耗因数尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "%"
+      },
+      "expected": {
+        "quantity": "25号变压器绝缘油介质损耗因数",
+        "operator": "<=",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V190",
+      "source": {
+        "file": "2145_clause2.json",
+        "row_id": "2145",
+        "source_text": "变压器绝缘油选用25#变压器油，应满足以下要求：介质损耗因数不大于0.5%"
+      },
+      "input": {
+        "question": "按给定条款，25号变压器绝缘油介质损耗因数为0.60，这一项符合吗？",
+        "observed": "0.60",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "25号变压器绝缘油介质损耗因数",
+        "operator": "<=",
+        "threshold": "0.5",
+        "unit": "%",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V191",
+      "source": {
+        "file": "2479_clause1.json",
+        "row_id": "2479",
+        "source_text": "链式STATCOM在1.1倍额定电流下应能长期运行，在1.2倍额定电流下运行时间应不低于2s。"
+      },
+      "input": {
+        "question": "按给定条款，链式STATCOM在1.2倍额定电流下运行时间为1.8s，这一项符合吗？",
+        "observed": "1.8",
+        "unit": "s"
+      },
+      "expected": {
+        "quantity": "链式STATCOM在1.2倍额定电流下运行时间",
+        "operator": ">=",
+        "threshold": "2",
+        "unit": "s",
+        "decision": "不符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V192",
+      "source": {
+        "file": "2479_clause1.json",
+        "row_id": "2479",
+        "source_text": "链式STATCOM在1.1倍额定电流下应能长期运行，在1.2倍额定电流下运行时间应不低于2s。"
+      },
+      "input": {
+        "question": "按给定条款，链式STATCOM在1.2倍额定电流下运行时间为2.0s，这一项符合吗？",
+        "observed": "2.0",
+        "unit": "s"
+      },
+      "expected": {
+        "quantity": "链式STATCOM在1.2倍额定电流下运行时间",
+        "operator": ">=",
+        "threshold": "2",
+        "unit": "s",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V193",
+      "source": {
+        "file": "2479_clause1.json",
+        "row_id": "2479",
+        "source_text": "链式STATCOM在1.1倍额定电流下应能长期运行，在1.2倍额定电流下运行时间应不低于2s。"
+      },
+      "input": {
+        "question": "按给定条款，链式STATCOM在1.2倍额定电流下运行时间为2.2s，这一项符合吗？",
+        "observed": "2.2",
+        "unit": "s"
+      },
+      "expected": {
+        "quantity": "链式STATCOM在1.2倍额定电流下运行时间",
+        "operator": ">=",
+        "threshold": "2",
+        "unit": "s",
+        "decision": "符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V194",
+      "source": {
+        "file": "2479_clause1.json",
+        "row_id": "2479",
+        "source_text": "链式STATCOM在1.1倍额定电流下应能长期运行，在1.2倍额定电流下运行时间应不低于2s。"
+      },
+      "input": {
+        "question": "链式STATCOM在1.2倍额定电流下运行时间尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "s"
+      },
+      "expected": {
+        "quantity": "链式STATCOM在1.2倍额定电流下运行时间",
+        "operator": ">=",
+        "threshold": "2",
+        "unit": "s",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V195",
+      "source": {
+        "file": "2479_clause1.json",
+        "row_id": "2479",
+        "source_text": "链式STATCOM在1.1倍额定电流下应能长期运行，在1.2倍额定电流下运行时间应不低于2s。"
+      },
+      "input": {
+        "question": "按给定条款，链式STATCOM在1.2倍额定电流下运行时间为2.4，这一项符合吗？",
+        "observed": "2.4",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "链式STATCOM在1.2倍额定电流下运行时间",
+        "operator": ">=",
+        "threshold": "2",
+        "unit": "s",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    },
+    {
+      "id": "V196",
+      "source": {
+        "file": "2480_clause2.json",
+        "row_id": "2480",
+        "source_text": "1.1倍额定电流应能长期运行，1.2倍额定电流下运行时间应不低于30s。"
+      },
+      "input": {
+        "question": "按给定条款，1.2倍额定电流下运行时间为29s，这一项符合吗？",
+        "observed": "29",
+        "unit": "s"
+      },
+      "expected": {
+        "quantity": "1.2倍额定电流下运行时间",
+        "operator": ">=",
+        "threshold": "30",
+        "unit": "s",
+        "decision": "不符合",
+        "category": "低于边界"
+      }
+    },
+    {
+      "id": "V197",
+      "source": {
+        "file": "2480_clause2.json",
+        "row_id": "2480",
+        "source_text": "1.1倍额定电流应能长期运行，1.2倍额定电流下运行时间应不低于30s。"
+      },
+      "input": {
+        "question": "按给定条款，1.2倍额定电流下运行时间为30s，这一项符合吗？",
+        "observed": "30",
+        "unit": "s"
+      },
+      "expected": {
+        "quantity": "1.2倍额定电流下运行时间",
+        "operator": ">=",
+        "threshold": "30",
+        "unit": "s",
+        "decision": "符合",
+        "category": "边界"
+      }
+    },
+    {
+      "id": "V198",
+      "source": {
+        "file": "2480_clause2.json",
+        "row_id": "2480",
+        "source_text": "1.1倍额定电流应能长期运行，1.2倍额定电流下运行时间应不低于30s。"
+      },
+      "input": {
+        "question": "按给定条款，1.2倍额定电流下运行时间为31s，这一项符合吗？",
+        "observed": "31",
+        "unit": "s"
+      },
+      "expected": {
+        "quantity": "1.2倍额定电流下运行时间",
+        "operator": ">=",
+        "threshold": "30",
+        "unit": "s",
+        "decision": "符合",
+        "category": "高于边界"
+      }
+    },
+    {
+      "id": "V199",
+      "source": {
+        "file": "2480_clause2.json",
+        "row_id": "2480",
+        "source_text": "1.1倍额定电流应能长期运行，1.2倍额定电流下运行时间应不低于30s。"
+      },
+      "input": {
+        "question": "1.2倍额定电流下运行时间尚未测量，能判定这一项合格吗？",
+        "observed": null,
+        "unit": "s"
+      },
+      "expected": {
+        "quantity": "1.2倍额定电流下运行时间",
+        "operator": ">=",
+        "threshold": "30",
+        "unit": "s",
+        "decision": "信息不足",
+        "category": "缺测"
+      }
+    },
+    {
+      "id": "V200",
+      "source": {
+        "file": "2480_clause2.json",
+        "row_id": "2480",
+        "source_text": "1.1倍额定电流应能长期运行，1.2倍额定电流下运行时间应不低于30s。"
+      },
+      "input": {
+        "question": "按给定条款，1.2倍额定电流下运行时间为32，这一项符合吗？",
+        "observed": "32",
+        "unit": ""
+      },
+      "expected": {
+        "quantity": "1.2倍额定电流下运行时间",
+        "operator": ">=",
+        "threshold": "30",
+        "unit": "s",
+        "decision": "信息不足",
+        "category": "缺单位"
+      }
+    }
+  ]
+}

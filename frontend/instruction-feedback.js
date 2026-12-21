@@ -51,5 +51,53 @@
     return `<section class="section instruction-feedback"><h3>${esc(title)} · ${esc(status)}</h3><p>${esc(r.reason||'本项未生成，尚未返回具体原因。')}</p>${r.missing.length?`<p>需核对字段：${r.missing.map(esc).join('、')}</p>`:''}${details.length?`<ul>${[...new Set(details)].map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<p>下一步：${esc(categories[r.category][1])}</p></section>`;
   }).join('');}
   function summaryMarkup(items){const blocked=items.filter(r=>r.status==='blocked');if(!blocked.length)return '';return `<p class="notice instruction-feedback-summary">${blocked.map(r=>`${esc(r.device_name)}：${esc(categories[r.category][0])}`).join('；')}。具体原因和下一步见“操作建议”。</p>`;}
-  globalThis.instructionFeedback={rows,detailsMarkup,summaryMarkup};
+  function basisMarkup(data, row) {
+    const preview = row.preview;
+    if (preview?.status !== 'generated' || !preview.candidate?.payload) return '';
+    const {target, protocol, payload, precondition_trace = []} = preview.candidate;
+    const action = payload.requested_action;
+    const device = (Array.isArray(data.devices) ? data.devices : []).find(d => d.device_id === target);
+    const name = row.display_name || device?.display_name || displayDevices[target]?.display_name || target;
+    const label = row.action_name || displayActionName(action, target);
+    const evidence = preview.analysis_evidence || [];
+    const matches = (data.advice?.instructions || []).filter(item =>
+      item.device_id === target && item.action === action &&
+      item.rule_ids?.some(id => evidence.some(e => e.rule_id === id)));
+    const support = matches.length === 1 ? matches[0].support : null;
+    const lines = [];
+    function line(title, text) {
+      if (text) lines.push(`<dt>${esc(title)}</dt><dd>${esc(text)}</dd>`);
+    }
+    line('生成方式', evidence.length ? '条款建议与设备校验' : data.clause_operation_plan ? '设备校验（本项未附条款原文）' : '直接请求与设备校验');
+    for (const source of evidence) {
+      const original = source.source_text || source.quote || '';
+      const short = support?.quotes?.find(q => q.rule_id === source.rule_id && original.includes(q.quote));
+      const location = [source.standard_id, source.version, source.chapter_path, source.rule_id, source.manual_review_required ? '需人工核对' : ''].filter(Boolean).join(' · ');
+      line('条款原文', location + ' — ' + (short?.quote || original || '见依据条款'));
+    }
+    line('动作依据', support?.reason || row.source_query || data.decomposition?.operations?.find(o =>
+      o.device_id === target && o.action === action)?.source_text);
+    line('目标设备', name === target ? target : name + ' · ' + target);
+    line('操作', label);
+    const origins = {question:'提问', business_parameters:'业务参数', device_configuration:'设备配置', device_config:'设备配置', configured_parameter_fact:'设备配置'};
+    const sources = [...new Set((preview.parameter_sources || []).map(s => origins[s.origin] || '见系统理解'))];
+    if (payload.engineering_value != null) {
+      const value = typeof payload.engineering_value === 'boolean' ? Number(payload.engineering_value) : payload.engineering_value;
+      line('写入目标', [value, payload.unit, sources.length ? '（来自' + sources.join('、') + '）' : ''].filter(v => v !== '').join(' '));
+    }
+    for (const check of [...precondition_trace, ...(preview.condition_checks || []), ...(preview.relation_checks || [])]) {
+      const fact = check.evidence || check;
+      const field = fact.field ? displayFieldName(fact.field, check.device_id || target) : '';
+      const outcome = check.status === 'pass' ? '通过' : check.message || '待核对';
+      const operator = {'==':'等于','!=':'不等于','>=':'至少','<=':'至多','>':'大于','<':'小于'}[fact.operator] || fact.operator || '';
+      line('条件校验', [check.device_id, field, fact.actual != null ? '当前值 ' + displayFieldValue(fact.actual, fact.field) : '',
+        fact.expected != null ? '要求' + operator + ' ' + displayFieldValue(fact.expected, fact.field) : '', outcome].filter(Boolean).join(' · '));
+    }
+    const point = protocol === 'Modbus' && payload.address != null
+      ? `从站 ${payload.slave_id} · 功能码 ${payload.function_code} · 地址 ${payload.address}`
+      : payload.object_reference;
+    line('协议映射', [protocol, point].filter(Boolean).join(' · '));
+    return `<details class="section" data-instruction-basis><summary>指令生成依据 · ${esc(name)} · ${esc(label)}</summary><dl class="kv">${lines.join('')}</dl></details>`;
+  }
+  globalThis.instructionFeedback={rows,detailsMarkup,summaryMarkup,basisMarkup};
 })();

@@ -55,6 +55,12 @@ def _query_labels(profile):
 
 
 def _query_value(field, value):
+    # Only defined binary states may reinterpret 0/1; preserve measurements.
+    binary = {'dc_blocked': ('未闭锁', '已闭锁'), 'maintenance_lockout': ('未闭锁', '已闭锁'),
+              'running': ('未运行', '运行中'), 'alarm_acknowledged': ('未确认', '已确认'),
+              'control_permission': ('不允许', '允许')}
+    if field in binary and type(value) in (bool, int) and value in (0, 1):
+        return binary[field][int(value)]
     if type(value) is bool:
         return ('运行中' if value else '未运行') if field == 'running' else ('是' if value else '否')
     labels = {'control_mode': {'remote': '远方控制', 'local': '就地控制', 'auto': '自动', 'manual': '手动'},
@@ -78,8 +84,6 @@ def _status_answer(entries):
             label = device.get('field_labels', {}).get(field) or ('运行状态' if field == 'running' else FIELD_NAMES.get(field, field))
             if value is None:
                 shown = '待核实'
-            elif type(value) is bool:
-                shown = ('运行中' if value else '未运行') if field == 'running' else ('是' if value else '否')
             elif isinstance(value, (dict, list)):
                 shown = json.dumps(value, ensure_ascii=False)
             else:

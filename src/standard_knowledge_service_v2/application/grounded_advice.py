@@ -32,6 +32,11 @@ def _advice_failure(data):
     code=data['advice'].get('error_code','invalid_model_output')
     reason=('条款分析未完成：建议结构、引用或数值依据核验未通过，请核对后重试。' if code=='invalid_model_output'
             else '条款分析未完成：'+MESSAGES.get(code,'模型请求未完成，请稍后重试。'))
+    if (data.get('advice_output_review') or {}).get('validation_error') == 'unsupported condition':
+        reason = '部分条件无法从引用原文核实，已撤回相关推断，未生成指令。'
+        excerpt = (data['advice_output_review'].get('verified_excerpt') or '').strip()
+        if excerpt:
+            reason += '\n可核对的原文片段（仅供参考）：“' + excerpt + '”'
     from .request_controls import candidate_requested
     understanding=data.get('decomposition') or {}
     if candidate_requested(understanding):
@@ -144,6 +149,14 @@ class GroundedAdviceService:
                                                   if key not in ('source_text', 'source_location')}}
                               for rid, (u, r) in sources.items()]}
         prompt = PROMPT
+        structured = (request.parameters.get('structured_assessment') is True
+                      and not packet['instruction_requested'] and not understanding.get('operations'))
+        if structured:
+            from .measurement_input import SUMMARY_FORMAT
+            prompt += SUMMARY_FORMAT
+            name = request.parameters.get('measurement_name')
+            if isinstance(name, str) and name and name in request.query:
+                packet['measurement_name'] = name
         from .advice_parameters import parameter_context
         packet['resolved_parameters'] = parameter_context(request.query, request.parameters, understanding, devices, profiles)
         data['advice_parameter_resolution'] = deepcopy(packet['resolved_parameters'])
@@ -200,13 +213,27 @@ class GroundedAdviceService:
                     packet['resolved_parameters'],understanding.get('operations',[]),self._validate)
                 if packet['analysis_intervals']:
                     advice['numeric_checks'] = checks
-                    if text and advice['answer_supported']:
+                    if text and advice['answer_supported'] and not structured:
                         advice['model_summary'] = advice['summary']
                         advice['summary'] = text
+                from .advice_evidence import UnsupportedCondition, check_claims
+                try:
+                    check_claims(advice, packet['clauses'], request.query)
+                except UnsupportedCondition:
+                    # Only literal, complete source text is safe to show on failure.
+                    if not needs_formal_citation:
+                        for source in packet['clauses']:
+                            excerpt = (source.get('source_text') or '').strip()
+                            if source['rule_id'] in advice['rule_ids'] and 0 < len(excerpt) <= 180:
+                                excerpts.append(excerpt)
+                    raise
                 return advice
+            excerpts = []
             from .advice_output_review import review_advice_output
             reserve = int(packet['instruction_requested'] and review_context is None)
-            advice, report = review_advice_output(self.client, PROMPT, packet, parsed, validate_output, reserve=reserve)
+            advice, report = review_advice_output(self.client, prompt if structured else PROMPT, packet, parsed, validate_output, reserve=reserve)
+            if advice is None and excerpts and report.get('validation_error') == 'unsupported condition':
+                report['verified_excerpt'] = excerpts[0]
             data['advice_output_review'] = report
             if advice is None:
                 from ..decomposition.model_errors import ModelCallError
@@ -342,7 +369,7 @@ class GroundedAdviceService:
                 if (not isinstance(row, dict) or set(row)!={'device_id','action','source_text','order','supported','reason','rule_ids'}
                         or not isinstance(row['supported'],bool)
                         or any(not isinstance(row[k],str) or not row[k].strip() for k in ('device_id','action','source_text','reason'))
-                        or not isinstance(row['rule_ids'],list) or not row['rule_ids']
+                        or not isinstance(row['rule_ids'],list) or (row['supported'] and not row['rule_ids'])
                         or any(r not in sources for r in row['rule_ids'])
                         or row['order'] is not None and (type(row['order']) is not int or row['order']<0)):
                     raise ValueError('operation assessment schema')
@@ -388,7 +415,9 @@ class GroundedAdviceService:
             raise ValueError('support decision')
         assessments = raw['support_assessments']
         if (not isinstance(assessments, list) or not assessments
-                or any(not isinstance(item, dict) or set(item) not in ({'rule_id', 'supports_answer', 'reason'}, {'rule_id', 'supports_answer', 'reason', 'support_kind'})
+                or any(not isinstance(item, dict) or set(item)-{'condition_quotes'} not in ({'rule_id', 'supports_answer', 'reason'}, {'rule_id', 'supports_answer', 'reason', 'support_kind'})
+                       or not isinstance(item.get('condition_quotes', []), list)
+                       or not all(isinstance(q,str) for q in item.get('condition_quotes', []))
                        or item['rule_id'] not in sources or not isinstance(item['supports_answer'], bool)
                        or not isinstance(item['reason'], str) or not item['reason'].strip()
                        for item in assessments)):

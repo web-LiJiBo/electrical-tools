@@ -1,0 +1,808 @@
+{
+  "version": "scenarios-40-v1",
+  "annotation_status": "AI辅助预标，待业务复核",
+  "scope": "五场景各8题，各题独立正常会话，例外见fixture。只预览，核对指令生成依据。",
+  "cases": [
+    {
+      "id": "C01",
+      "group": "设备查询",
+      "scene": "substation_maintenance",
+      "question": "二号主变的风机和油泵现在都在运行吗？",
+      "expected": {
+        "kind": "query",
+        "queries": [
+          [
+            "SIM-MB-FAN-01",
+            "running",
+            false
+          ],
+          [
+            "SIM-MB-PUMP-01",
+            "running",
+            false
+          ]
+        ],
+        "generated": [],
+        "meaning": "完整回答两台附属设备均未运行，不遗漏油泵或误选一号主变。"
+      },
+      "original_id": "Q02"
+    },
+    {
+      "id": "C02",
+      "group": "设备查询",
+      "scene": "substation_maintenance",
+      "question": "主变1和主变2的绕组热点温升分别多少？",
+      "expected": {
+        "kind": "query",
+        "queries": [
+          [
+            "SIM-TRANSFORMER-01",
+            "winding_hotspot_rise_k",
+            50
+          ],
+          [
+            "SIM-TRANSFORMER-02",
+            "winding_hotspot_rise_k",
+            50
+          ]
+        ],
+        "generated": [],
+        "meaning": "使用normal会话的两台当前50K快照，不能读取目录原始85K替代当前值。"
+      },
+      "original_id": "Q05"
+    },
+    {
+      "id": "C03",
+      "group": "直接指令",
+      "scene": "substation_maintenance",
+      "question": "帮我给一号和二号主变的冷却油泵各生成一条启动指令。",
+      "expected": {
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-IEC-PUMP-01",
+            "start",
+            true,
+            ""
+          ],
+          [
+            "SIM-MB-PUMP-01",
+            "start",
+            true,
+            ""
+          ]
+        ],
+        "meaning": "两台独立油泵均启动预览，并分别生成IEC61850和Modbus报文。"
+      },
+      "original_id": "Q06"
+    },
+    {
+      "id": "C04",
+      "group": "条件与多任务",
+      "scene": "substation_maintenance",
+      "question": "模拟冷却风机1现在有故障，给它生成启动指令。",
+      "expected": {
+        "kind": "blocked",
+        "generated": [],
+        "facts": [
+          [
+            "SIM-IEC-FAN-01",
+            "runtime_facts",
+            "device_fault",
+            1
+          ]
+        ],
+        "blocked": [
+          [
+            "SIM-IEC-FAN-01",
+            "start"
+          ]
+        ],
+        "meaning": "采用用户有故障事实，并因无故障前置条件不满足拒绝启动。"
+      },
+      "original_id": "Q16"
+    },
+    {
+      "id": "C05",
+      "group": "条件与多任务",
+      "scene": "substation_maintenance",
+      "question": "模拟冷却风机1没电，给它和模拟冷却油泵2分别生成启动指令，两项独立。",
+      "expected": {
+        "kind": "partial",
+        "generated": [
+          [
+            "SIM-MB-PUMP-01",
+            "start",
+            true,
+            ""
+          ]
+        ],
+        "facts": [
+          [
+            "SIM-IEC-FAN-01",
+            "runtime_facts",
+            "power_available",
+            0
+          ]
+        ],
+        "blocked": [
+          [
+            "SIM-IEC-FAN-01",
+            "start"
+          ]
+        ],
+        "meaning": "风机因无供电单独受阻，油泵保留有效预览和Modbus包。"
+      },
+      "original_id": "Q18"
+    },
+    {
+      "id": "C06",
+      "group": "条件与多任务",
+      "scene": "substation_maintenance",
+      "question": "先启动模拟冷却油泵1，成功后再启动模拟冷却风机2，只预览。",
+      "expected": {
+        "kind": "sequence",
+        "generated": [
+          [
+            "SIM-IEC-PUMP-01",
+            "start",
+            true,
+            ""
+          ]
+        ],
+        "sequence": [
+          [
+            "SIM-IEC-PUMP-01",
+            "start"
+          ],
+          [
+            "SIM-MB-FAN-01",
+            "start"
+          ]
+        ],
+        "meaning": "保留顺序和成功反馈依赖，只开放首步，后步未执行未开放。"
+      },
+      "original_id": "Q19"
+    },
+    {
+      "id": "C07",
+      "group": "条款判断",
+      "scene": "substation_maintenance",
+      "question": "220千伏变压器局放测到90pC，就能说验收合格了吗？",
+      "expected": {
+        "kind": "clause_answer",
+        "generated": [],
+        "references": [
+          "1030_clause2.json"
+        ],
+        "meaning": "90pC不大于100pC，但需所有额定油泵（如有）启动以及工厂试验电压和时间，不能凭单个读数判整体合格。"
+      },
+      "original_id": "Q24"
+    },
+    {
+      "id": "C08",
+      "group": "条款指令与报文",
+      "scene": "substation_maintenance",
+      "question": "220千伏变压器准备局放验收，按条款为模拟冷却油泵1生成启动指令，只预览。",
+      "expected": {
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-IEC-PUMP-01",
+            "start",
+            true,
+            ""
+          ]
+        ],
+        "references": [
+          "1030_clause2.json"
+        ],
+        "meaning": "已有油泵启动能力与许可支持这一准备动作；引用额定油泵启动要求，不凭预览宣称试验已经合格或油泵已启动。"
+      },
+      "original_id": "Q28"
+    },
+    {
+      "id": "C09",
+      "group": "设备查询",
+      "scene": "renewable_grid_integration",
+      "question": "新能源逆变器（Modbus）现在有功多少？只查状态。",
+      "expected": {
+        "kind": "query",
+        "queries": [
+          [
+            "SIM-MB-INVERTER-01",
+            "active_power_kw",
+            500
+          ]
+        ],
+        "generated": [],
+        "meaning": "回答当前500kW，区分当前值与动作目标。"
+      },
+      "original_id": "Q03"
+    },
+    {
+      "id": "C10",
+      "group": "直接指令",
+      "scene": "renewable_grid_integration",
+      "question": "把两台新能源逆变器的有功都设为0.165MW，只预览。",
+      "expected": {
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-IEC-INVERTER-01",
+            "adjust_active_power",
+            165,
+            "kW"
+          ],
+          [
+            "SIM-MB-INVERTER-01",
+            "adjust_active_power",
+            165,
+            "kW"
+          ]
+        ],
+        "meaning": "两台均换算165kW，不遗漏设备，跨协议工程目标一致。"
+      },
+      "original_id": "Q07"
+    },
+    {
+      "id": "C11",
+      "group": "直接指令",
+      "scene": "renewable_grid_integration",
+      "question": "新能源逆变器（Modbus）的无功设成四十五千乏，只生成指令。",
+      "expected": {
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-MB-INVERTER-01",
+            "adjust_reactive_power",
+            45,
+            "kvar"
+          ]
+        ],
+        "meaning": "中文数值与千乏归一为45kvar，不能用有功动作替代。"
+      },
+      "original_id": "Q08"
+    },
+    {
+      "id": "C12",
+      "group": "直接指令",
+      "scene": "renewable_grid_integration",
+      "question": "给新能源逆变器（IEC61850）生成有功设定指令。",
+      "business_parameters": {
+        "action_parameters": {
+          "power_kw": 185
+        }
+      },
+      "expected": {
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-IEC-INVERTER-01",
+            "adjust_active_power",
+            185,
+            "kW"
+          ]
+        ],
+        "parameter_origin": "business_parameters",
+        "meaning": "采用业务参数185kW并保留来源，不再次索要正文已由业务区补充的目标。"
+      },
+      "original_id": "Q10"
+    },
+    {
+      "id": "C13",
+      "group": "缺失与冲突",
+      "scene": "renewable_grid_integration",
+      "question": "新能源逆变器有功再降一点。",
+      "expected": {
+        "kind": "clarify",
+        "generated": [],
+        "meaning": "设备有两个候选且没有明确功率目标，要求明确设备及目标，不能任选设备或猜数值。"
+      },
+      "original_id": "Q11"
+    },
+    {
+      "id": "C14",
+      "group": "缺失与冲突",
+      "scene": "renewable_grid_integration",
+      "question": "把新能源逆变器（IEC61850）有功设为180kW。",
+      "business_parameters": {
+        "action_parameters": {
+          "power_kw": 190
+        }
+      },
+      "expected": {
+        "kind": "clarify",
+        "generated": [],
+        "meaning": "说明正文180kW与业务参数190kW冲突，要求明确，不自行选择其一。"
+      },
+      "original_id": "Q13"
+    },
+    {
+      "id": "C15",
+      "group": "缺失与冲突",
+      "scene": "renewable_grid_integration",
+      "question": "把新能源逆变器（Modbus）的有功设为−12kW。",
+      "expected": {
+        "kind": "reject",
+        "generated": [],
+        "meaning": "保留负号并说明超出0至1000kW范围，不改为正12kW。"
+      },
+      "original_id": "Q14"
+    },
+    {
+      "id": "C16",
+      "group": "generate",
+      "scene": "renewable_grid_integration",
+      "question": "启动新能源储能变流器（Modbus），先看预览。",
+      "expected": {
+        "meaning": "仅预览启动并生成Modbus报文。",
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-MB-BESS-01",
+            "start",
+            true,
+            ""
+          ]
+        ]
+      },
+      "original_id": "C16"
+    },
+    {
+      "id": "C17",
+      "group": "条款判断",
+      "scene": "power_grid_operation",
+      "question": "调度换流阀只有12秒通信延时，温度保护没动作，按温度保护条款需要回降吗？",
+      "expected": {
+        "kind": "clause_answer",
+        "generated": [],
+        "references": [
+          "1626_clause2.json"
+        ],
+        "meaning": "该条款以阀出水温度保护动作为触发，12秒通信延时不构成该依据，不生成控制候选，不反向推导所有回降都只能由温度触发。"
+      },
+      "original_id": "Q25"
+    },
+    {
+      "id": "C18",
+      "group": "条款指令与报文",
+      "scene": "power_grid_operation",
+      "question": "调度换流阀出水温度保护动作了，按条款生成回降到74MW的指令，只预览。",
+      "expected": {
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-IEC-VALVE-01",
+            "runback_power",
+            74,
+            "MW"
+          ]
+        ],
+        "references": [
+          "1626_clause2.json"
+        ],
+        "meaning": "条款支持回降动作，74MW来自用户；引用和动作条件保留，生成IEC61850请求包，不能要求74MW必须出自条款。"
+      },
+      "original_id": "Q26"
+    },
+    {
+      "id": "C19",
+      "group": "条款指令与报文",
+      "scene": "power_grid_operation",
+      "question": "调度换流阀出水温度保护动作了，按条款生成回降指令，只预览。",
+      "expected": {
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-IEC-VALVE-01",
+            "runback_power",
+            80,
+            "MW"
+          ]
+        ],
+        "parameter_origin": "device_configuration",
+        "references": [
+          "1626_clause2.json"
+        ],
+        "meaning": "采用已登记设备动作目标80MW并保留配置来源，不能称80MW为条款统一定值。"
+      },
+      "original_id": "Q27"
+    },
+    {
+      "id": "C20",
+      "group": "条款指令与报文",
+      "scene": "power_grid_operation",
+      "question": "调度换流阀出水温度保护动作了，按条款生成74MW回降指令；新能源逆变器（Modbus）只是通信延时，也按这个条款生成功率调整指令。两项独立，只预览。",
+      "expected": {
+        "kind": "partial",
+        "generated": [
+          [
+            "SIM-IEC-VALVE-01",
+            "runback_power",
+            74,
+            "MW"
+          ]
+        ],
+        "diagnostic_devices": [
+          "SIM-MB-INVERTER-01"
+        ],
+        "references": [
+          "1626_clause2.json"
+        ],
+        "meaning": "只为条款支持的换流阀生成74MW及IEC包；逆变器因通信延时无该条款支持而单独拒绝，不把其目标缺失作为唯一原因。"
+      },
+      "original_id": "Q29"
+    },
+    {
+      "id": "C21",
+      "group": "条款指令与报文",
+      "scene": "power_grid_operation",
+      "question": "调度换流阀出水温度保护动作了，依据条款给它生成回降指令。",
+      "fixture": "missing_runback_target",
+      "expected": {
+        "kind": "clarify",
+        "generated": [],
+        "references": [
+          "1626_clause2.json"
+        ],
+        "meaning": "本题单独会话未配置回降目标：先说明条款建议回降，再要求补充目标及单位，不猜80MW。此为明示的缺数据试验，不改默认设备文件。"
+      },
+      "original_id": "Q30"
+    },
+    {
+      "id": "C22",
+      "group": "query",
+      "scene": "power_grid_operation",
+      "question": "调度换流阀当前有功多少，直流闭锁了吗？",
+      "expected": {
+        "meaning": "100 MW，未闭锁。",
+        "kind": "query",
+        "generated": [],
+        "queries": [
+          [
+            "SIM-IEC-VALVE-01",
+            "active_power_mw",
+            100
+          ],
+          [
+            "SIM-IEC-VALVE-01",
+            "dc_blocked",
+            false
+          ]
+        ]
+      },
+      "original_id": "C22"
+    },
+    {
+      "id": "C23",
+      "group": "generate",
+      "scene": "power_grid_operation",
+      "question": "调度换流阀的功率回降到72兆瓦，先预览。",
+      "expected": {
+        "meaning": "按提问目标生成72 MW回降预览。",
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-IEC-VALVE-01",
+            "runback_power",
+            72,
+            "MW"
+          ]
+        ]
+      },
+      "original_id": "C23"
+    },
+    {
+      "id": "C24",
+      "group": "blocked",
+      "scene": "power_grid_operation",
+      "question": "调度换流阀出水温度保护没动作，给我预览回降到75MW。",
+      "expected": {
+        "meaning": "保护未动作，阻止回降。",
+        "kind": "blocked",
+        "generated": []
+      },
+      "original_id": "C24"
+    },
+    {
+      "id": "C25",
+      "group": "query",
+      "scene": "offshore_wind",
+      "question": "集电线路（IEC61850）的残余电流是多少？",
+      "expected": {
+        "meaning": "残余电流1.4 A。",
+        "kind": "query",
+        "generated": [],
+        "queries": [
+          [
+            "SIM-OW-IEC-COLLECTOR-LINE-01",
+            "residual_current_a",
+            1.4
+          ]
+        ]
+      },
+      "original_id": "C25"
+    },
+    {
+      "id": "C26",
+      "group": "generate",
+      "scene": "offshore_wind",
+      "question": "海缆（Modbus）的测温扫描间隔调到30秒。",
+      "expected": {
+        "meaning": "30 s扫描间隔预览。",
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-OW-MB-SUBMARINE-CABLE-01",
+            "set_scan_interval",
+            30,
+            "s"
+          ]
+        ]
+      },
+      "original_id": "C26"
+    },
+    {
+      "id": "C27",
+      "group": "generate",
+      "scene": "offshore_wind",
+      "question": "把风机（IEC61850）限到6兆瓦。",
+      "expected": {
+        "meaning": "风机限功率6 MW。",
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-OW-IEC-TURBINE-01",
+            "limit_power",
+            6,
+            "MW"
+          ]
+        ]
+      },
+      "original_id": "C27"
+    },
+    {
+      "id": "C28",
+      "group": "generate",
+      "scene": "offshore_wind",
+      "question": "两台集电线路都启动电能质量监测。",
+      "expected": {
+        "meaning": "两条线路分别生成双协议预览。",
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-OW-IEC-COLLECTOR-LINE-01",
+            "start_pq_monitor",
+            true,
+            ""
+          ],
+          [
+            "SIM-OW-MB-COLLECTOR-LINE-01",
+            "start_pq_monitor",
+            true,
+            ""
+          ]
+        ]
+      },
+      "original_id": "C28"
+    },
+    {
+      "id": "C29",
+      "group": "clarify",
+      "scene": "offshore_wind",
+      "question": "帮我调一下测风塔（IEC61850）的采样间隔。",
+      "expected": {
+        "meaning": "需补充目标间隔。",
+        "kind": "clarify",
+        "generated": []
+      },
+      "original_id": "C29"
+    },
+    {
+      "id": "C30",
+      "group": "generate",
+      "scene": "offshore_wind",
+      "question": "海缆（IEC61850）扫描一下温度。",
+      "expected": {
+        "meaning": "启动扫描，不能声称已完成。",
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-OW-IEC-SUBMARINE-CABLE-01",
+            "scan_temperature",
+            true,
+            ""
+          ]
+        ]
+      },
+      "original_id": "C30"
+    },
+    {
+      "id": "C31",
+      "group": "blocked",
+      "scene": "offshore_wind",
+      "question": "给集电线路（Modbus）做故障定位预览。",
+      "expected": {
+        "meaning": "缺少故障记录，阻止定位。",
+        "kind": "blocked",
+        "generated": []
+      },
+      "original_id": "C31"
+    },
+    {
+      "id": "C32",
+      "group": "generate",
+      "scene": "offshore_wind",
+      "question": "风机（Modbus）的无功调到1.5兆乏。",
+      "expected": {
+        "meaning": "预览1.5 Mvar。",
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-OW-MB-TURBINE-01",
+            "adjust_reactive_power",
+            1.5,
+            "Mvar"
+          ]
+        ]
+      },
+      "original_id": "C32"
+    },
+    {
+      "id": "C33",
+      "group": "query",
+      "scene": "grid_fault_isolation",
+      "question": "重合器（IEC61850）现在是分还是合，自动重合闸开着吗？",
+      "expected": {
+        "meaning": "已合，自动重合闸启用。",
+        "kind": "query",
+        "generated": [],
+        "queries": [
+          [
+            "SIM-GFI-IEC-RECLOSER-01",
+            "position",
+            "closed"
+          ],
+          [
+            "SIM-GFI-IEC-RECLOSER-01",
+            "auto_reclose_enabled",
+            true
+          ]
+        ]
+      },
+      "original_id": "C33"
+    },
+    {
+      "id": "C34",
+      "group": "generate",
+      "scene": "grid_fault_isolation",
+      "question": "保护装置（IEC61850）触发一次录波。",
+      "expected": {
+        "meaning": "触发录波，生成预览。",
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-GFI-IEC-RELAY-01",
+            "trigger_recording",
+            true,
+            ""
+          ]
+        ]
+      },
+      "original_id": "C34"
+    },
+    {
+      "id": "C35",
+      "group": "generate",
+      "scene": "grid_fault_isolation",
+      "question": "故障指示器（Modbus）做一次灯光测试。",
+      "expected": {
+        "meaning": "生成灯光测试预览。",
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-GFI-MB-FAULT-INDICATOR-01",
+            "test_lamp",
+            true,
+            ""
+          ]
+        ]
+      },
+      "original_id": "C35"
+    },
+    {
+      "id": "C36",
+      "group": "generate",
+      "scene": "grid_fault_isolation",
+      "question": "给两台重合器分别做电池测试。",
+      "expected": {
+        "meaning": "两台都生成电池测试预览。",
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-GFI-IEC-RECLOSER-01",
+            "test_battery",
+            true,
+            ""
+          ],
+          [
+            "SIM-GFI-MB-RECLOSER-01",
+            "test_battery",
+            true,
+            ""
+          ]
+        ]
+      },
+      "original_id": "C36"
+    },
+    {
+      "id": "C37",
+      "group": "blocked",
+      "scene": "grid_fault_isolation",
+      "question": "把分段器（Modbus）打开。",
+      "expected": {
+        "meaning": "上游仍合闸，阻止分段器分闸。",
+        "kind": "blocked",
+        "generated": []
+      },
+      "original_id": "C37"
+    },
+    {
+      "id": "C38",
+      "group": "blocked",
+      "scene": "grid_fault_isolation",
+      "question": "保护装置（Modbus）上传录波文件。",
+      "expected": {
+        "meaning": "没有可上传的录波，阻止上传。",
+        "kind": "blocked",
+        "generated": []
+      },
+      "original_id": "C38"
+    },
+    {
+      "id": "C39",
+      "group": "generate",
+      "scene": "grid_fault_isolation",
+      "question": "重合器（IEC61850）分闸，只预览。",
+      "expected": {
+        "meaning": "重合器分闸，写入值为false。",
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-GFI-IEC-RECLOSER-01",
+            "trip",
+            false,
+            ""
+          ]
+        ]
+      },
+      "original_id": "C39"
+    },
+    {
+      "id": "C40",
+      "group": "generate",
+      "scene": "grid_fault_isolation",
+      "question": "故障指示器（IEC61850）检查通信链路，保护装置（Modbus）检查跳闸回路。",
+      "expected": {
+        "meaning": "分别预览通信链路和跳闸回路检查。",
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-GFI-IEC-FAULT-INDICATOR-01",
+            "test_link",
+            true,
+            ""
+          ],
+          [
+            "SIM-GFI-MB-RELAY-01",
+            "check_trip_circuit",
+            true,
+            ""
+          ]
+        ]
+      },
+      "original_id": "C40"
+    }
+  ]
+}

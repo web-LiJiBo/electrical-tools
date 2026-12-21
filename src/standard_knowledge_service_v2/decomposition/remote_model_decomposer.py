@@ -59,6 +59,17 @@ class RemoteModelDecomposer:
                 if compact(output_request['source_text']) not in compact(query):
                     output_request['source_text']=''
             from ..application.analysis_facts import partition_analysis_facts, verify_analysis_facts
+            # Missing measurements are not observed scalars. Retain the original
+            # question and raw response, never turn an unknown into zero.
+            if (not parsed.get('operations') and isinstance(output_request, dict)
+                    and output_request.get('kind') == 'answer'
+                    and isinstance(parsed.get('analysis_facts'), list)):
+                parsed['analysis_facts'] = [
+                    fact for fact in parsed['analysis_facts']
+                    if not (isinstance(fact, dict) and 'value' in fact and fact['value'] is None
+                            and isinstance(fact.get('source_text'), str) and fact['source_text'] in query
+                            and any(word in fact['source_text'] for word in
+                                    ('未测量','未测得','未提供','缺测','尚无读数','未读取')))]
             partition_analysis_facts(parsed)
             output = validate_decomposition(parsed, raw_output=raw_output)
             if not output.valid:

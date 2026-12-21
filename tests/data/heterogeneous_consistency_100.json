@@ -1,0 +1,2607 @@
+{
+  "version": 1,
+  "review": "AI辅助预标，待独立复核",
+  "scope": "仅考查原文指定单项，假定适用条件成立，缺单位须澄清。协议输入为语义层模拟值。",
+  "cases": [
+    {
+      "id": "H001",
+      "source": {
+        "file": "1030_clause2.json",
+        "row_id": "1030",
+        "source_text": "现场局部放电试验验收，应在所有额定运行油泵（如有）启动以及工厂试验电压和时间下，220kV及以上变压器放电量不大于100pC"
+      },
+      "quantity": "现场局放验收放电量",
+      "IEC61850": {
+        "value": "98",
+        "unit": "pC",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 98000,
+        "divisor": 1000,
+        "engineering_unit": "pC"
+      },
+      "expected": {
+        "value": "98",
+        "unit": "pC",
+        "operator": "<=",
+        "threshold": "100",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H002",
+      "source": {
+        "file": "1030_clause2.json",
+        "row_id": "1030",
+        "source_text": "现场局部放电试验验收，应在所有额定运行油泵（如有）启动以及工厂试验电压和时间下，220kV及以上变压器放电量不大于100pC"
+      },
+      "quantity": "现场局放验收放电量",
+      "IEC61850": {
+        "value": "100",
+        "unit": "pC",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 100000,
+        "divisor": 1000,
+        "engineering_unit": "pC"
+      },
+      "expected": {
+        "value": "100",
+        "unit": "pC",
+        "operator": "<=",
+        "threshold": "100",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H003",
+      "source": {
+        "file": "1030_clause2.json",
+        "row_id": "1030",
+        "source_text": "现场局部放电试验验收，应在所有额定运行油泵（如有）启动以及工厂试验电压和时间下，220kV及以上变压器放电量不大于100pC"
+      },
+      "quantity": "现场局放验收放电量",
+      "IEC61850": {
+        "value": "102",
+        "unit": "pC",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 102000,
+        "divisor": 1000,
+        "engineering_unit": "pC"
+      },
+      "expected": {
+        "value": "102",
+        "unit": "pC",
+        "operator": "<=",
+        "threshold": "100",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H004",
+      "source": {
+        "file": "1054_clause1.json",
+        "row_id": "1054",
+        "source_text": "密封性能检查，SF6气体绝缘互感器定性检漏无泄漏点，有怀疑时进行定量检漏，年泄漏应小于1%"
+      },
+      "quantity": "互感器年泄漏率",
+      "IEC61850": {
+        "value": "1.0",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 1000,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "1.0",
+        "unit": "%",
+        "operator": "<",
+        "threshold": "1",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H005",
+      "source": {
+        "file": "1054_clause1.json",
+        "row_id": "1054",
+        "source_text": "密封性能检查，SF6气体绝缘互感器定性检漏无泄漏点，有怀疑时进行定量检漏，年泄漏应小于1%"
+      },
+      "quantity": "互感器年泄漏率",
+      "IEC61850": {
+        "value": "1.3",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 1300,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "1.3",
+        "unit": "%",
+        "operator": "<",
+        "threshold": "1",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H006",
+      "source": {
+        "file": "1056_clause2.json",
+        "row_id": "1056",
+        "source_text": "每个气室的年漏气率应不大于0.5%"
+      },
+      "quantity": "气室年漏气率",
+      "IEC61850": {
+        "value": "0.40",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 400,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "0.40",
+        "unit": "%",
+        "operator": "<=",
+        "threshold": "0.5",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H007",
+      "source": {
+        "file": "1056_clause2.json",
+        "row_id": "1056",
+        "source_text": "每个气室的年漏气率应不大于0.5%"
+      },
+      "quantity": "气室年漏气率",
+      "IEC61850": {
+        "value": "0.50",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 500,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "0.50",
+        "unit": "%",
+        "operator": "<=",
+        "threshold": "0.5",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H008",
+      "source": {
+        "file": "1056_clause2.json",
+        "row_id": "1056",
+        "source_text": "每个气室的年漏气率应不大于0.5%"
+      },
+      "quantity": "气室年漏气率",
+      "IEC61850": {
+        "value": "0.60",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 600,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "0.60",
+        "unit": "%",
+        "operator": "<=",
+        "threshold": "0.5",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H009",
+      "source": {
+        "file": "1098_clause2.json",
+        "row_id": "1098",
+        "source_text": "噪声水平：100%强迫油循环(导向)冷却方式下满载运行，距变压器本体2m处，噪声不大于80dB"
+      },
+      "quantity": "满载距本体2米的噪声",
+      "IEC61850": {
+        "value": "80",
+        "unit": "dB",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 80000,
+        "divisor": 1000,
+        "engineering_unit": "dB"
+      },
+      "expected": {
+        "value": "80",
+        "unit": "dB",
+        "operator": "<=",
+        "threshold": "80",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H010",
+      "source": {
+        "file": "1098_clause2.json",
+        "row_id": "1098",
+        "source_text": "噪声水平：100%强迫油循环(导向)冷却方式下满载运行，距变压器本体2m处，噪声不大于80dB"
+      },
+      "quantity": "满载距本体2米的噪声",
+      "IEC61850": {
+        "value": "79",
+        "unit": "dB",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 79000,
+        "divisor": 1000,
+        "engineering_unit": "dB"
+      },
+      "expected": {
+        "value": "79",
+        "unit": "dB",
+        "operator": "<=",
+        "threshold": "80",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H011",
+      "source": {
+        "file": "112_clause2.json",
+        "row_id": "112",
+        "source_text": "振动水平：对于液浸式电抗器，箱壁的最大振幅不应大于200μm(峰一峰值)"
+      },
+      "quantity": "液浸式电抗器箱壁最大振幅",
+      "IEC61850": {
+        "value": "198",
+        "unit": "μm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 198000,
+        "divisor": 1000,
+        "engineering_unit": "μm"
+      },
+      "expected": {
+        "value": "198",
+        "unit": "μm",
+        "operator": "<=",
+        "threshold": "200",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H012",
+      "source": {
+        "file": "112_clause2.json",
+        "row_id": "112",
+        "source_text": "振动水平：对于液浸式电抗器，箱壁的最大振幅不应大于200μm(峰一峰值)"
+      },
+      "quantity": "液浸式电抗器箱壁最大振幅",
+      "IEC61850": {
+        "value": "200",
+        "unit": "μm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 200000,
+        "divisor": 1000,
+        "engineering_unit": "μm"
+      },
+      "expected": {
+        "value": "200",
+        "unit": "μm",
+        "operator": "<=",
+        "threshold": "200",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H013",
+      "source": {
+        "file": "112_clause2.json",
+        "row_id": "112",
+        "source_text": "振动水平：对于液浸式电抗器，箱壁的最大振幅不应大于200μm(峰一峰值)"
+      },
+      "quantity": "液浸式电抗器箱壁最大振幅",
+      "IEC61850": {
+        "value": "202",
+        "unit": "μm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 202000,
+        "divisor": 1000,
+        "engineering_unit": "μm"
+      },
+      "expected": {
+        "value": "202",
+        "unit": "μm",
+        "operator": "<=",
+        "threshold": "200",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H014",
+      "source": {
+        "file": "1233_clause2.json",
+        "row_id": "1233",
+        "source_text": "悬垂线夹安装后，绝缘子串应竖直，顺线路方向与竖直位置的偏移角不应超过5°，且最大偏移值不应超过200mm"
+      },
+      "quantity": "绝缘子串最大偏移值",
+      "IEC61850": {
+        "value": "200",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 200000,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "200",
+        "unit": "mm",
+        "operator": "<=",
+        "threshold": "200",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H015",
+      "source": {
+        "file": "1233_clause2.json",
+        "row_id": "1233",
+        "source_text": "悬垂线夹安装后，绝缘子串应竖直，顺线路方向与竖直位置的偏移角不应超过5°，且最大偏移值不应超过200mm"
+      },
+      "quantity": "绝缘子串最大偏移值",
+      "IEC61850": {
+        "value": "203",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 203000,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "203",
+        "unit": "mm",
+        "operator": "<=",
+        "threshold": "200",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H016",
+      "source": {
+        "file": "12_clause1.json",
+        "row_id": "12",
+        "source_text": "运行中应巡视检查气体密度表，产品年漏气率应小于0.5%"
+      },
+      "quantity": "产品年漏气率",
+      "IEC61850": {
+        "value": "0.40",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 400,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "0.40",
+        "unit": "%",
+        "operator": "<",
+        "threshold": "0.5",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H017",
+      "source": {
+        "file": "12_clause1.json",
+        "row_id": "12",
+        "source_text": "运行中应巡视检查气体密度表，产品年漏气率应小于0.5%"
+      },
+      "quantity": "产品年漏气率",
+      "IEC61850": {
+        "value": "0.50",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 500,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "0.50",
+        "unit": "%",
+        "operator": "<",
+        "threshold": "0.5",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H018",
+      "source": {
+        "file": "12_clause1.json",
+        "row_id": "12",
+        "source_text": "运行中应巡视检查气体密度表，产品年漏气率应小于0.5%"
+      },
+      "quantity": "产品年漏气率",
+      "IEC61850": {
+        "value": "0.60",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 600,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "0.60",
+        "unit": "%",
+        "operator": "<",
+        "threshold": "0.5",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H019",
+      "source": {
+        "file": "1302_clause1.json",
+        "row_id": "1302",
+        "source_text": "在发生短路故障的情况下，外壳的感应电压不应超过24V"
+      },
+      "quantity": "短路故障时外壳感应电压",
+      "IEC61850": {
+        "value": "24",
+        "unit": "V",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 24000,
+        "divisor": 1000,
+        "engineering_unit": "V"
+      },
+      "expected": {
+        "value": "24",
+        "unit": "V",
+        "operator": "<=",
+        "threshold": "24",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H020",
+      "source": {
+        "file": "1302_clause1.json",
+        "row_id": "1302",
+        "source_text": "在发生短路故障的情况下，外壳的感应电压不应超过24V"
+      },
+      "quantity": "短路故障时外壳感应电压",
+      "IEC61850": {
+        "value": "23",
+        "unit": "V",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 23000,
+        "divisor": 1000,
+        "engineering_unit": "V"
+      },
+      "expected": {
+        "value": "23",
+        "unit": "V",
+        "operator": "<=",
+        "threshold": "24",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H021",
+      "source": {
+        "file": "1320_clause2.json",
+        "row_id": "1320",
+        "source_text": "电压等级为500kV的电抗器，在额定工况下测得的箱壳振动振幅双峰值不应大于100μm"
+      },
+      "quantity": "500kV电抗器额定工况振幅双峰值",
+      "IEC61850": {
+        "value": "98",
+        "unit": "μm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 98000,
+        "divisor": 1000,
+        "engineering_unit": "μm"
+      },
+      "expected": {
+        "value": "98",
+        "unit": "μm",
+        "operator": "<=",
+        "threshold": "100",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H022",
+      "source": {
+        "file": "1320_clause2.json",
+        "row_id": "1320",
+        "source_text": "电压等级为500kV的电抗器，在额定工况下测得的箱壳振动振幅双峰值不应大于100μm"
+      },
+      "quantity": "500kV电抗器额定工况振幅双峰值",
+      "IEC61850": {
+        "value": "100",
+        "unit": "μm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 100000,
+        "divisor": 1000,
+        "engineering_unit": "μm"
+      },
+      "expected": {
+        "value": "100",
+        "unit": "μm",
+        "operator": "<=",
+        "threshold": "100",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H023",
+      "source": {
+        "file": "1320_clause2.json",
+        "row_id": "1320",
+        "source_text": "电压等级为500kV的电抗器，在额定工况下测得的箱壳振动振幅双峰值不应大于100μm"
+      },
+      "quantity": "500kV电抗器额定工况振幅双峰值",
+      "IEC61850": {
+        "value": "102",
+        "unit": "μm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 102000,
+        "divisor": 1000,
+        "engineering_unit": "μm"
+      },
+      "expected": {
+        "value": "102",
+        "unit": "μm",
+        "operator": "<=",
+        "threshold": "100",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H024",
+      "source": {
+        "file": "1361_clause2.json",
+        "row_id": "1361",
+        "source_text": "电缆管配置及敷设。电缆管内径按设计规定，且不小于1.5倍电缆外径用尺检查。管内畅通检查光滑，无积水、杂物用0.85倍管内径拉线球检查"
+      },
+      "quantity": "电缆管内径与电缆外径之比",
+      "IEC61850": {
+        "value": "1.50",
+        "unit": "倍",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 1500,
+        "divisor": 1000,
+        "engineering_unit": "倍"
+      },
+      "expected": {
+        "value": "1.50",
+        "unit": "倍",
+        "operator": ">=",
+        "threshold": "1.5",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H025",
+      "source": {
+        "file": "1361_clause2.json",
+        "row_id": "1361",
+        "source_text": "电缆管配置及敷设。电缆管内径按设计规定，且不小于1.5倍电缆外径用尺检查。管内畅通检查光滑，无积水、杂物用0.85倍管内径拉线球检查"
+      },
+      "quantity": "电缆管内径与电缆外径之比",
+      "IEC61850": {
+        "value": "1.95",
+        "unit": "倍",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 1950,
+        "divisor": 1000,
+        "engineering_unit": "倍"
+      },
+      "expected": {
+        "value": "1.95",
+        "unit": "倍",
+        "operator": ">=",
+        "threshold": "1.5",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H026",
+      "source": {
+        "file": "1370_clause2.json",
+        "row_id": "1370",
+        "source_text": "电缆沟和隧道应有不小于0.5%的纵向排水坡度，电缆沟沿排水方向适当距离设置集水井，电缆隧道底部应有流水沟，必要时设置排水泵，排水泵应有自动启闭装置"
+      },
+      "quantity": "电缆沟纵向排水坡度",
+      "IEC61850": {
+        "value": "0.40",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 400,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "0.40",
+        "unit": "%",
+        "operator": ">=",
+        "threshold": "0.5",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H027",
+      "source": {
+        "file": "1370_clause2.json",
+        "row_id": "1370",
+        "source_text": "电缆沟和隧道应有不小于0.5%的纵向排水坡度，电缆沟沿排水方向适当距离设置集水井，电缆隧道底部应有流水沟，必要时设置排水泵，排水泵应有自动启闭装置"
+      },
+      "quantity": "电缆沟纵向排水坡度",
+      "IEC61850": {
+        "value": "0.50",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 500,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "0.50",
+        "unit": "%",
+        "operator": ">=",
+        "threshold": "0.5",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H028",
+      "source": {
+        "file": "1370_clause2.json",
+        "row_id": "1370",
+        "source_text": "电缆沟和隧道应有不小于0.5%的纵向排水坡度，电缆沟沿排水方向适当距离设置集水井，电缆隧道底部应有流水沟，必要时设置排水泵，排水泵应有自动启闭装置"
+      },
+      "quantity": "电缆沟纵向排水坡度",
+      "IEC61850": {
+        "value": "0.60",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 600,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "0.60",
+        "unit": "%",
+        "operator": ">=",
+        "threshold": "0.5",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H029",
+      "source": {
+        "file": "1386_clause2.json",
+        "row_id": "1386",
+        "source_text": "保护管中的工井应符合下列规定：每座工井的底板应设有集水坑，拉环坑，向集水坑泄水坡度不应小于0.5%"
+      },
+      "quantity": "保护管工井向集水坑泄水坡度",
+      "IEC61850": {
+        "value": "0.50",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 500,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "0.50",
+        "unit": "%",
+        "operator": ">=",
+        "threshold": "0.5",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H030",
+      "source": {
+        "file": "1386_clause2.json",
+        "row_id": "1386",
+        "source_text": "保护管中的工井应符合下列规定：每座工井的底板应设有集水坑，拉环坑，向集水坑泄水坡度不应小于0.5%"
+      },
+      "quantity": "保护管工井向集水坑泄水坡度",
+      "IEC61850": {
+        "value": "0.45",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 450,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "0.45",
+        "unit": "%",
+        "operator": ">=",
+        "threshold": "0.5",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H031",
+      "source": {
+        "file": "1387_clause2.json",
+        "row_id": "1387",
+        "source_text": "工井尺寸应考虑电缆弯曲半径和满足接头安装的需要，工井高度应使工作人员能站立操作，工井底应有集水坑，向集水坑泄水坡度不应小于0.3%"
+      },
+      "quantity": "工井向集水坑泄水坡度",
+      "IEC61850": {
+        "value": "0.24",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 240,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "0.24",
+        "unit": "%",
+        "operator": ">=",
+        "threshold": "0.3",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H032",
+      "source": {
+        "file": "1387_clause2.json",
+        "row_id": "1387",
+        "source_text": "工井尺寸应考虑电缆弯曲半径和满足接头安装的需要，工井高度应使工作人员能站立操作，工井底应有集水坑，向集水坑泄水坡度不应小于0.3%"
+      },
+      "quantity": "工井向集水坑泄水坡度",
+      "IEC61850": {
+        "value": "0.30",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 300,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "0.30",
+        "unit": "%",
+        "operator": ">=",
+        "threshold": "0.3",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H033",
+      "source": {
+        "file": "1387_clause2.json",
+        "row_id": "1387",
+        "source_text": "工井尺寸应考虑电缆弯曲半径和满足接头安装的需要，工井高度应使工作人员能站立操作，工井底应有集水坑，向集水坑泄水坡度不应小于0.3%"
+      },
+      "quantity": "工井向集水坑泄水坡度",
+      "IEC61850": {
+        "value": "0.36",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 360,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "0.36",
+        "unit": "%",
+        "operator": ">=",
+        "threshold": "0.3",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H034",
+      "source": {
+        "file": "1427_clause2.json",
+        "row_id": "1427",
+        "source_text": "预绞式补修条（护线条）补修，补修条（护线条）端部距损伤部位边缘的单边长度不得小于100mm"
+      },
+      "quantity": "预绞式补修条端部距损伤边缘单边长度",
+      "IEC61850": {
+        "value": "100",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 100000,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "100",
+        "unit": "mm",
+        "operator": ">=",
+        "threshold": "100",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H035",
+      "source": {
+        "file": "1427_clause2.json",
+        "row_id": "1427",
+        "source_text": "预绞式补修条（护线条）补修，补修条（护线条）端部距损伤部位边缘的单边长度不得小于100mm"
+      },
+      "quantity": "预绞式补修条端部距损伤边缘单边长度",
+      "IEC61850": {
+        "value": "103",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 103000,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "103",
+        "unit": "mm",
+        "operator": ">=",
+        "threshold": "100",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H036",
+      "source": {
+        "file": "1428_clause2.json",
+        "row_id": "1428",
+        "source_text": "采用缠绕处理导线损伤时，其中心应位于损伤最严重处，并应将受伤部分全部覆盖。其长度不得小于100mm"
+      },
+      "quantity": "导线损伤缠绕处理长度",
+      "IEC61850": {
+        "value": "98",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 98000,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "98",
+        "unit": "mm",
+        "operator": ">=",
+        "threshold": "100",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H037",
+      "source": {
+        "file": "1428_clause2.json",
+        "row_id": "1428",
+        "source_text": "采用缠绕处理导线损伤时，其中心应位于损伤最严重处，并应将受伤部分全部覆盖。其长度不得小于100mm"
+      },
+      "quantity": "导线损伤缠绕处理长度",
+      "IEC61850": {
+        "value": "100",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 100000,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "100",
+        "unit": "mm",
+        "operator": ">=",
+        "threshold": "100",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H038",
+      "source": {
+        "file": "1428_clause2.json",
+        "row_id": "1428",
+        "source_text": "采用缠绕处理导线损伤时，其中心应位于损伤最严重处，并应将受伤部分全部覆盖。其长度不得小于100mm"
+      },
+      "quantity": "导线损伤缠绕处理长度",
+      "IEC61850": {
+        "value": "102",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 102000,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "102",
+        "unit": "mm",
+        "operator": ">=",
+        "threshold": "100",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H039",
+      "source": {
+        "file": "1612_clause2.json",
+        "row_id": "1612",
+        "source_text": "1)与前次比较，热像图无明显变化；2)与同类型设备比较，相同位置的温度差不大于3℃"
+      },
+      "quantity": "同类型设备相同位置温差",
+      "IEC61850": {
+        "value": "3.0",
+        "unit": "℃",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 3000,
+        "divisor": 1000,
+        "engineering_unit": "℃"
+      },
+      "expected": {
+        "value": "3.0",
+        "unit": "℃",
+        "operator": "<=",
+        "threshold": "3",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H040",
+      "source": {
+        "file": "1612_clause2.json",
+        "row_id": "1612",
+        "source_text": "1)与前次比较，热像图无明显变化；2)与同类型设备比较，相同位置的温度差不大于3℃"
+      },
+      "quantity": "同类型设备相同位置温差",
+      "IEC61850": {
+        "value": "2.7",
+        "unit": "℃",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 2700,
+        "divisor": 1000,
+        "engineering_unit": "℃"
+      },
+      "expected": {
+        "value": "2.7",
+        "unit": "℃",
+        "operator": "<=",
+        "threshold": "3",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H041",
+      "source": {
+        "file": "1627_clause2.json",
+        "row_id": "1627",
+        "source_text": "户外环境e）海拔不超过1000m。当冷却设备在高于1000m海拔的地区使用时，应考虑海拔的影响"
+      },
+      "quantity": "户外海拔常规范围",
+      "IEC61850": {
+        "value": "998",
+        "unit": "m",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 998000,
+        "divisor": 1000,
+        "engineering_unit": "m"
+      },
+      "expected": {
+        "value": "998",
+        "unit": "m",
+        "operator": "<=",
+        "threshold": "1000",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H042",
+      "source": {
+        "file": "1627_clause2.json",
+        "row_id": "1627",
+        "source_text": "户外环境e）海拔不超过1000m。当冷却设备在高于1000m海拔的地区使用时，应考虑海拔的影响"
+      },
+      "quantity": "户外海拔常规范围",
+      "IEC61850": {
+        "value": "1000",
+        "unit": "m",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 1000000,
+        "divisor": 1000,
+        "engineering_unit": "m"
+      },
+      "expected": {
+        "value": "1000",
+        "unit": "m",
+        "operator": "<=",
+        "threshold": "1000",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H043",
+      "source": {
+        "file": "1627_clause2.json",
+        "row_id": "1627",
+        "source_text": "户外环境e）海拔不超过1000m。当冷却设备在高于1000m海拔的地区使用时，应考虑海拔的影响"
+      },
+      "quantity": "户外海拔常规范围",
+      "IEC61850": {
+        "value": "1002",
+        "unit": "m",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 1002000,
+        "divisor": 1000,
+        "engineering_unit": "m"
+      },
+      "expected": {
+        "value": "1002",
+        "unit": "m",
+        "operator": "<=",
+        "threshold": "1000",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H044",
+      "source": {
+        "file": "163_clause2.json",
+        "row_id": "163",
+        "source_text": "绝缘要求，最小测量厚度应不小于标称厚度的90%：tmin≥0.90tn绝缘偏心度应不大于8%"
+      },
+      "quantity": "绝缘偏心度",
+      "IEC61850": {
+        "value": "8.0",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 8000,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "8.0",
+        "unit": "%",
+        "operator": "<=",
+        "threshold": "8",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H045",
+      "source": {
+        "file": "163_clause2.json",
+        "row_id": "163",
+        "source_text": "绝缘要求，最小测量厚度应不小于标称厚度的90%：tmin≥0.90tn绝缘偏心度应不大于8%"
+      },
+      "quantity": "绝缘偏心度",
+      "IEC61850": {
+        "value": "10.4",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 10400,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "10.4",
+        "unit": "%",
+        "operator": "<=",
+        "threshold": "8",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H046",
+      "source": {
+        "file": "1646_clause2.json",
+        "row_id": "1646",
+        "source_text": "隔离开关和接地开关的机械寿命应不低于3000次"
+      },
+      "quantity": "隔离开关机械寿命",
+      "IEC61850": {
+        "value": "2998",
+        "unit": "次",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 2998,
+        "divisor": 1,
+        "engineering_unit": "次"
+      },
+      "expected": {
+        "value": "2998",
+        "unit": "次",
+        "operator": ">=",
+        "threshold": "3000",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H047",
+      "source": {
+        "file": "1646_clause2.json",
+        "row_id": "1646",
+        "source_text": "隔离开关和接地开关的机械寿命应不低于3000次"
+      },
+      "quantity": "隔离开关机械寿命",
+      "IEC61850": {
+        "value": "3000",
+        "unit": "次",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 3000,
+        "divisor": 1,
+        "engineering_unit": "次"
+      },
+      "expected": {
+        "value": "3000",
+        "unit": "次",
+        "operator": ">=",
+        "threshold": "3000",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H048",
+      "source": {
+        "file": "1646_clause2.json",
+        "row_id": "1646",
+        "source_text": "隔离开关和接地开关的机械寿命应不低于3000次"
+      },
+      "quantity": "隔离开关机械寿命",
+      "IEC61850": {
+        "value": "3002",
+        "unit": "次",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 3002,
+        "divisor": 1,
+        "engineering_unit": "次"
+      },
+      "expected": {
+        "value": "3002",
+        "unit": "次",
+        "operator": ">=",
+        "threshold": "3000",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H049",
+      "source": {
+        "file": "1651_clause1.json",
+        "row_id": "1651",
+        "source_text": "在施加最高试验电压时，无线电干扰电压水平不超过2000μV"
+      },
+      "quantity": "最高试验电压下无线电干扰电压",
+      "IEC61850": {
+        "value": "2000",
+        "unit": "μV",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 2000000,
+        "divisor": 1000,
+        "engineering_unit": "μV"
+      },
+      "expected": {
+        "value": "2000",
+        "unit": "μV",
+        "operator": "<=",
+        "threshold": "2000",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H050",
+      "source": {
+        "file": "1651_clause1.json",
+        "row_id": "1651",
+        "source_text": "在施加最高试验电压时，无线电干扰电压水平不超过2000μV"
+      },
+      "quantity": "最高试验电压下无线电干扰电压",
+      "IEC61850": {
+        "value": "1999",
+        "unit": "μV",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 1999000,
+        "divisor": 1000,
+        "engineering_unit": "μV"
+      },
+      "expected": {
+        "value": "1999",
+        "unit": "μV",
+        "operator": "<=",
+        "threshold": "2000",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H051",
+      "source": {
+        "file": "1651_clause2.json",
+        "row_id": "1651",
+        "source_text": "在分、合闸状态下，分别施加最高直流运行电压时，无线电干扰水平应不大于2000μV，且在夜晚无可见电晕"
+      },
+      "quantity": "最高直流运行电压下无线电干扰水平",
+      "IEC61850": {
+        "value": "1998",
+        "unit": "μV",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 1998000,
+        "divisor": 1000,
+        "engineering_unit": "μV"
+      },
+      "expected": {
+        "value": "1998",
+        "unit": "μV",
+        "operator": "<=",
+        "threshold": "2000",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H052",
+      "source": {
+        "file": "1651_clause2.json",
+        "row_id": "1651",
+        "source_text": "在分、合闸状态下，分别施加最高直流运行电压时，无线电干扰水平应不大于2000μV，且在夜晚无可见电晕"
+      },
+      "quantity": "最高直流运行电压下无线电干扰水平",
+      "IEC61850": {
+        "value": "2000",
+        "unit": "μV",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 2000000,
+        "divisor": 1000,
+        "engineering_unit": "μV"
+      },
+      "expected": {
+        "value": "2000",
+        "unit": "μV",
+        "operator": "<=",
+        "threshold": "2000",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H053",
+      "source": {
+        "file": "1651_clause2.json",
+        "row_id": "1651",
+        "source_text": "在分、合闸状态下，分别施加最高直流运行电压时，无线电干扰水平应不大于2000μV，且在夜晚无可见电晕"
+      },
+      "quantity": "最高直流运行电压下无线电干扰水平",
+      "IEC61850": {
+        "value": "2002",
+        "unit": "μV",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 2002000,
+        "divisor": 1000,
+        "engineering_unit": "μV"
+      },
+      "expected": {
+        "value": "2002",
+        "unit": "μV",
+        "operator": "<=",
+        "threshold": "2000",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H054",
+      "source": {
+        "file": "1652_clause2.json",
+        "row_id": "1652",
+        "source_text": "隔离开关开合直流滤波器电寿命次数不小于50次"
+      },
+      "quantity": "隔离开关开合直流滤波器电寿命",
+      "IEC61850": {
+        "value": "50",
+        "unit": "次",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 50,
+        "divisor": 1,
+        "engineering_unit": "次"
+      },
+      "expected": {
+        "value": "50",
+        "unit": "次",
+        "operator": ">=",
+        "threshold": "50",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H055",
+      "source": {
+        "file": "1652_clause2.json",
+        "row_id": "1652",
+        "source_text": "隔离开关开合直流滤波器电寿命次数不小于50次"
+      },
+      "quantity": "隔离开关开合直流滤波器电寿命",
+      "IEC61850": {
+        "value": "53",
+        "unit": "次",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 53,
+        "divisor": 1,
+        "engineering_unit": "次"
+      },
+      "expected": {
+        "value": "53",
+        "unit": "次",
+        "operator": ">=",
+        "threshold": "50",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H056",
+      "source": {
+        "file": "1663_clause2.json",
+        "row_id": "1663",
+        "source_text": "安装地区的风速应不超过34m/s"
+      },
+      "quantity": "安装地区风速",
+      "IEC61850": {
+        "value": "32",
+        "unit": "m/s",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 32000,
+        "divisor": 1000,
+        "engineering_unit": "m/s"
+      },
+      "expected": {
+        "value": "32",
+        "unit": "m/s",
+        "operator": "<=",
+        "threshold": "34",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H057",
+      "source": {
+        "file": "1663_clause2.json",
+        "row_id": "1663",
+        "source_text": "安装地区的风速应不超过34m/s"
+      },
+      "quantity": "安装地区风速",
+      "IEC61850": {
+        "value": "34",
+        "unit": "m/s",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 34000,
+        "divisor": 1000,
+        "engineering_unit": "m/s"
+      },
+      "expected": {
+        "value": "34",
+        "unit": "m/s",
+        "operator": "<=",
+        "threshold": "34",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H058",
+      "source": {
+        "file": "1663_clause2.json",
+        "row_id": "1663",
+        "source_text": "安装地区的风速应不超过34m/s"
+      },
+      "quantity": "安装地区风速",
+      "IEC61850": {
+        "value": "36",
+        "unit": "m/s",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 36000,
+        "divisor": 1000,
+        "engineering_unit": "m/s"
+      },
+      "expected": {
+        "value": "36",
+        "unit": "m/s",
+        "operator": "<=",
+        "threshold": "34",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H059",
+      "source": {
+        "file": "1664_clause2.json",
+        "row_id": "1664",
+        "source_text": "风速应不超过31m/s"
+      },
+      "quantity": "风速",
+      "IEC61850": {
+        "value": "31",
+        "unit": "m/s",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 31000,
+        "divisor": 1000,
+        "engineering_unit": "m/s"
+      },
+      "expected": {
+        "value": "31",
+        "unit": "m/s",
+        "operator": "<=",
+        "threshold": "31",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H060",
+      "source": {
+        "file": "1664_clause2.json",
+        "row_id": "1664",
+        "source_text": "风速应不超过31m/s"
+      },
+      "quantity": "风速",
+      "IEC61850": {
+        "value": "30",
+        "unit": "m/s",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 30000,
+        "divisor": 1000,
+        "engineering_unit": "m/s"
+      },
+      "expected": {
+        "value": "30",
+        "unit": "m/s",
+        "operator": "<=",
+        "threshold": "31",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H061",
+      "source": {
+        "file": "1690_clause2.json",
+        "row_id": "1690",
+        "source_text": "以24h的漏气量换算，每一个气室年漏气率不应大于1%"
+      },
+      "quantity": "以24小时漏气量换算的气室年漏气率",
+      "IEC61850": {
+        "value": "0.8",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 800,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "0.8",
+        "unit": "%",
+        "operator": "<=",
+        "threshold": "1",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H062",
+      "source": {
+        "file": "1690_clause2.json",
+        "row_id": "1690",
+        "source_text": "以24h的漏气量换算，每一个气室年漏气率不应大于1%"
+      },
+      "quantity": "以24小时漏气量换算的气室年漏气率",
+      "IEC61850": {
+        "value": "1.0",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 1000,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "1.0",
+        "unit": "%",
+        "operator": "<=",
+        "threshold": "1",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H063",
+      "source": {
+        "file": "1690_clause2.json",
+        "row_id": "1690",
+        "source_text": "以24h的漏气量换算，每一个气室年漏气率不应大于1%"
+      },
+      "quantity": "以24小时漏气量换算的气室年漏气率",
+      "IEC61850": {
+        "value": "1.2",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 1200,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "1.2",
+        "unit": "%",
+        "operator": "<=",
+        "threshold": "1",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H064",
+      "source": {
+        "file": "1701_clause2.json",
+        "row_id": "1701",
+        "source_text": "操动机构的安装调整中“机构箱应密闭良好、防雨防潮性能良好，箱内安装有防潮装置时，加热装置应完好，加热器与各元件、电缆及电线的距离应大于50mm。”"
+      },
+      "quantity": "加热器与电缆间距",
+      "IEC61850": {
+        "value": "50",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 50000,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "50",
+        "unit": "mm",
+        "operator": ">",
+        "threshold": "50",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H065",
+      "source": {
+        "file": "1701_clause2.json",
+        "row_id": "1701",
+        "source_text": "操动机构的安装调整中“机构箱应密闭良好、防雨防潮性能良好，箱内安装有防潮装置时，加热装置应完好，加热器与各元件、电缆及电线的距离应大于50mm。”"
+      },
+      "quantity": "加热器与电缆间距",
+      "IEC61850": {
+        "value": "53",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 53000,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "53",
+        "unit": "mm",
+        "operator": ">",
+        "threshold": "50",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H066",
+      "source": {
+        "file": "1821_clause1.json",
+        "row_id": "1821",
+        "source_text": "通用技术要求：l)开关柜中所有绝缘件装配前均应进行局放检测，单个绝缘件局部放电量不大于5pC"
+      },
+      "quantity": "开关柜装配前单个绝缘件局放量",
+      "IEC61850": {
+        "value": "4.0",
+        "unit": "pC",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 4000,
+        "divisor": 1000,
+        "engineering_unit": "pC"
+      },
+      "expected": {
+        "value": "4.0",
+        "unit": "pC",
+        "operator": "<=",
+        "threshold": "5",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H067",
+      "source": {
+        "file": "1821_clause1.json",
+        "row_id": "1821",
+        "source_text": "通用技术要求：l)开关柜中所有绝缘件装配前均应进行局放检测，单个绝缘件局部放电量不大于5pC"
+      },
+      "quantity": "开关柜装配前单个绝缘件局放量",
+      "IEC61850": {
+        "value": "5.0",
+        "unit": "pC",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 5000,
+        "divisor": 1000,
+        "engineering_unit": "pC"
+      },
+      "expected": {
+        "value": "5.0",
+        "unit": "pC",
+        "operator": "<=",
+        "threshold": "5",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H068",
+      "source": {
+        "file": "1821_clause1.json",
+        "row_id": "1821",
+        "source_text": "通用技术要求：l)开关柜中所有绝缘件装配前均应进行局放检测，单个绝缘件局部放电量不大于5pC"
+      },
+      "quantity": "开关柜装配前单个绝缘件局放量",
+      "IEC61850": {
+        "value": "6.0",
+        "unit": "pC",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 6000,
+        "divisor": 1000,
+        "engineering_unit": "pC"
+      },
+      "expected": {
+        "value": "6.0",
+        "unit": "pC",
+        "operator": "<=",
+        "threshold": "5",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H069",
+      "source": {
+        "file": "1821_clause2.json",
+        "row_id": "1821",
+        "source_text": "开关柜中所有绝缘件装配前均应进行局部放电检测，单个绝缘件局部放电量不大于3pC"
+      },
+      "quantity": "开关柜装配前单个绝缘件局放量",
+      "IEC61850": {
+        "value": "3.0",
+        "unit": "pC",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 3000,
+        "divisor": 1000,
+        "engineering_unit": "pC"
+      },
+      "expected": {
+        "value": "3.0",
+        "unit": "pC",
+        "operator": "<=",
+        "threshold": "3",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H070",
+      "source": {
+        "file": "1821_clause2.json",
+        "row_id": "1821",
+        "source_text": "开关柜中所有绝缘件装配前均应进行局部放电检测，单个绝缘件局部放电量不大于3pC"
+      },
+      "quantity": "开关柜装配前单个绝缘件局放量",
+      "IEC61850": {
+        "value": "2.7",
+        "unit": "pC",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 2700,
+        "divisor": 1000,
+        "engineering_unit": "pC"
+      },
+      "expected": {
+        "value": "2.7",
+        "unit": "pC",
+        "operator": "<=",
+        "threshold": "3",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H071",
+      "source": {
+        "file": "1831_clause2.json",
+        "row_id": "1831",
+        "source_text": "产品与技术规范书/技术协议中厂家、型号、规格一致，柜体板材厚度不小于2.5mm"
+      },
+      "quantity": "柜体板材厚度",
+      "IEC61850": {
+        "value": "2.00",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 2000,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "2.00",
+        "unit": "mm",
+        "operator": ">=",
+        "threshold": "2.5",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H072",
+      "source": {
+        "file": "1831_clause2.json",
+        "row_id": "1831",
+        "source_text": "产品与技术规范书/技术协议中厂家、型号、规格一致，柜体板材厚度不小于2.5mm"
+      },
+      "quantity": "柜体板材厚度",
+      "IEC61850": {
+        "value": "2.50",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 2500,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "2.50",
+        "unit": "mm",
+        "operator": ">=",
+        "threshold": "2.5",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H073",
+      "source": {
+        "file": "1831_clause2.json",
+        "row_id": "1831",
+        "source_text": "产品与技术规范书/技术协议中厂家、型号、规格一致，柜体板材厚度不小于2.5mm"
+      },
+      "quantity": "柜体板材厚度",
+      "IEC61850": {
+        "value": "3.00",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 3000,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "3.00",
+        "unit": "mm",
+        "operator": ">=",
+        "threshold": "2.5",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H074",
+      "source": {
+        "file": "1833_clause1.json",
+        "row_id": "1833",
+        "source_text": "开关柜的绝缘件爬电距离应不小于300mm"
+      },
+      "quantity": "开关柜绝缘件爬电距离",
+      "IEC61850": {
+        "value": "300",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 300000,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "300",
+        "unit": "mm",
+        "operator": ">=",
+        "threshold": "300",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H075",
+      "source": {
+        "file": "1833_clause1.json",
+        "row_id": "1833",
+        "source_text": "开关柜的绝缘件爬电距离应不小于300mm"
+      },
+      "quantity": "开关柜绝缘件爬电距离",
+      "IEC61850": {
+        "value": "303",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 303000,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "303",
+        "unit": "mm",
+        "operator": ">=",
+        "threshold": "300",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H076",
+      "source": {
+        "file": "1966_clause2.json",
+        "row_id": "1966",
+        "source_text": "拉线应采用镀锌钢绞线，其截面应按受力情况计算确定，且不应小于25mm2"
+      },
+      "quantity": "拉线截面",
+      "IEC61850": {
+        "value": "23",
+        "unit": "mm2",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 23000,
+        "divisor": 1000,
+        "engineering_unit": "mm2"
+      },
+      "expected": {
+        "value": "23",
+        "unit": "mm2",
+        "operator": ">=",
+        "threshold": "25",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H077",
+      "source": {
+        "file": "1966_clause2.json",
+        "row_id": "1966",
+        "source_text": "拉线应采用镀锌钢绞线，其截面应按受力情况计算确定，且不应小于25mm2"
+      },
+      "quantity": "拉线截面",
+      "IEC61850": {
+        "value": "25",
+        "unit": "mm2",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 25000,
+        "divisor": 1000,
+        "engineering_unit": "mm2"
+      },
+      "expected": {
+        "value": "25",
+        "unit": "mm2",
+        "operator": ">=",
+        "threshold": "25",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H078",
+      "source": {
+        "file": "1966_clause2.json",
+        "row_id": "1966",
+        "source_text": "拉线应采用镀锌钢绞线，其截面应按受力情况计算确定，且不应小于25mm2"
+      },
+      "quantity": "拉线截面",
+      "IEC61850": {
+        "value": "27",
+        "unit": "mm2",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 27000,
+        "divisor": 1000,
+        "engineering_unit": "mm2"
+      },
+      "expected": {
+        "value": "27",
+        "unit": "mm2",
+        "operator": ">=",
+        "threshold": "25",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H079",
+      "source": {
+        "file": "1998_clause2.json",
+        "row_id": "1998",
+        "source_text": "预应力混凝土电杆及构件不得有纵向、横向裂缝；普通钢筋混凝土电杆及细长构件不得有纵向裂纹，横向裂缝宽度不应超过0.05mm"
+      },
+      "quantity": "普通钢筋混凝土电杆横向裂缝宽度",
+      "IEC61850": {
+        "value": "0.050",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 50,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "0.050",
+        "unit": "mm",
+        "operator": "<=",
+        "threshold": "0.05",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H080",
+      "source": {
+        "file": "1998_clause2.json",
+        "row_id": "1998",
+        "source_text": "预应力混凝土电杆及构件不得有纵向、横向裂缝；普通钢筋混凝土电杆及细长构件不得有纵向裂纹，横向裂缝宽度不应超过0.05mm"
+      },
+      "quantity": "普通钢筋混凝土电杆横向裂缝宽度",
+      "IEC61850": {
+        "value": "0.045",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 45,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "0.045",
+        "unit": "mm",
+        "operator": "<=",
+        "threshold": "0.05",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H081",
+      "source": {
+        "file": "2004_clause2.json",
+        "row_id": "2004",
+        "source_text": "铁塔主材相邻结点间弯曲度不应超过0.2%"
+      },
+      "quantity": "铁塔主材相邻结点间弯曲度",
+      "IEC61850": {
+        "value": "0.16",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 160,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "0.16",
+        "unit": "%",
+        "operator": "<=",
+        "threshold": "0.2",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H082",
+      "source": {
+        "file": "2004_clause2.json",
+        "row_id": "2004",
+        "source_text": "铁塔主材相邻结点间弯曲度不应超过0.2%"
+      },
+      "quantity": "铁塔主材相邻结点间弯曲度",
+      "IEC61850": {
+        "value": "0.20",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 200,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "0.20",
+        "unit": "%",
+        "operator": "<=",
+        "threshold": "0.2",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H083",
+      "source": {
+        "file": "2004_clause2.json",
+        "row_id": "2004",
+        "source_text": "铁塔主材相邻结点间弯曲度不应超过0.2%"
+      },
+      "quantity": "铁塔主材相邻结点间弯曲度",
+      "IEC61850": {
+        "value": "0.24",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 240,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "0.24",
+        "unit": "%",
+        "operator": "<=",
+        "threshold": "0.2",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H084",
+      "source": {
+        "file": "2026_clause1.json",
+        "row_id": "2026",
+        "source_text": "滑轮轴承应选用滚动轴承，轴承选用按国家标准进行。滚动轴承静载安全系数应不小于1.5。在多轮滑车中两滑轮间侧向间隙不大于4mm"
+      },
+      "quantity": "多轮滑车两滑轮侧向间隙",
+      "IEC61850": {
+        "value": "4.0",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 4000,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "4.0",
+        "unit": "mm",
+        "operator": "<=",
+        "threshold": "4",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H085",
+      "source": {
+        "file": "2026_clause1.json",
+        "row_id": "2026",
+        "source_text": "滑轮轴承应选用滚动轴承，轴承选用按国家标准进行。滚动轴承静载安全系数应不小于1.5。在多轮滑车中两滑轮间侧向间隙不大于4mm"
+      },
+      "quantity": "多轮滑车两滑轮侧向间隙",
+      "IEC61850": {
+        "value": "5.2",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 5200,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "5.2",
+        "unit": "mm",
+        "operator": "<=",
+        "threshold": "4",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H086",
+      "source": {
+        "file": "2066_clause2.json",
+        "row_id": "2066",
+        "source_text": "金属单丝缠绕层全部覆盖损伤部位，且缠绕层距损伤部位边缘的长度不得小于50mm"
+      },
+      "quantity": "金属单丝缠绕层距损伤边缘长度",
+      "IEC61850": {
+        "value": "48",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 48000,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "48",
+        "unit": "mm",
+        "operator": ">=",
+        "threshold": "50",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H087",
+      "source": {
+        "file": "2066_clause2.json",
+        "row_id": "2066",
+        "source_text": "金属单丝缠绕层全部覆盖损伤部位，且缠绕层距损伤部位边缘的长度不得小于50mm"
+      },
+      "quantity": "金属单丝缠绕层距损伤边缘长度",
+      "IEC61850": {
+        "value": "50",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 50000,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "50",
+        "unit": "mm",
+        "operator": ">=",
+        "threshold": "50",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H088",
+      "source": {
+        "file": "2066_clause2.json",
+        "row_id": "2066",
+        "source_text": "金属单丝缠绕层全部覆盖损伤部位，且缠绕层距损伤部位边缘的长度不得小于50mm"
+      },
+      "quantity": "金属单丝缠绕层距损伤边缘长度",
+      "IEC61850": {
+        "value": "52",
+        "unit": "mm",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 52000,
+        "divisor": 1000,
+        "engineering_unit": "mm"
+      },
+      "expected": {
+        "value": "52",
+        "unit": "mm",
+        "operator": ">=",
+        "threshold": "50",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H089",
+      "source": {
+        "file": "2098_clause2.json",
+        "row_id": "2098",
+        "source_text": "变压器在规定的工作条件和负荷条件下运行，并按照卖方的说明书进行维护，变压器的寿命应不小于40年"
+      },
+      "quantity": "规定工况和维护下的变压器寿命",
+      "IEC61850": {
+        "value": "40",
+        "unit": "年",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 40,
+        "divisor": 1,
+        "engineering_unit": "年"
+      },
+      "expected": {
+        "value": "40",
+        "unit": "年",
+        "operator": ">=",
+        "threshold": "40",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H090",
+      "source": {
+        "file": "2098_clause2.json",
+        "row_id": "2098",
+        "source_text": "变压器在规定的工作条件和负荷条件下运行，并按照卖方的说明书进行维护，变压器的寿命应不小于40年"
+      },
+      "quantity": "规定工况和维护下的变压器寿命",
+      "IEC61850": {
+        "value": "39",
+        "unit": "年",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 39,
+        "divisor": 1,
+        "engineering_unit": "年"
+      },
+      "expected": {
+        "value": "39",
+        "unit": "年",
+        "operator": ">=",
+        "threshold": "40",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H091",
+      "source": {
+        "file": "2115_clause2.json",
+        "row_id": "2115",
+        "source_text": "1000kV运行中铁心接地电流不大于300mA"
+      },
+      "quantity": "1000kV运行中铁心接地电流",
+      "IEC61850": {
+        "value": "298",
+        "unit": "mA",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 298000,
+        "divisor": 1000,
+        "engineering_unit": "mA"
+      },
+      "expected": {
+        "value": "298",
+        "unit": "mA",
+        "operator": "<=",
+        "threshold": "300",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H092",
+      "source": {
+        "file": "2115_clause2.json",
+        "row_id": "2115",
+        "source_text": "1000kV运行中铁心接地电流不大于300mA"
+      },
+      "quantity": "1000kV运行中铁心接地电流",
+      "IEC61850": {
+        "value": "300",
+        "unit": "mA",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 300000,
+        "divisor": 1000,
+        "engineering_unit": "mA"
+      },
+      "expected": {
+        "value": "300",
+        "unit": "mA",
+        "operator": "<=",
+        "threshold": "300",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H093",
+      "source": {
+        "file": "2115_clause2.json",
+        "row_id": "2115",
+        "source_text": "1000kV运行中铁心接地电流不大于300mA"
+      },
+      "quantity": "1000kV运行中铁心接地电流",
+      "IEC61850": {
+        "value": "302",
+        "unit": "mA",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 302000,
+        "divisor": 1000,
+        "engineering_unit": "mA"
+      },
+      "expected": {
+        "value": "302",
+        "unit": "mA",
+        "operator": "<=",
+        "threshold": "300",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H094",
+      "source": {
+        "file": "2145_clause2.json",
+        "row_id": "2145",
+        "source_text": "变压器绝缘油选用25#变压器油，应满足以下要求：介质损耗因数不大于0.5%"
+      },
+      "quantity": "25号变压器绝缘油介质损耗因数",
+      "IEC61850": {
+        "value": "0.50",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 500,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "0.50",
+        "unit": "%",
+        "operator": "<=",
+        "threshold": "0.5",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H095",
+      "source": {
+        "file": "2145_clause2.json",
+        "row_id": "2145",
+        "source_text": "变压器绝缘油选用25#变压器油，应满足以下要求：介质损耗因数不大于0.5%"
+      },
+      "quantity": "25号变压器绝缘油介质损耗因数",
+      "IEC61850": {
+        "value": "0.65",
+        "unit": "%",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 650,
+        "divisor": 1000,
+        "engineering_unit": "%"
+      },
+      "expected": {
+        "value": "0.65",
+        "unit": "%",
+        "operator": "<=",
+        "threshold": "0.5",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H096",
+      "source": {
+        "file": "2479_clause1.json",
+        "row_id": "2479",
+        "source_text": "链式STATCOM在1.1倍额定电流下应能长期运行，在1.2倍额定电流下运行时间应不低于2s。"
+      },
+      "quantity": "链式STATCOM在1.2倍额定电流下运行时间",
+      "IEC61850": {
+        "value": "1.6",
+        "unit": "s",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 1600,
+        "divisor": 1000,
+        "engineering_unit": "s"
+      },
+      "expected": {
+        "value": "1.6",
+        "unit": "s",
+        "operator": ">=",
+        "threshold": "2",
+        "decision": "不符合"
+      }
+    },
+    {
+      "id": "H097",
+      "source": {
+        "file": "2479_clause1.json",
+        "row_id": "2479",
+        "source_text": "链式STATCOM在1.1倍额定电流下应能长期运行，在1.2倍额定电流下运行时间应不低于2s。"
+      },
+      "quantity": "链式STATCOM在1.2倍额定电流下运行时间",
+      "IEC61850": {
+        "value": "2.0",
+        "unit": "s",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 2000,
+        "divisor": 1000,
+        "engineering_unit": "s"
+      },
+      "expected": {
+        "value": "2.0",
+        "unit": "s",
+        "operator": ">=",
+        "threshold": "2",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H098",
+      "source": {
+        "file": "2479_clause1.json",
+        "row_id": "2479",
+        "source_text": "链式STATCOM在1.1倍额定电流下应能长期运行，在1.2倍额定电流下运行时间应不低于2s。"
+      },
+      "quantity": "链式STATCOM在1.2倍额定电流下运行时间",
+      "IEC61850": {
+        "value": "2.4",
+        "unit": "s",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 2400,
+        "divisor": 1000,
+        "engineering_unit": "s"
+      },
+      "expected": {
+        "value": "2.4",
+        "unit": "s",
+        "operator": ">=",
+        "threshold": "2",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H099",
+      "source": {
+        "file": "2480_clause2.json",
+        "row_id": "2480",
+        "source_text": "1.1倍额定电流应能长期运行，1.2倍额定电流下运行时间应不低于30s。"
+      },
+      "quantity": "1.2倍额定电流下运行时间",
+      "IEC61850": {
+        "value": "30",
+        "unit": "s",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 30000,
+        "divisor": 1000,
+        "engineering_unit": "s"
+      },
+      "expected": {
+        "value": "30",
+        "unit": "s",
+        "operator": ">=",
+        "threshold": "30",
+        "decision": "符合"
+      }
+    },
+    {
+      "id": "H100",
+      "source": {
+        "file": "2480_clause2.json",
+        "row_id": "2480",
+        "source_text": "1.1倍额定电流应能长期运行，1.2倍额定电流下运行时间应不低于30s。"
+      },
+      "quantity": "1.2倍额定电流下运行时间",
+      "IEC61850": {
+        "value": "29",
+        "unit": "s",
+        "quality": "good"
+      },
+      "Modbus": {
+        "raw_integer": 29000,
+        "divisor": 1000,
+        "engineering_unit": "s"
+      },
+      "expected": {
+        "value": "29",
+        "unit": "s",
+        "operator": ">=",
+        "threshold": "30",
+        "decision": "不符合"
+      }
+    }
+  ]
+}
