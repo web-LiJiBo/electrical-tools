@@ -1,5 +1,6 @@
 """Knowledge is validated globally; independent operation failures stay local."""
 from copy import deepcopy
+from .clause_proposals import UnsupportedExcerpt
 from .advice_parameters import check_proposal_parameters
 
 
@@ -101,6 +102,8 @@ def validate_candidates(raw, sources, profiles, resolved, operations, validate):
             checked=validate({**common,'instructions':[item]},sources,profiles)['instructions'][0]
             check_proposal_parameters([checked],resolved)
             accepted.append(checked)
+        except UnsupportedExcerpt as exc:
+            rejected.append(issue(op, 'source_not_supporting', str(exc)))
         except (ValueError,TypeError,KeyError):
             gap=generation_gaps([op],profiles,resolved,common.get('operation_assessments',[]))[0]
             if gap['reason_code']=='no_supported_proposal':

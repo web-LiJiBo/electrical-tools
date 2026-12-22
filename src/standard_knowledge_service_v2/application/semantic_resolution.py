@@ -40,6 +40,50 @@ def _correct_catalog_identity(plan, query, devices):
     plan.normalization_notes.append(f'按原文唯一目录匹配校正设备编号：{old} → {key}')
 
 
+def _local_operation_span(row, operations, query):
+    """Recover a literal operation span only for a duplicated preview footer."""
+    source = row.get('source_text', '')
+    if not source or source in query or len(operations) < 2:
+        return source
+    match = re.search(r'[；;。！？]\s*((?:各项|两项|两条|以上|均|都|分别|独立|仅|只|做|生成)*预览[。！]?)$', source)
+    if not match or not query.endswith(match[1]):
+        return source
+    prefix = source[:match.start()]
+    if (not prefix or query.count(prefix) != 1 or not row.get('target_text')
+            or row['target_text'] not in prefix or source[:match.start()+1] not in query
+            or not any(other is not row and other.get('source_text', '').endswith(match[1])
+                       and other['source_text'] in query for other in operations)):
+        return source
+    return prefix
+
+
+def _merge_step_feedback(operations, query, notes):
+    """Represent an exact success dependency once, as an ordered step."""
+    from .simulation_query import ACTION_NAMES
+    if len(operations) < 2 or any(type(op.get('order')) is not int for op in operations):
+        return
+    steps = sorted(operations, key=lambda op: op['order'])
+    if [op['order'] for op in steps] != list(range(1, len(steps) + 1)):
+        return
+    for prev, row in zip(steps, steps[1:]):
+        proof = row.get('order_evidence') or ''
+        target = prev.get('target_text')
+        action = ACTION_NAMES.get(prev.get('action'))
+        if not target or not action or not proof or proof not in query or prev.get('clarification'):
+            continue
+        for part in list(row.get('condition_evidence', [])):
+            expr = part.get('expression')
+            if (expr not in (target + action + '成功', action + target + '成功')
+                    or expr not in row.get('conditions', [])
+                    or part.get('source_text') not in (proof, expr)
+                    or not proof.startswith(expr + '后')
+                    or not row.get('target_text') or row['target_text'] not in proof[len(expr):]):
+                continue
+            row['conditions'].remove(expr)
+            row['condition_evidence'].remove(part)
+            notes.append('前一步成功反馈由顺序计划校验：' + expr)
+
+
 def normalize_plan(understanding, query, catalog, business_parameters=None, conversation_context=()):
     result = deepcopy(understanding)
     if result.operations is None or result.queries is None:
@@ -79,6 +123,12 @@ def normalize_plan(understanding, query, catalog, business_parameters=None, conv
         if error and not operation.get('clarification'):
             operation['clarification'] = error
     _correct_catalog_identity(result, query, list(catalog.devices.values()))
+    _merge_step_feedback(positive, query, result.normalization_notes)
+    for row in positive:
+        local = _local_operation_span(row, positive, query)
+        if local != row.get('source_text', ''):
+            row['source_text'] = local
+            result.normalization_notes.append('操作引用已定位到原文连续片段，公共预览要求仍按完整问题核对')
     supplied = (business_parameters or {}).get('action_parameters', {})
     supplied = supplied if isinstance(supplied, dict) else {}
     try:

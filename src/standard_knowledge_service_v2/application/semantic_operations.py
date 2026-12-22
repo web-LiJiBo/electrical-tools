@@ -316,6 +316,34 @@ def clarification(base, reason):
     return 'uncertain', data, [], []
 
 
+def reconcile_targets(query, devices, profile, rows, explicit, pinned=()):
+    """Reconcile catalog mentions with proven child bindings, preserving other targets."""
+    required = set(explicit)
+    named_targets = {row.get('device_id') for row in rows} | set(pinned)
+    owner_mentions = set(explicit)
+    spans = _mention_spans(query, devices)
+    owners = {d['device_id'] for d in devices if d['device_type'] == 'transformer'}
+    for row in rows:
+        owner = row.get('owner_id')
+        if not owner or owner not in owner_mentions or owner in named_targets:
+            continue
+        # A second mention can be a separate request about the parent.
+        if sum(key == owner for key, _, _ in spans) != 1:
+            continue
+        source = row.get('source_text', '')
+        if not isinstance(source, str) or (_mentions(source, devices, nested=True) & owners) != {owner}:
+            continue
+        key, error = bind_target(row, query, devices, profile)
+        if error or key == owner or key in owner_mentions:
+            continue
+        role = next((d['device_type'] for d in devices if d['device_id'] == key), '')
+        if role not in _ROLES or not re.search(_ROLES[role], source):
+            continue
+        required.discard(owner)
+        required.add(key)
+    return required
+
+
 def plan_coverage(understanding, query, devices, profile):
     """Cross-check explicit catalog claims and original source coverage."""
     error = request_controls_error(understanding, query)
@@ -335,7 +363,8 @@ def plan_coverage(understanding, query, devices, profile):
         return '正文包含当前场景未登记的设备名称或编号，请核对。'
     # Resolve ownership per occurrence: the owner in "主变1的风机" is
     # descriptive, while "主变1和主变1的风机" asks about two targets.
-    if _explicit_targets(query, devices, profile) - covered:
+    required = reconcile_targets(query, devices, profile, rows, _explicit_targets(query, devices, profile))
+    if required - covered:
         return '语义清单未覆盖正文中的全部明确设备，请补充或核对目标。'
     summary = set(understanding.actions) - {'inspect'}
     planned = {row['action'] for row in understanding.operations}
@@ -544,7 +573,7 @@ def validate_operation_rows(pipeline, request, snapshot, devices, profile, under
             for item in rows:
                 compile_conditions(item.get('conditions', []), runtime.catalog.devices.get(item['device_id'], {}))
         except (ValueError, TypeError) as exc:
-            return blocked(f'执行条件无法安全编译：{exc}')
+            return blocked(str(exc))
         condition_guard = all(item.get('negated') is False for item in rows)
     from ..decomposition.intent_classifier import IntentClassifier
     online = understanding.source == 'model_api'

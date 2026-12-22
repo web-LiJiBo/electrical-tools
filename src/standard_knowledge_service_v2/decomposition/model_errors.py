@@ -12,6 +12,7 @@ MESSAGES = {
     'rate_limited': '模型服务限流，请稍后重试并检查账户用量。',
     'provider_unavailable': '模型服务暂时不可用，请稍后重试。',
     'http_error': '模型接口请求被拒绝，请检查接口和模型配置。',
+    'output_truncated': '模型回答达到长度上限，未采用不完整的结果。请分开提问。',
     'invalid_response': '模型接口返回结构不符合要求，未接受该响应。',
     'invalid_model_output': '模型输出格式、动作或来源引用不合规，已阻止生成指令。',
     'model_error': '模型调用失败，未生成模型建议；请检查运行环境及模型配置。',

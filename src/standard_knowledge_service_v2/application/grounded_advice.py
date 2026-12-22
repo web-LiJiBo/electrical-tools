@@ -10,6 +10,23 @@ from .answer_integrity import invalidate_answer
 from ..knowledge.source_quality import audit_source_quality
 
 
+def _complete_advice(client, prompt, packet, *, combined):
+    """Retry a confirmed output cutoff once, without accepting any partial JSON."""
+    from .request_review_budget import review_completion, review_scope
+    from ..decomposition.model_errors import ModelCallError
+    payload = json.dumps(packet, ensure_ascii=False)
+    with review_scope() as budget:
+        try:
+            if combined:
+                return review_completion(client, prompt, payload, kind='combined')
+            return client.complete(prompt, payload)
+        except ModelCallError as exc:
+            if exc.code != 'output_truncated' or budget.counts.get('truncation'):
+                raise
+        concise = prompt + '\n上次输出超长。只评估实际采用的来源，省略可选建议和重复说明。保留全部任务、原文证据、否定、限制及必填字段，理由各用一句。'
+        return review_completion(client, concise, payload, kind='truncation')
+
+
 def concise_advice_text(summary, suggestions):
     """The answer is a summary; detailed suggestions remain separately visible."""
     text = summary.strip() or '\n'.join(dict.fromkeys(s['text'] for s in suggestions if s.get('text')))
@@ -39,7 +56,7 @@ def _advice_failure(data):
             reason += '\n可核对的原文片段（仅供参考）：“' + excerpt + '”'
     from .request_controls import candidate_requested
     understanding=data.get('decomposition') or {}
-    if candidate_requested(understanding):
+    if candidate_requested(understanding) and code == 'invalid_model_output':
         operations=understanding.get('operations') or []
         keys={(r.get('device_id'),r.get('action'),r.get('order')) for r in operations}
         rows=data.get('advice_parameter_resolution') or []
@@ -90,17 +107,31 @@ class GroundedAdviceService:
             data.setdefault('answer', {})
             data['answer']['text'] = '来源条款：' + str(data.get('selected_rule', {}).get('content', '')) + '\n尚未形成经模型建议与通用设备模板校验的可执行指令。'
         repository = pipeline.retriever.repository
-        ids = [data.get('selected_rule', {}).get('rule_id')]
-        ids += [r['rule_id'] for r in data.get('matching', {}).get('rules', [])]
+        matching = data.get('matching', {})
+        shared = {r['rule_id']: r.get('content') for r in matching.get('rules', [])}
+        ids = [data.get('selected_rule', {}).get('rule_id'), *shared]
+        groups = matching.get('task_sources', [])
+        limit = getattr(getattr(pipeline, 'retrieval_settings', None), 'top_k_rules', 22)
+        if groups:
+            from .task_sources import balanced_ids
+            ids = balanced_ids(groups, ids)
         sources = {}
         for rid in dict.fromkeys(ids):
+            if len(sources) >= limit:
+                if not groups:
+                    break
+                if rid not in shared:
+                    continue
             unit = repository.unit_for_rule(rid) if rid else None
             rule = next((r for r in unit.rules if r.rule_id == rid), None) if unit else None
             if rule and rule.content and not ('仅' in rule.operation and '标题' in rule.operation
                     or rule.operation == '清单缺失' or rule.operation.startswith('保留原始')):
                 sources[rid] = (unit, rule)
-            if len(sources) >= getattr(getattr(pipeline, 'retrieval_settings', None), 'top_k_rules', 22):
-                break
+        if groups and len(sources) > limit:
+            from .task_sources import prioritize_shared
+            operations = data.get('decomposition', {}).get('operations', [])
+            order = prioritize_shared(list(sources), groups, operations, shared, limit)
+            sources = {rid: sources[rid] for rid in order[:limit]}
         if not sources:
             data['advice']['reason_code'] = 'no_sources'
             data['advice']['notice'] = '没有可供梳理的正文来源，不调用建议模型'
@@ -118,7 +149,9 @@ class GroundedAdviceService:
             _withdraw_unverified_formal_answer(data, needs_formal_citation)
             return None
         runtime, snapshot, devices, profiles, context_error = advice_context(pipeline, request,
-            entities=understanding.get('entities', []), multiple=True)
+            entities=understanding.get('entities', []), multiple=True,
+            tasks=[row for section in ('operations', 'queries', 'prohibitions')
+                   for row in understanding.get(section) or []])
         devices = devices or []
         device = devices[0] if len(devices) == 1 else None
         profile = profiles.get(device['device_id'], {}) if device else {}
@@ -148,6 +181,11 @@ class GroundedAdviceService:
                                'source_quality': {key: value for key, value in quality[rid].items()
                                                   if key not in ('source_text', 'source_location')}}
                               for rid, (u, r) in sources.items()]}
+        if groups:
+            packet['task_sources'] = [
+                dict(operation_indices=g['operation_indices'],
+                     rule_ids=[rid for rid in g['rule_ids'] if rid in sources])
+                for g in groups]
         if packet['instruction_requested']:
             groups = getattr(getattr(runtime, 'catalog', None), 'scenarios', {}).get('all_devices', {}).get('groups', {})
             groups = list(groups.values()) if isinstance(groups, dict) else groups
@@ -179,11 +217,7 @@ class GroundedAdviceService:
             packet['operation_review_request'] = review_context
             data['operation_review'] = {'status': 'failed', 'reason': '操作语义复核尚未完成。', 'reason_code': 'not_completed'}
         try:
-            if review_context is not None:
-                from .request_review_budget import review_completion
-                raw = review_completion(self.client, prompt, json.dumps(packet, ensure_ascii=False), kind='combined')
-            else:
-                raw = self.client.complete(prompt, json.dumps(packet, ensure_ascii=False))
+            raw = _complete_advice(self.client, prompt, packet, combined=review_context is not None)
         except Exception as exc:
             # Do not echo provider responses, exception text or secrets to users/audits.
             code = model_error_code(exc)

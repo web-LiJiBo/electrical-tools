@@ -248,8 +248,11 @@ def run(out):
         row.update(model_calls=len(calls)-first,seconds=round(time.monotonic()-started,3))
         save(out/f'{active}.json',row);results.append(row);save(out/'results.json',results)
         print(json.dumps(dict(id=active,auto_passed=row['auto_passed'],failed_checks=[k for k,v in row.get('checks',{}).items() if not v],calls=row['model_calls'],seconds=row['seconds'],answer=row.get('response',{}).get('data',{}).get('answer',{}).get('text','')),ensure_ascii=False),flush=True)
-    from reference_equivalence import score_folder
-    save(out/'reference_scores.json', score_folder(out))
+    from reference_equivalence import score_folder, summarize
+    scores = score_folder(out)
+    save(out/'reference_scores.json', scores)
+    if all('candidate_hit' in row for row in scores):
+        save(out/'reference_summary.json', summarize(scores))
     save(out/'run_summary.json',dict(completed=len(results),model_calls=len(calls),automatic_pass=sum(r['auto_passed'] for r in results),semantic_review='pending',seal_verified=all(hashlib.sha256((out/n).read_bytes()).hexdigest()==h for n,h in seal['files'].items())))
 
 

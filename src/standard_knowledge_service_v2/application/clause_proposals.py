@@ -4,6 +4,48 @@ import json
 import re
 
 
+class UnsupportedExcerpt(ValueError):
+    """The cited words do not establish the proposed action or state."""
+
+
+# Screen clear direction errors only. Device scope, custom actions and complex
+# conditions are judged against each item's excerpts in the operation review.
+_DIRECTIONS = {
+    'start': r'启动|起动|开启|开机|开动|投运|投入|运转|(?<!额定)运行(?!时间|记录|油泵|参数|数据)',
+    'stop': r'停止|停机|停运|停用|退出运行|关闭|切除|停转|停泵',
+    'open': r'分闸|拉开|断开|跳闸|开断|分位',
+    'close': r'合闸|合上|闭合|合位|接通',
+    'runback_power': r'回降|降功率|降低功率|功率下调|下调功率|削减功率',
+    'alarm': r'报警|告警|发出警报|发出.*?信号',
+}
+_NEGATED = re.compile(r'(?:不得|禁止|严禁|不应|不宜|不能|不可|不允许|无需|不必|不准|未|勿|不)(?:再|直接|立即|进行|执行|发出|发|强制|自动|手动|将|投入|该|冷却|油泵|风机|断路器|设备)*$')
+
+
+def verify_excerpt(action, required, quotes, sources):
+    direction = action
+    if required and required['field'] == 'state.running' and type(required['value']) is bool:
+        direction = 'start' if required['value'] else 'stop'
+    pattern = _DIRECTIONS.get(direction)
+    if not pattern:
+        return
+    for row in quotes:
+        unit, rule = sources[row['rule_id']]
+        excerpt = re.sub(r'\s+', '', row['quote'])
+        # Inspect the original prefix too: quoting only “启动” from “不得启动”
+        # must not turn a prohibition into a positive requirement.
+        original = (getattr(unit, 'metadata', {}) or {}).get('source', {}).get('source_text', '')
+        for text in (original, rule.content):
+            text = re.sub(r'\s+', '', text or '')
+            if excerpt not in text:
+                continue
+            for occurrence in re.finditer(re.escape(excerpt), text):
+                for match in re.compile(pattern).finditer(text, occurrence.start(), occurrence.end()):
+                    if not _NEGATED.search(text[:match.start()]):
+                        return
+            break
+    raise UnsupportedExcerpt('引用片段未明确支持该操作方向或所需状态，请核对条款中的操作要求。')
+
+
 def state_claim(support, template):
     """Accept a unique explicit boolean assignment in earlier model responses."""
     if 'required_state' in support:
@@ -71,6 +113,14 @@ def validate_batch(raw, sources, action_templates, validate_single):
                 raise ValueError('操作支持片段须逐字来自所引用条款')
             cited.add(quote['rule_id'])
         if cited != set(clean['rule_ids']): raise ValueError('每项操作引用均须有支持片段')
+        if allowed is not None:
+            state_refs = state_ids.intersection(cited)
+            if state_refs:
+                for rid in state_refs:
+                    verify_excerpt(clean['action'], support['required_state'],
+                                   [q for q in support['quotes'] if q['rule_id'] == rid], sources)
+            else:
+                verify_excerpt(clean['action'], None, support['quotes'], sources)
         identity = proposal_identity(checked)
         if identity in seen: raise ValueError('重复操作建议')
         seen.add(identity)

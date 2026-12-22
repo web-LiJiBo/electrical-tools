@@ -133,3 +133,26 @@ def test_bad_assessment_never_licenses_its_draft():
         op['order'] = i + 1
     with pytest.raises(ValueError):
         validate(raw, sources, ops, profiles)
+
+
+@pytest.mark.parametrize('excerpt', ['放电量不大于100pC', '额定运行油泵', '停止油泵', '启动备用泵'])
+def test_literal_but_unsupported_state_only_rejects_affected_item(excerpt):
+    raw, sources, ops, profiles = fixture()
+    sources['r'][1].content = '所有额定运行油泵应启动，放电量不大于100pC。试验后停止油泵。不得启动备用泵。'
+    raw['support_assessments'][0]['support_kind'] = 'required_state'
+    for item in raw['instructions']:
+        profiles[item['device_id']]['start']['simulation_effects'] = {'state': {'running': True}}
+        item['support']['required_state'] = {'field': 'state.running', 'value': True}
+        item['support']['quotes'][0]['quote'] = '所有额定运行油泵应启动'
+    raw['instructions'][1]['support']['quotes'][0]['quote'] = excerpt
+    checked = validate(raw, sources, ops, profiles)
+    assert [i['device_id'] for i in checked['instructions']] == ['SIM-A']
+    assert checked['rejected_instructions'][0]['reason_code'] == 'source_not_supporting'
+
+
+def test_direct_action_requires_more_than_trigger():
+    raw, sources, ops, profiles = fixture()
+    raw['instructions'][1]['support']['quotes'][0]['quote'] = '保护动作后'
+    checked = validate(raw, sources, ops, profiles)
+    assert [i['device_id'] for i in checked['instructions']] == ['SIM-A']
+    assert checked['rejected_instructions'][0]['reason_code'] == 'source_not_supporting'

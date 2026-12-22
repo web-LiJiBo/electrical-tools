@@ -11,12 +11,16 @@ def parameter_context(query, parameters, understanding, devices, profiles):
     except ValueError as exc:
         bindings=[{} for _ in operations]
         binding_error=str(exc)
+    scoped = bool(operations) and all(op.get('action') in profiles.get(
+        op.get('device_id'), {}).get('actions', {}) for op in operations)
     for device in devices:
         for action, template in profiles[device['device_id']].get('actions', {}).items():
             if not template.get('parameter'):
                 continue
             matching=[(op, bindings[index]) for index,op in enumerate(operations)
                       if op.get('device_id')==device['device_id'] and op.get('action')==action]
+            if scoped and not matching:
+                continue
             for op, supplied in matching or [({}, {})]:
                 text=op.get('source_text') or query
                 values, sources, reason=resolve_operation_parameters(text, template, op.get('parameters', {}),

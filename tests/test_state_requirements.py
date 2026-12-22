@@ -65,6 +65,8 @@ def test_equivalence_needs_both_groups_and_adopted_evidence():
           for g,k in zip([a,b],ids)]
     data=dict(advice=dict(rule_ids=ids, operation_assessments=rows, instructions=[deepcopy(rows[0])],
         sources=[dict(rule_id=k,source_text=g['excerpt']) for g,k in zip([a,b],ids)]))
+    data['advice']['instructions'][0]['support'] = dict(quotes=[dict(rule_id=ids[0], quote=a['excerpt'])])
+    data['advice']['support_assessments'] = [dict(rule_id=ids[1], supports_answer=True, condition_quotes=[b['excerpt']])]
     assert reference_check(case,data,policy)['passed']
     for name in ['missing','text','device','decision','candidate_only']:
         c=deepcopy(data)

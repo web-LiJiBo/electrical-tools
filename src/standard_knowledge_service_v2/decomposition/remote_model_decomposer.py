@@ -196,6 +196,8 @@ class RemoteModelDecomposer:
                     raise ModelCallError(code) from exc
         try:
             finish = payload['choices'][0].get('finish_reason')
+            if finish == 'length':
+                raise ModelCallError('output_truncated')
             if finish is not None and finish != 'stop':
                 raise ValueError('incomplete model response')
             content = payload["choices"][0]["message"]["content"]

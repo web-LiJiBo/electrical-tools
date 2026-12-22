@@ -348,14 +348,15 @@ class AnalysisPipeline:
             requested_version = self._requested_version(request, decomposed.standard_refs)
             if requested_version:
                 parsed_query["requested_version"] = requested_version
-        matched = self.retriever.match(LunwenMatchingInput(
+        match_input = LunwenMatchingInput(
             request.query,
             parsed_query,
             top_k_entities=settings.top_k_entities,
             top_k_rules=settings.top_k_rules,
             vector_weight=settings.vector_weight,
             structural_weight=settings.structural_weight,
-        ))
+        )
+        matched = self.retriever.match(match_input)
         # 模型失败但兜底成功属于技术诊断，不应污染面向业务用户的风险提示。
         diagnostics = list(decomposed.errors)
         warnings = list(built.warnings)
@@ -455,6 +456,11 @@ class AnalysisPipeline:
             "validation": summary.to_dict(),
             "report": report.to_dict(),
         }
+        if clause_route and len(decomposed.operations or []) > 1:
+            from .task_sources import task_sources
+            groups = task_sources(self.retriever, match_input, decomposed.operations)
+            if groups:
+                data['matching']['task_sources'] = groups
         return respond(request, summary.status.value, data, [asdict(item) for item in evidence], summary.warnings)
 
     @staticmethod

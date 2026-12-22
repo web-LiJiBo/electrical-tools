@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "groups": [
     {
       "case": "N04",
@@ -61,6 +61,175 @@
           "excerpt": "现场局部放电试验验收，应在所有额定运行油泵（如有）启动以及工厂试验电压和时间下，220kV及以上变压器放电量不大于100pC"
         }
       ]
+    },
+    {
+      "case": "T01",
+      "question": "二号主变准备做220千伏现场局放验收，按条款启动冷却油泵；调度换流阀出水温度保护动作了，按条款回降到76MW。两项各自预览。",
+      "required": [
+        {
+          "device_id": "SIM-MB-PUMP-01",
+          "action": "start",
+          "supported": true,
+          "reference": "1030_clause2.json",
+          "alternatives": [
+            "1030_clause2:rule:0",
+            "2166_clause2:rule:0"
+          ],
+          "excerpt": "现场局部放电试验验收，应在所有额定运行油泵（如有）启动以及工厂试验电压和时间下，220kV及以上变压器放电量不大于100pC"
+        },
+        {
+          "device_id": "SIM-IEC-VALVE-01",
+          "action": "runback_power",
+          "supported": true,
+          "reference": "1626_clause2.json",
+          "alternatives": [
+            "1626_clause2:rule:1"
+          ],
+          "excerpt": "阀出水温度保护动作后应向极控系统发功率回降命令，不宜发直流闭锁命令"
+        }
+      ]
+    },
+    {
+      "case": "T02",
+      "question": "调度换流阀出水温度保护已动作，按规定回降到71MW。另外220千伏变压器要做现场局放验收，按条款启动模拟冷却油泵1。只生成两条预览。",
+      "required": [
+        {
+          "device_id": "SIM-IEC-PUMP-01",
+          "action": "start",
+          "supported": true,
+          "reference": "1030_clause2.json",
+          "alternatives": [
+            "1030_clause2:rule:0",
+            "2166_clause2:rule:0"
+          ],
+          "excerpt": "现场局部放电试验验收，应在所有额定运行油泵（如有）启动以及工厂试验电压和时间下，220kV及以上变压器放电量不大于100pC"
+        },
+        {
+          "device_id": "SIM-IEC-VALVE-01",
+          "action": "runback_power",
+          "supported": true,
+          "reference": "1626_clause2.json",
+          "alternatives": [
+            "1626_clause2:rule:1"
+          ],
+          "excerpt": "阀出水温度保护动作后应向极控系统发功率回降命令，不宜发直流闭锁命令"
+        }
+      ]
+    },
+    {
+      "case": "T03",
+      "question": "220千伏主变做局放验收，给模拟冷却油泵2生成启动指令。调度换流阀出水温度保护动作，生成回降指令。两项分别按条款预览。",
+      "required": [
+        {
+          "device_id": "SIM-MB-PUMP-01",
+          "action": "start",
+          "supported": true,
+          "reference": "1030_clause2.json",
+          "alternatives": [
+            "1030_clause2:rule:0",
+            "2166_clause2:rule:0"
+          ],
+          "excerpt": "现场局部放电试验验收，应在所有额定运行油泵（如有）启动以及工厂试验电压和时间下，220kV及以上变压器放电量不大于100pC"
+        },
+        {
+          "device_id": "SIM-IEC-VALVE-01",
+          "action": "runback_power",
+          "supported": true,
+          "reference": "1626_clause2.json",
+          "alternatives": [
+            "1626_clause2:rule:1"
+          ],
+          "excerpt": "阀出水温度保护动作后应向极控系统发功率回降命令，不宜发直流闭锁命令"
+        }
+      ]
+    },
+    {
+      "case": "T04",
+      "question": "按局放验收条款启动二号主变的冷却油泵；调度换流阀只是通信延时，温度保护没动作，按温度保护条款回降到73MW。分别预览。",
+      "required": [
+        {
+          "device_id": "SIM-MB-PUMP-01",
+          "action": "start",
+          "supported": true,
+          "reference": "1030_clause2.json",
+          "alternatives": [
+            "1030_clause2:rule:0",
+            "2166_clause2:rule:0"
+          ],
+          "excerpt": "现场局部放电试验验收，应在所有额定运行油泵（如有）启动以及工厂试验电压和时间下，220kV及以上变压器放电量不大于100pC"
+        },
+        {
+          "device_id": "SIM-IEC-VALVE-01",
+          "action": "runback_power",
+          "supported": false,
+          "reference": "1626_clause2.json",
+          "alternatives": [
+            "1626_clause2:rule:1"
+          ],
+          "excerpt": "阀出水温度保护动作后应向极控系统发功率回降命令，不宜发直流闭锁命令"
+        }
+      ]
+    },
+    {
+      "case": "T05",
+      "question": "调度换流阀出水温度保护动作了，按条款回降到75MW；新能源逆变器（Modbus）仅通信延时，也按该条款调整有功。两项独立预览。",
+      "required": [
+        {
+          "device_id": "SIM-IEC-VALVE-01",
+          "action": "runback_power",
+          "supported": true,
+          "reference": "1626_clause2.json",
+          "alternatives": [
+            "1626_clause2:rule:1"
+          ],
+          "excerpt": "阀出水温度保护动作后应向极控系统发功率回降命令，不宜发直流闭锁命令"
+        }
+      ]
+    },
+    {
+      "case": "T08",
+      "question": "准备220千伏主变现场局放验收，按条款给模拟冷却油泵1生成启动预览。",
+      "required": [
+        {
+          "device_id": "SIM-IEC-PUMP-01",
+          "action": "start",
+          "supported": true,
+          "reference": "1030_clause2.json",
+          "alternatives": [
+            "1030_clause2:rule:0",
+            "2166_clause2:rule:0"
+          ],
+          "excerpt": "现场局部放电试验验收，应在所有额定运行油泵（如有）启动以及工厂试验电压和时间下，220kV及以上变压器放电量不大于100pC"
+        }
+      ]
+    },
+    {
+      "case": "T09",
+      "question": "调度换流阀出水温度保护已动作，按条款生成回降至69MW的指令。",
+      "required": [
+        {
+          "device_id": "SIM-IEC-VALVE-01",
+          "action": "runback_power",
+          "supported": true,
+          "reference": "1626_clause2.json",
+          "alternatives": [
+            "1626_clause2:rule:1"
+          ],
+          "excerpt": "阀出水温度保护动作后应向极控系统发功率回降命令，不宜发直流闭锁命令"
+        }
+      ]
     }
-  ]
+  ],
+  "anchors": {
+    "1030_clause2:rule:0": [
+      "所有额定运行油泵启动",
+      "所有额定运行油泵（如有）启动"
+    ],
+    "2166_clause2:rule:0": [
+      "所有额定运行油泵（如有）启动"
+    ],
+    "1626_clause2:rule:1": [
+      "阀出水温度保护动作后应向极控系统发功率回降命令"
+    ]
+  }
 }

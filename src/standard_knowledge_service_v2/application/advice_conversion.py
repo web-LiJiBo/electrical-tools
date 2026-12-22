@@ -8,7 +8,7 @@ from .simulation_access import default_session, simulation_runtime, view_snapsho
 from .simulation_query import _targets
 
 
-def advice_context(pipeline, request, *, entities=(), multiple=False):
+def advice_context(pipeline, request, *, entities=(), multiple=False, tasks=()):
     runtime = simulation_runtime(pipeline)
     explicit_session = request.parameters.get('simulation_session_id')
     try:
@@ -34,6 +34,12 @@ def advice_context(pipeline, request, *, entities=(), multiple=False):
         outside = {key for key, start, end in catalog_spans(request.query, list(runtime.catalog.devices.values()))
                    if key not in current_ids
                    and not any(left <= start and end <= right for _, left, right in visible_spans)}
+        if tasks:
+            from .semantic_operations import reconcile_targets
+            extra = parameters.get('device_ids')
+            pinned = [parameters.get('device_id'), *(extra if isinstance(extra, list) else [])]
+            ids = reconcile_targets(request.query, devices, scenario, tasks, ids,
+                                    (key.upper() for key in pinned if isinstance(key, str)))
         ids = sorted(set(ids) | outside)
     except ValueError:
         return runtime, snapshot, None, {}, '设备编号格式无效'

@@ -31,18 +31,19 @@ def _assignment_scope(constraint, query, devices):
     condition = constraint.get('condition')
     if not isinstance(constraint.get('parameter'), str) or condition not in (None, '') and not isinstance(condition, str):
         return False
-    candidates = devices if not condition else [device for device in devices
-        if isinstance(condition, str) and condition.casefold() in {alias.casefold() for alias in
-            [device['device_id'], device.get('display_name', ''), *device.get('aliases', [])] if alias}]
-    if not any(matches_action_parameter(constraint.get('parameter'), template.get('parameter'))
-               for device in candidates for template in device.get('actions', {}).values()):
-        return False
-    if not condition:
-        return True
-    if not isinstance(condition, str) or condition not in query:
-        return False
-    return condition.casefold() in {alias.casefold() for device in devices
-        for alias in [device['device_id'], device.get('display_name', ''), *device.get('aliases', [])] if alias}
+    candidates = devices
+    if condition:
+        from ..decomposition.evidence import catalog_spans, reference_text
+        label = reference_text(condition)
+        if not label or label not in reference_text(query):
+            return False
+        ids = {key for key, left, right in catalog_spans(condition, devices)
+               if left == 0 and right == len(label)}
+        if len(ids) != 1:
+            return False
+        candidates = [device for device in devices if device['device_id'] in ids]
+    return any(matches_action_parameter(constraint.get('parameter'), template.get('parameter'))
+               for device in candidates for template in device.get('actions', {}).values())
 
 
 def _conflict(rows, runtime):
