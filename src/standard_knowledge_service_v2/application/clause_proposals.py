@@ -4,6 +4,32 @@ import json
 import re
 
 
+def state_claim(support, template):
+    """Accept a unique explicit boolean assignment in earlier model responses."""
+    if 'required_state' in support:
+        return support['required_state']
+    claims = re.findall(r'(?<![A-Za-z0-9_.!<>])((?:state\.|runtime_facts\.)?[a-zA-Z_]\w*?)\s*={1,2}\s*(true|false)(?![a-zA-Z0-9_])',
+                        support['reason'], re.ASCII | re.I)
+    if len(claims) != 1:
+        return None
+    name, value = claims[0]
+    paths = [section + '.' + key for section, fields in template.get('simulation_effects', {}).items()
+             if isinstance(fields, dict) for key in fields if name in (key, section + '.' + key)]
+    if len(paths) == 1:
+        return {'field': paths[0], 'value': value.lower() == 'true'}
+
+
+def verify_state_effect(required, template):
+    from .state_requirements import effect_matches
+    if not effect_matches(template, required):
+        raise ValueError('动作效果与条款所需状态不一致')
+
+
+def proposal_identity(item):
+    return (item['device_id'], item['action'], json.dumps(item['parameters'], sort_keys=True),
+            (item.get('operation') or {}).get('order'))
+
+
 def validate_batch(raw, sources, action_templates, validate_single):
     items = raw.get('instructions')
     if not isinstance(items, list) or len(items) > 8 or 'instruction' in raw:
@@ -17,7 +43,7 @@ def validate_batch(raw, sources, action_templates, validate_single):
     for item in items:
         if not isinstance(item, dict): raise ValueError('instruction')
         support = item.get('support')
-        if (not isinstance(support, dict) or set(support) != {'reason', 'quotes'}
+        if (not isinstance(support, dict) or set(support) - {'required_state'} != {'reason', 'quotes'}
                 or not isinstance(support['reason'], str) or not support['reason'].strip()
                 or len(support['reason']) > 1000 or not isinstance(support['quotes'], list)
                 or not 1 <= len(support['quotes']) <= 8):
@@ -27,6 +53,13 @@ def validate_batch(raw, sources, action_templates, validate_single):
         if action_templates is not None and any(str(k).startswith('SIM-') for k in action_templates):
             allowed = action_templates.get(clean.get('device_id'), {})
         checked = validate_single({**common, 'instruction': clean}, sources, allowed)['instruction']
+        state_ids = {s['rule_id'] for s in common.get('support_assessments', [])
+                     if s.get('support_kind') == 'required_state'}
+        if state_ids.intersection(clean['rule_ids']) and allowed is not None:
+            template = allowed[clean['action']]
+            required = state_claim(support, template)
+            verify_state_effect(required, template)
+            support = {**support, 'required_state': required}
         cited = set()
         for quote in support['quotes']:
             if (not isinstance(quote, dict) or set(quote) != {'rule_id', 'quote'}
@@ -38,8 +71,7 @@ def validate_batch(raw, sources, action_templates, validate_single):
                 raise ValueError('操作支持片段须逐字来自所引用条款')
             cited.add(quote['rule_id'])
         if cited != set(clean['rule_ids']): raise ValueError('每项操作引用均须有支持片段')
-        identity = (checked['device_id'], checked['action'], json.dumps(checked['parameters'], sort_keys=True),
-                    (checked.get('operation') or {}).get('order'))
+        identity = proposal_identity(checked)
         if identity in seen: raise ValueError('重复操作建议')
         seen.add(identity)
         result.append({**checked, 'support': deepcopy(support)})

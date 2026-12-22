@@ -139,6 +139,10 @@ def collect_inputs(profiles, facts, business, query, scenario=None):
             from ..application.semantic_operations import bind_target, _mentions, _explicit_targets
             devices = list(profiles.values())
             evidence = source_text
+            scope = fact.get('_identity_scope')
+            if (scope and scope in query and source_text in scope and not _mentions(source_text, devices)
+                    and _explicit_targets(scope, devices, scenario or {}) == {device_id}):
+                evidence = scope
             if not _mentions(evidence, devices) and _explicit_targets(query, devices, scenario or {}) == {device_id}:
                 evidence = query
             same_type = {key for key in _mentions(evidence, devices)

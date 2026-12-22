@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass
 from urllib.request import Request, urlopen
 
@@ -12,6 +13,19 @@ from .fallback import RawTextFallback
 from .model_errors import ModelCallError, model_error_code
 from .models import DecompositionResult, MissingField
 from .normalizer import DomainTermNormalizer
+
+
+def _source_only(identifier, query):
+    """A data channel alone does not restrict the requested normative standard."""
+    code = re.sub(r'[\s-]', '', identifier).lower()
+    patterns = {'iec61850': r'iec[\s-]*61850', 'modbus': 'modbus'}
+    if code not in patterns:
+        return False
+    mentions = list(re.finditer(patterns[code] + r'(?![a-z0-9-])', query, re.I))
+    return bool(mentions) and all(
+        re.search(r'(?:数据来源|数据源|通信协议|通讯协议|采集协议)\s*(?:为|是|[:：])?\s*$', query[:m.start()])
+        and re.match(r'\s*(?:协议)?\s*(?:[。；;，,、？?]|$)', query[m.end():])
+        for m in mentions)
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,7 +108,8 @@ class RemoteModelDecomposer:
                 entities=output.entities,
                 actions=output.actions,
                 constraints=output.constraints,
-                standard_refs=output.standard_refs,
+                standard_refs=[ref for ref in output.standard_refs
+                               if ref.get('version') or not _source_only(str(ref.get('standard_id', '')), query)],
                 scenario=output.scenario,
                 keywords=output.keywords,
                 confidence=output.confidence,
@@ -168,13 +183,17 @@ class RemoteModelDecomposer:
             },
             method="POST",
         )
-        try:
-            with urlopen(request, timeout=self.config.timeout_seconds) as response:
-                payload = json.loads(response.read().decode("utf-8"))
-        except (ValueError, UnicodeError) as exc:
-            raise ModelCallError("invalid_response") from exc
-        except Exception as exc:
-            raise ModelCallError(model_error_code(exc)) from exc
+        for attempt in range(2):
+            try:
+                with urlopen(request, timeout=self.config.timeout_seconds) as response:
+                    payload = json.loads(response.read().decode("utf-8"))
+                break
+            except (ValueError, UnicodeError) as exc:
+                raise ModelCallError("invalid_response") from exc
+            except Exception as exc:
+                code = model_error_code(exc)
+                if attempt or code != "network_timeout":
+                    raise ModelCallError(code) from exc
         try:
             finish = payload['choices'][0].get('finish_reason')
             if finish is not None and finish != 'stop':

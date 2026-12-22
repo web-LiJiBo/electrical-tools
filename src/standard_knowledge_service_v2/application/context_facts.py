@@ -3,10 +3,71 @@ import re
 from copy import deepcopy
 
 
+def scoped_inputs(profiles, understanding, business, query, scenario):
+    """Reuse literal task scope for identity only, not for number/unit evidence."""
+    from .semantic_operations import _explicit_targets, _mentions, bind_target
+    from .advice_outcomes import independent
+    from ..instruction_engine.simulation_inputs import collect_inputs
+    if not any(f.get('usage') == 'current' for f in understanding.context_facts):
+        return collect_inputs(profiles, understanding.context_facts, business, query, scenario)
+    devices = list(profiles.values())
+    ops = understanding.operations or []
+    tasks = [*ops, *(understanding.queries or [])]
+    scopes = {}
+    for task in tasks:
+        text = task.get('source_text', '')
+        key = task.get('device_id')
+        if (key in profiles and text and query.count(text) == 1
+                and _explicit_targets(text, devices, scenario) == {key}
+                and not bind_target(task, query, devices, scenario)[1]):
+            scopes[text] = key
+    facts = deepcopy(understanding.context_facts)
+    local = set()
+    for fact in facts:
+        fact.pop('_identity_scope', None)
+        source = fact.get('source_text', '')
+        if not source or query.count(source) != 1:
+            continue
+        matches = [t for t in tasks if source in t.get('source_text', '')]
+        if len(matches) != 1:
+            continue
+        text = matches[0]['source_text']
+        if scopes.get(text) != fact.get('device_id') or text not in scopes:
+            continue
+        local.add(id(fact))
+        if not _mentions(source, devices):
+            fact['_identity_scope'] = text
+    try:
+        return collect_inputs(profiles, facts, business, query, scenario)
+    except ValueError:
+        # Split only after a failure. Shared inputs and dependent steps remain atomic.
+        if (len(ops) < 2 or not independent(ops) or business or understanding.queries
+                or len({op.get('device_id') for op in ops}) != len(ops)
+                or any(op.get('conditions') or op.get('clarification') or op.get('negated') for op in ops)
+                or any(id(f) not in local for f in facts if f.get('usage') == 'current')):
+            raise
+        updates, skipped, failures = [], [], []
+        for op in ops:
+            key = op['device_id']
+            group = [f for f in facts if f.get('device_id') == key]
+            try:
+                accepted, ignored = collect_inputs(profiles, group, {}, query, scenario)
+            except ValueError as exc:
+                failures.append((op, str(exc)))
+                continue
+            updates.extend(accepted)
+            skipped.extend(ignored)
+        if not failures or len(failures) == len(ops):
+            raise
+        for op, reason in failures:
+            op.update(clarification=reason, clarification_kind='state_unresolved')
+            skipped.append(dict(device_id=op['device_id'], status='blocked_input', reason=reason))
+        return updates, skipped
+
+
 def apply_user_inputs(pipeline, request, understanding):
     """Resolve the whole input set first; never partially apply conflicting values."""
     from .simulation_access import simulation_runtime, default_session, view_snapshot
-    from ..instruction_engine.simulation_inputs import collect_inputs
     runtime = simulation_runtime(pipeline)
     sid = request.parameters.get('simulation_session_id')
     snapshot = runtime.snapshot(sid) if sid else default_session(pipeline)
@@ -40,7 +101,7 @@ def apply_user_inputs(pipeline, request, understanding):
                 operation['parameters'], values, operation, device)
             if reason:
                 raise ValueError(reason)
-    updates, skipped = collect_inputs(profiles, understanding.context_facts,
+    updates, skipped = scoped_inputs(profiles, understanding,
         request.parameters.get('device_facts', {}), request.query,
         runtime.catalog.scenarios.get(snapshot.get('scenario_id'), {}))
     pending = [row for row in skipped if row.get('status') == 'unresolved_current']

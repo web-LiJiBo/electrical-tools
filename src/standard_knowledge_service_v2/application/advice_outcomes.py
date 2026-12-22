@@ -35,6 +35,8 @@ def independent(operations):
         if op.get('order') is not None or op.get('order_evidence'):
             return False
         evidence=op.get('condition_evidence') or []
+        if not isinstance(evidence, list) or any(not isinstance(e, dict) for e in evidence):
+            return False
         if op.get('conditions') and not evidence:
             return False
         local={e.get('source_text') for e in evidence if e.get('source_text')}
@@ -114,8 +116,11 @@ def validate_candidates(raw, sources, profiles, resolved, operations, validate):
         else:
             base['generation_issues']=deepcopy(rejected)
         base['rejected_instructions']=rejected
-    if accepted:
-        # Retain cross-item duplicate detection after checking items separately.
-        validate({**common,'instructions':accepted},sources,profiles)
+    if len(accepted) > 1:
+        # Per-item citations and parameters are already checked. Only identity
+        # uniqueness depends on the complete list after parameter resolution.
+        from .clause_proposals import proposal_identity
+        if len({proposal_identity(item) for item in accepted}) != len(accepted):
+            raise ValueError('重复操作建议')
     base.update(instructions=accepted,instruction=accepted[0] if len(accepted)==1 else None)
     return base

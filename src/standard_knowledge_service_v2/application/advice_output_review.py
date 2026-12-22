@@ -34,6 +34,14 @@ def _operations(raw):
 def _unchanged(original, revised, allowed):
     if isinstance(original.get('answer_supported'),bool) and revised.get('answer_supported') is not original['answer_supported']:
         return False
+    # Evidence repair may correct a quote, never the requested state or its applicability.
+    def states(data):
+        rows = data.get('state_requirements', [])
+        if not isinstance(rows, list):
+            return rows
+        return [{k:v for k,v in row.items() if k != 'quote'} if isinstance(row,dict) else row for row in rows]
+    if not _same_json(states(original), states(revised)):
+        return False
     if not _same_json(_operations(original), _operations(revised)):
         return False
     known = set(original.get('rule_ids') or []) & allowed

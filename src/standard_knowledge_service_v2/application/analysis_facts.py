@@ -41,7 +41,17 @@ def verify_analysis_facts(facts, query):
         kind='boolean' if type(value) is bool else 'integer' if type(value) is int else 'number' if type(value) is float else 'enum'
         if kind=='enum' and compact(value) != compact(fact.get('value_text', value)):
             raise ValueError('分析取值与原文值不一致')
-        verify_fact_value(fact,dict(device_id='',aliases=[]),dict(type=kind,unit=fact.get('unit','')),normalize_analysis_value)
+        # Verify the complete number + unit against the question before filling a blank.
+        candidate = fact
+        literal_unit = fact.get('unit_text')
+        if kind in ('number', 'integer') and not fact.get('unit') and literal_unit:
+            token = re.escape(compact(fact.get('value_text', value)))
+            observations = re.findall(r'(?<![\d.])' + token + r'(?![\d.])', compact(fact['source_text']))
+            if len(observations) == 1:
+                candidate = {**fact, 'unit': literal_unit}
+        verify_fact_value(candidate,dict(device_id='',aliases=[]),dict(type=kind,unit=candidate.get('unit','')),normalize_analysis_value)
+        if candidate is not fact:
+            fact['unit'] = candidate['unit']
 
 
 def uses_analytical_knowledge(understanding):

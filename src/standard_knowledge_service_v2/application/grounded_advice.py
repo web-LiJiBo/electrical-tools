@@ -148,6 +148,11 @@ class GroundedAdviceService:
                                'source_quality': {key: value for key, value in quality[rid].items()
                                                   if key not in ('source_text', 'source_location')}}
                               for rid, (u, r) in sources.items()]}
+        if packet['instruction_requested']:
+            groups = getattr(getattr(runtime, 'catalog', None), 'scenarios', {}).get('all_devices', {}).get('groups', {})
+            groups = list(groups.values()) if isinstance(groups, dict) else groups
+            from .state_requirements import state_targets
+            packet['state_targets'] = state_targets(understanding.get('operations') or [], profiles, groups)
         prompt = PROMPT
         structured = (request.parameters.get('structured_assessment') is True
                       and not packet['instruction_requested'] and not understanding.get('operations'))
@@ -202,6 +207,10 @@ class GroundedAdviceService:
                 if parsed.get('instruction') is not None or parsed.get('instructions'):
                     raise ValueError('Combined review must not propose executable replacements')
             def validate_output(parsed):
+                from .advice_evidence import restore_diagnostic_quotes
+                from .state_requirements import bind_state_requirements
+                state_checks = bind_state_requirements(parsed, packet, profiles)
+                restore_diagnostic_quotes(parsed, packet['clauses'])
                 checks, text = [], ''
                 if packet['analysis_intervals']:
                     from .analysis_intervals import prepare_numeric_advice
@@ -211,12 +220,17 @@ class GroundedAdviceService:
                 from .advice_outcomes import validate_candidates
                 advice = validate_candidates(parsed, sources, {key: p['actions'] for key, p in profiles.items()},
                     packet['resolved_parameters'],understanding.get('operations',[]),self._validate)
+                if state_checks:
+                    advice['state_matches'] = state_checks
                 if packet['analysis_intervals']:
                     advice['numeric_checks'] = checks
                     if text and advice['answer_supported'] and not structured:
                         advice['model_summary'] = advice['summary']
                         advice['summary'] = text
                 from .advice_evidence import UnsupportedCondition, check_claims
+                if not packet['instruction_requested'] and not understanding.get('operations'):
+                    from .advice_evidence import separate_conditions
+                    separate_conditions(advice, packet['clauses'])
                 try:
                     check_claims(advice, packet['clauses'], request.query)
                 except UnsupportedCondition:
@@ -244,7 +258,8 @@ class GroundedAdviceService:
                 before_drafts = deepcopy(drafts)
                 drafts, report = review_drafts(self.client, request.query,
                     request.parameters.get('action_parameters', {}), drafts, profiles,
-                    reserve=1, catalog=list(runtime.catalog.devices.values()))
+                    reserve=1, catalog=list(runtime.catalog.devices.values()),
+                    scenario=getattr(runtime.catalog, 'scenarios', {}).get('all_devices'))
                 data['draft_consistency'] = report
                 if report['failed_indexes']:
                     from .advice_outcomes import independent, issue
@@ -350,6 +365,7 @@ class GroundedAdviceService:
             rows=raw['scope_assessments']
             if not isinstance(rows,list) or len(rows)>len(sources): raise ValueError('scope assessments')
             seen=set()
+            rows = deepcopy(rows)
             for row in rows:
                 if (not isinstance(row,dict) or set(row)!={'rule_id','quote','applicability','reason'}
                         or row['rule_id'] not in sources or row['rule_id'] in seen
@@ -360,7 +376,16 @@ class GroundedAdviceService:
                 compact=lambda s:re.sub(r'\s+','',s)
                 if not any(compact(row['quote']) in compact(text) for text in
                     (rule.content,(getattr(unit,'metadata',{}) or {}).get('source',{}).get('source_text',''))):
-                    raise ValueError('scope excerpt must be literal')
+                    # A structured condition is a diagnostic hint only. It cannot
+                    # establish applicability or become a literal source quotation.
+                    condition = getattr(rule, 'condition', '')
+                    if (row['applicability'] != 'uncertain' or not isinstance(condition, str)
+                            or compact(row['quote']) != compact(condition)):
+                        raise ValueError('scope excerpt must be literal')
+                    row['condition_hint'] = row.pop('quote')
+                    row['quote'] = ''
+                    row['evidence_source'] = 'structured_condition'
+                    row['reason'] = '该条件仅见于结构化字段，原文未核实，适用性待确认。'
                 seen.add(row['rule_id'])
             checked=GroundedAdviceService._validate({k:v for k,v in raw.items() if k!='scope_assessments'},sources,action_templates)
             return {**checked,'scope_assessments':deepcopy(rows)}

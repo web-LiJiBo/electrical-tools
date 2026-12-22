@@ -55,7 +55,7 @@ def _targets(text, template):
     return found
 
 
-def draft_issues(item, profile, catalog=None):
+def draft_issues(item, profile, catalog=None, scenario=None):
     text = item['text']
     template = profile.get('actions', {}).get(item['action'], {})
     reasons = []
@@ -68,7 +68,17 @@ def draft_issues(item, profile, catalog=None):
     devices = list(catalog or [profile])
     mentions = {key for key, _, _ in catalog_spans(text, devices)}
     if mentions and item['device_id'] not in mentions:
-        reasons.append('device_mismatch')
+        from .semantic_operations import _explicit_targets
+        # A parent named with an accessory is not a different control target.
+        # Keep all named devices, even if a later disclaimer mentions a group.
+        owners = {d['device_id'] for d in devices if d.get('device_type') == 'transformer'}
+        targets = set()
+        if scenario and len(mentions) == 1 and mentions <= owners:
+            for part in re.split(r'[，,。；;（()）]', text):
+                if catalog_spans(part, devices):
+                    targets.update(_explicit_targets(part, devices, scenario))
+        if targets != {item['device_id']}:
+            reasons.append('device_mismatch')
     expected_label = _ACTIONS.get(item['action'], template.get('display_name', ''))
     if expected_label and re.search(r'(?:不要|不应|不得|禁止|是否|能否|取消)[^，；;。]*' + re.escape(expected_label), text):
         reasons.append('uncertain_or_negated_action')
@@ -86,13 +96,13 @@ def draft_issues(item, profile, catalog=None):
     return reasons
 
 
-def review_drafts(client, query, business_parameters, items, profiles, *, reserve=0, catalog=None):
+def review_drafts(client, query, business_parameters, items, profiles, *, reserve=0, catalog=None, scenario=None):
     """Batch only suspicious drafts and return unchanged controls plus repaired text."""
     with review_scope() as budget:
         started = budget.used
         revised = deepcopy(items)
         all_devices = list(catalog or profiles.values())
-        pending = {i: draft_issues(item, profiles[item['device_id']], all_devices)
+        pending = {i: draft_issues(item, profiles[item['device_id']], all_devices, scenario)
                    for i, item in enumerate(revised)}
         pending = {i: reasons for i, reasons in pending.items() if reasons}
         flagged = set(pending)
@@ -131,7 +141,7 @@ def review_drafts(client, query, business_parameters, items, profiles, *, reserv
                         continue
                     candidate = {**revised[i], 'text':row['text']}
                     profile = profiles[candidate['device_id']]
-                    problems = draft_issues(candidate, profile, all_devices)
+                    problems = draft_issues(candidate, profile, all_devices, scenario)
                     template = profile['actions'][candidate['action']]
                     if i in numeric_required and not _targets(candidate['text'], template):
                         problems.append('missing_repaired_target')

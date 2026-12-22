@@ -134,6 +134,9 @@ class AnalysisPipeline:
             # Keep original questions for the advice and conversion checks.
             if questions and (decomposed.scenario.get('instruction_basis') != 'clauses' or identity_pending):
                 pending = list(dict.fromkeys(identity_pending)) if identity_pending else questions
+                if identity_pending and decomposed.scenario.get('instruction_basis') == 'direct':
+                    from .semantic_resolution import shared_target_questions
+                    pending.extend(shared_target_questions(decomposed, catalog, request.parameters, pending))
                 return self._respond(request, 'uncertain', unresolved_response(self, request, decomposed, pending), [], [])
             if decomposed.prohibitions and not decomposed.operations and not decomposed.queries:
                 return self._respond(request, 'answered', {'simulation_factual': True,

@@ -124,8 +124,8 @@ def compare_interval(group, operator, value):
 
 
 BOUND_WORDS = {
-    '<=': r'不应超过|不得超过|不能超过|不超过|不得高于|不高于|不大于|小于等于|<=|≤',
-    '>=': r'不应低于|不得低于|不能低于|不低于|不小于|大于等于|至少|>=|≥',
+    '<=': r'不应超过|不得超过|不能超过|不超过|不得高于|不应高于|不高于|不得大于|不应大于|不大于|小于等于|<=|≤',
+    '>=': r'不应低于|不得低于|不能低于|不低于|不得小于|不应小于|不小于|大于等于|至少|>=|≥',
     '<': r'小于|低于|<', '>': r'大于|高于|超过|>', '==': r'等于|==|(?<![<>!])=',
 }
 
@@ -198,6 +198,9 @@ def verify_numeric_assessments(claims, groups, clauses, adopted_ids):
         if marker in seen:
             raise ValueError('duplicate numerical explanation')
         seen.add(marker)
+        if not group['unit']:
+            results.append({**claim, 'result': 'missing_unit', 'source_text': group['source_text']})
+            continue
         value = _analysis_convert(claim['value'], claim['unit'], group['unit'], group.get('labels',[]))
         results.append({**claim, 'result':compare_interval(group, claim['operator'], value),
                         'source_text':group['source_text']})
@@ -206,10 +209,17 @@ def verify_numeric_assessments(claims, groups, clauses, adopted_ids):
 
 def numeric_summary(checks, groups):
     if not groups or {c['analysis_index'] for c in checks} != set(range(len(groups))):
+        missing = [groups[c['analysis_index']]['parameter'] for c in checks if c['result'] == 'missing_unit']
+        if missing:
+            return '请补充' + '、'.join(dict.fromkeys(missing)) + '的实测单位，暂无法判定。'
         return ''  # Preserve model explanation when a literal bound is absent.
     lines = []
     seen = set()
     for check in checks:
+        if check['result'] == 'missing_unit':
+            group = groups[check['analysis_index']]
+            lines.append(f"所引条款为“{check['quote']}”。请补充{group['parameter']}的实测单位，暂无法判定。")
+            continue
         if check['result'] == 'conflicting':
             lines.append('“' + check['source_text'] + '”中的条件矛盾，不能同时成立。')
             continue

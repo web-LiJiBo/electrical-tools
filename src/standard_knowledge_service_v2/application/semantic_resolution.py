@@ -201,7 +201,7 @@ def local_operation_clarifications(understanding, query, devices, profile, conve
     local = set()
     for index, row in enumerate(operations):
         if (not row.get('clarification') or row.get('negated')
-                or row.get('clarification_kind') not in ('action_not_configured','parameter_unresolved')):
+                or row.get('clarification_kind') not in ('action_not_configured','parameter_unresolved','state_unresolved')):
             continue
         _, error = bind_target({**row, 'clarification':''}, query, devices, profile,
                                conversation_context=conversation_context)
@@ -255,6 +255,44 @@ def clarification_questions(understanding, catalog, *, query=None, parameters=No
                 unique.append(question)
             questions = unique
     return questions
+
+
+def shared_target_questions(plan, catalog, parameters, pending):
+    """Ask only for targets common to every candidate. Never bind a device here."""
+    from ..decomposition.evidence import device_name_key
+    from .action_parameters import _target_tokens
+    if parameters.get('action_parameters'):
+        return []
+    extra = []
+    for row in plan.operations:
+        if (row.get('device_id') or row.get('negated') or not row.get('clarification')
+                or row.get('parameters') or row.get('parameter_evidence')
+                or row.get('instruction_basis') == 'clauses'):
+            continue
+        target = device_name_key(row.get('target_text', ''))
+        if not target:
+            continue
+        candidates = []
+        for device in catalog.devices.values():
+            base = re.sub(r'[（(](?:IEC61850|Modbus)[）)]$', '', device.get('display_name', ''), flags=re.I)
+            if target in {device_name_key(name) for name in [base, *device.get('aliases', [])]}:
+                candidates.append(device.get('actions', {}).get(row.get('action'), {}))
+        if len(candidates) < 2 or any(t.get('configured_parameter_fact') for t in candidates):
+            continue
+        required = {(t.get('parameter'), t.get('unit')) for t in candidates}
+        if len(required) != 1:
+            continue
+        key, unit = required.pop()
+        if not key or any(_target_tokens(row.get('source_text', ''), key)):
+            continue
+        template = candidates[0]
+        label = template.get('parameter_label') or template.get('display_name') or '操作'
+        question = row['clarification']
+        if any(term in question for term in ('目标值', '目标功率', '目标有功', '目标无功', '调至', '调整到', key, unit or key)):
+            continue
+        suffix = f'（{unit}）' if unit else ''
+        extra.append(f"请补充{row['target_text']}的“{label}”目标值{suffix}。")
+    return [q for q in dict.fromkeys(extra) if q not in pending]
 
 
 def unresolved_response(pipeline, request, understanding, questions):

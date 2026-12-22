@@ -177,6 +177,8 @@ def prepare(out, cases_path=CASES):
         assert count == 30
     from standard_knowledge_service_v2.instruction_engine.simulation_runtime import SimulationRuntime
     runtime = SimulationRuntime()
+    from reference_equivalence import POLICY
+    (out/'reference_policy.json').write_bytes(POLICY.read_bytes())
     save(out/'frozen_cases.json', data)
     save(out/'frozen_catalog.json', dict(devices=runtime.catalog.devices, scenes=runtime.catalog.scenarios))
     save(out/'normal_snapshot.json', runtime.create_session('all_devices'))
@@ -189,7 +191,7 @@ def prepare(out, cases_path=CASES):
     save(out/'production_fingerprints.json', production)
     protected = {str(p.relative_to(ROOT)):dict(bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for folder in ('data/audit','data/simulation','data/knowledge') for p in (ROOT/folder).rglob('*') if p.is_file()}
     save(out/'protected_data_fingerprints.json', protected)
-    files = ('frozen_cases.json','frozen_catalog.json','normal_snapshot.json','reference_sources.json')
+    files = ('frozen_cases.json','frozen_catalog.json','normal_snapshot.json','reference_sources.json','reference_policy.json')
     save(out/'seal.json', dict(version=data['version'],frozen_at=datetime.now(timezone.utc).isoformat(),git_commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT).decode().strip(),labels=data['annotation_status'],files={name:hashlib.sha256((out/name).read_bytes()).hexdigest() for name in files},execution='Each question once, first result retained; no model mocks or altered clauses; no execution; no label prompts; memory graph used for isolation.'))
     print(f'Sealed {count} cases, labels, source evidence and normal snapshot.', flush=True)
 
@@ -246,6 +248,8 @@ def run(out):
         row.update(model_calls=len(calls)-first,seconds=round(time.monotonic()-started,3))
         save(out/f'{active}.json',row);results.append(row);save(out/'results.json',results)
         print(json.dumps(dict(id=active,auto_passed=row['auto_passed'],failed_checks=[k for k,v in row.get('checks',{}).items() if not v],calls=row['model_calls'],seconds=row['seconds'],answer=row.get('response',{}).get('data',{}).get('answer',{}).get('text','')),ensure_ascii=False),flush=True)
+    from reference_equivalence import score_folder
+    save(out/'reference_scores.json', score_folder(out))
     save(out/'run_summary.json',dict(completed=len(results),model_calls=len(calls),automatic_pass=sum(r['auto_passed'] for r in results),semantic_review='pending',seal_verified=all(hashlib.sha256((out/n).read_bytes()).hexdigest()==h for n,h in seal['files'].items())))
 
 
