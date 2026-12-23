@@ -161,13 +161,15 @@ def _merge_details(old, row, *, same_batch=False):
     return normalize(merged)
 
 
-def process(pipeline, payload, *, publish=False):
+def process(pipeline, payload, *, publish=False, backup=False):
     with _lock:
         try:
             if not isinstance(payload, dict) or set(payload) - {'clauses', 'revision', 'confirm_updates'}:
                 raise ValueError('请求须包含clauses条款数组。')
             incoming = payload.get('clauses')
-            if not isinstance(incoming, list) or not 1 <= len(incoming) <= 100:
+            if backup and len(encode(incoming)) > MAX_STORE:
+                raise ValueError('备份条款超过本地容量。')
+            if not isinstance(incoming, list) or not incoming or (not backup and len(incoming) > 100):
                 raise ValueError('每批须包含1至100条条款。')
             rows = []
             for index, row in enumerate(incoming, 1):

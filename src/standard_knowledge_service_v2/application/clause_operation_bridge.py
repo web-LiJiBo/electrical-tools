@@ -149,7 +149,17 @@ def execute_cited_plan(pipeline, request, data, instruction, sources, snapshot, 
         'reason': reason, 'rule_ids': list(dict.fromkeys(rid for item in instructions for rid in item['rule_ids'])), 'basis': 'cited_unified_operation_plan'}
     data['advice']['unsupported_operations'] = rejected
     data.setdefault('answer', {}).setdefault('text', '')
-    data['answer']['text'] += '\n' + result.get('answer', {}).get('text', '')
+    summary = result.get('answer', {}).get('text', '')
+    if rejected and generated and not result.get('simulation_plan'):
+        items = (result.get('simulation_batch') or {}).get('items') or []
+        ready = sum((i.get('preview') or {}).get('status') == 'generated' for i in items) if items else 1
+        total = len(operations) + len(rejected)
+        if ready and total >= ready:
+            data['partial_summary'] = dict(total=total, ready=ready, blocked=total-ready)
+            line = f'共请求{total}项操作，{ready}项可预览，{total-ready}项未生成。尚未执行。'
+            first, sep, rest = summary.partition('\n')
+            summary = line + (sep + rest if first.startswith('已识别') else '\n' + summary)
+    data['answer']['text'] += '\n' + summary
     if rejected:
         data['answer']['text'] += '\n' + '\n'.join(
             f"{runtime.catalog.devices.get(row['device_id'],{}).get('display_name', row['device_id'] or '未识别操作')}：{row['reason']}"

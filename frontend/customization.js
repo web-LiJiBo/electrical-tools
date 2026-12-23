@@ -49,7 +49,7 @@
     status(pending||unused?'草稿已保留。发布前请补齐关联或删除未使用的配置，待关联设备 '+pending+' 台，待关联指令 '+unused+' 条。':'草稿已更新。请校验全部配置并核对保存。'); }
   function persist() { try {sessionStorage.setItem(storageKey,JSON.stringify({state,base_revision:baseRevision,dirty}));} catch { $('draft-note').textContent='浏览器无法保存草稿，请导出文件留存。'; } }
   function switchTab(tab) { if(tab==='definitions')tab='devices'; if (!['devices','instructions','catalog','bulk','clauses'].includes(tab)) tab='devices'; document.querySelectorAll('[data-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.tab===tab))); for(const id of ['devices','instructions','catalog','bulk','clauses']) $(id).hidden=id!==tab; $('configuration-review').hidden=tab==='clauses';const url=new URL(location.href);url.searchParams.set('tab',tab);history.replaceState(null,'',url); }
-  async function request(path,body) { if(body&&window.configurationEvents?.isStale())throw Error('配置已更新，请先导出未保存草稿，再手动刷新。'); const response=await fetch(api+path,{...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'}),signal:AbortSignal.timeout(30000)}); const data=await response.json();if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:`请求失败（${response.status}）`);return data; }
+  async function request(path,body,raw=false) { if(body&&window.configurationEvents?.isStale())throw Error('配置已更新，请先导出未保存草稿，再手动刷新。'); const response=await fetch(api+path,{...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:raw?body:JSON.stringify(body)}:{cache:'no-store'}),signal:AbortSignal.timeout(path.includes("/restore")?120000:30000)}); if(raw&&!body&&response.ok)return response.text();const data=await response.json();if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:`请求失败（${response.status}）`);return data; }
   function freeze(value) {busy=value; $('validate').disabled=value||!options; $('publish').disabled=value||!review; $('refresh').disabled=$('reload').disabled=value; $('new-device').disabled=$('new-instruction').disabled=value||!options; for(const id of ['devices','instructions','catalog','bulk','clauses']) $(id).inert=value; }
   async function load(preserve=false) {
     const data=await request('/customization'); if(data.load_error||data.status==='invalid'||!data.state) throw Error(data.load_error||(data.errors||[]).map(e=>e.message).join('；')||'配置无法读取，请检查本地文件并重试。');
@@ -271,6 +271,57 @@
   };
   $('export-definitions').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({definitions:state.definitions||{device_types:[],units:[]}},null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='custom-definitions.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
   $('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='customization-state.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+  let restorePlan;
+  const backupStatus=(text)=>{$('backup-result').textContent=text;};
+  function resetBackup(){restorePlan=null;$('backup-restore').disabled=true;backupStatus('');}
+  $('backup-file').onchange=resetBackup;
+  $('backup-all').onclick=async()=>{
+    if(busy)return;
+    freeze(true);
+    try{
+      const source=await request('/customization/backup',null,true);
+      const data=JSON.parse(source);
+      if(!data.format||!data.state||!Array.isArray(data.clauses))throw Error('备份数据不完整');
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(new Blob([source],{type:'application/json'}));
+      link.download='自定义整体备份-'+new Date().toISOString().slice(0,10)+'.json';
+      link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+      backupStatus('已生成整体备份，包含 '+data.state.devices.length+' 台设备、'+data.state.instructions.length+' 条指令、'+data.state.bindings.length+' 份关联和 '+data.clauses.length+' 条本地条款。');
+    }catch(e){backupStatus('备份失败，'+e.message);}finally{freeze(false);}
+  };
+  async function restoreBackup(apply){
+    if(busy)return;
+    const previous=restorePlan;
+    if(apply&&!previous)return;
+    if(dirty){backupStatus('请先保存当前配置草稿，或导出草稿后放弃并重载。');return;}
+    const file=$('backup-file').files[0];
+    resetBackup();
+    if(!file||file.size>16*1024*1024){backupStatus('请选择不超过 16 MiB 的整体备份。');return;}
+    freeze(true);
+    try{
+      backupStatus(apply?'正在恢复并更新条款索引…':'正在核对本地配置和备份…');
+      const archive=apply?previous.archive:(await file.text()).replace(/^\uFEFF/,'');
+      // Validate a single JSON value, retaining exact numbers in the submitted archive.
+      if(!apply)JSON.parse(archive);
+      const body=`{"archive":${archive},"revision":${JSON.stringify(previous?.revision??null)}}`;
+      const data=await request('/customization/'+(apply?'restore':'restore-preview'),body,true);
+      if(data.status==='conflicts'){
+        backupStatus('以下内容与本地配置冲突，本次未写入。请先核对差异。\n'+data.conflicts.join('\n'));return;
+      }
+      if(data.status!==(apply?'published':'validated'))throw configurationFailure(data);
+      const n=data.counts;
+      const details=`设备 ${n.devices} 台 · 指令 ${n.instructions} 条 · 报文关联 ${n.bindings} 份 · 类型 ${n.device_types} 个 · 单位 ${n.units} 个 · 条款 ${n.clauses} 条`;
+      if(apply){
+        backupStatus('已恢复。'+details+'。请手动刷新后使用。');
+        if(data.changed){invalidate();window.configurationEvents.published(data);}
+      }else if(Object.values(n).some(x=>x>0)){
+        restorePlan={archive,revision:data.revision};$('backup-restore').disabled=false;
+        backupStatus('预计新增 '+details+'。相同项跳过 '+data.unchanged+' 项，尚未保存。');
+      }else backupStatus('无需恢复，备份中没有需要新增的内容。');
+    }catch(e){backupStatus('未收到成功确认，请核对本地记录。'+e.message);}finally{freeze(false);}
+  }
+  $('backup-preview').onclick=()=>restoreBackup(false);
+  $('backup-restore').onclick=()=>restoreBackup(true);
   let mergeEpoch=0,fileReadEpoch=0;const mergePanel=document.createElement('div');$('json-input').after(mergePanel);
   async function previewMerge(incoming,resolutions={}) {
     const epoch=++mergeEpoch,snapshot=clone(state),data=await request('/customization/merge-preview',{state:snapshot,incoming,base_revision:baseRevision,resolutions});

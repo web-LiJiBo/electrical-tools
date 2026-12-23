@@ -5,6 +5,20 @@ def register_customization_routes(app, application):
     from ..instruction_engine import customization
     from ..application.simulation_access import simulation_runtime, invalidate_simulation_sessions
 
+    from .local_backup import export_local, restore_local
+
+    @app.get('/simulation/customization/backup')
+    def backup():
+        return export_local(application.facade)
+
+    @app.post('/simulation/customization/restore-preview')
+    def restore_preview(payload: dict):
+        return restore_local(application.facade, payload)
+
+    @app.post('/simulation/customization/restore')
+    def restore(payload: dict):
+        return restore_local(application.facade, payload, publish=True)
+
     @app.get('/simulation/configuration')
     def configuration_revision():
         return {'configuration_revision': simulation_runtime(application.facade).configuration_revision}

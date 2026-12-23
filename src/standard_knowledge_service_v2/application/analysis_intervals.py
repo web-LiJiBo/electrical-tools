@@ -223,10 +223,22 @@ def numeric_summary(checks, groups):
         if check['result'] == 'conflicting':
             lines.append('“' + check['source_text'] + '”中的条件矛盾，不能同时成立。')
             continue
-        identity = (check['analysis_index'], check['operator'], _number(check['value']), check['unit'], check['result'])
+        group = groups[check['analysis_index']]
+        unit = group.get('unit') or check['unit']
+        limit = _analysis_convert(check['value'], check['unit'], unit, group.get('labels', []))
+        if limit is None:
+            limit, unit = check['value'], check['unit']
+        identity = (check['analysis_index'], check['operator'], _number(limit), unit, check['result'])
         if identity in seen:
             continue
         seen.add(identity)
+        assumptions = group.get('assumptions', [])
+        if (len(assumptions) == 1 and assumptions[0].get('operator') in ('=', '==')
+                and check['operator'] == '<=' and check['result'] == 'within'
+                and _number(assumptions[0]['value']) == _number(limit)):
+            lines.append(f"按所引条款的上限，{group['parameter']}{assumptions[0]['value']}{unit}正好等于限值，未超限。"
+                         "仅判断该数值，具体设备和运行工况是否适用仍需核对。")
+            continue
         result = {'within':'所述范围满足该数值要求', 'outside':'所述范围不满足该数值要求',
                   'mixed':'所述范围包含满足和不满足的值，不能整体判为超限或合格'}[check['result']]
         unit, value = check['unit'], str(check['value'])

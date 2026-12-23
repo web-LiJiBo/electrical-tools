@@ -22,7 +22,10 @@ def blocked_preview_summary(preview, profile):
         spec = profile.get('runtime_fact_fields', {}).get(field, profile.get('state_fields', {}).get(field, {}))
         registered = spec.get('display_name')
         label = registered if registered and registered != field else FACT_NAMES.get(field)
-        if label:
+        if (field == 'power_available' and evidence.get('actual') == 0
+                and evidence.get('operator') == '==' and evidence.get('expected') == 1):
+            reasons.append('当前无供电，无法执行该操作')
+        elif label:
             reasons.append(label + ('信息缺失' if evidence.get('actual') is None else '不满足要求'))
     for check in preview.get('condition_checks', []):
         if check.get('status') not in ('pass', 'satisfied'):

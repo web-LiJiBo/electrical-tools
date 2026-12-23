@@ -11,7 +11,7 @@
     // independent replies, outcomes or evidence need an additional task card.
     const rows=(result.data?.query_results||[]).filter(row=>row.data||row.status||row.evidence?.length);
     const d=result.data||{};
-    if(typeof instructionFeedback!=='undefined'&&['summary','instruction'].includes(tab)){
+    if(typeof instructionFeedback!=='undefined'&&tab==='instruction'){
       if (tab === 'instruction' && instructionFeedback.basisMarkup) {
         const items = d.simulation_plan?.steps || d.simulation_batch?.items || [{preview:d.simulation_preview}];
         items.forEach((item,index) => {
@@ -25,7 +25,16 @@
       const html=tab==='instruction'?instructionFeedback.detailsMarkup(feedback.filter(r=>r.status!=='generated'&&r.status!=='executed')):instructionFeedback.summaryMarkup(feedback);
       if(html)output.insertAdjacentHTML('beforeend',html);
     }
-    if(['summary','matching','decomposition'].includes(tab)){
+    if(tab==='summary'){
+      const included=new Set([d.answer?.text||'']);
+      for(const row of rows){
+        const detail=row.data?.answer?.text||row.data?.explanation;
+        if(!detail||[...included].some(text=>text.includes(detail)))continue;
+        included.add(detail);
+        output.insertAdjacentHTML('beforeend','<section class="section" data-task-result><p class="answer">'+esc(detail)+'</p></section>');
+      }
+    }
+    if(['matching','decomposition'].includes(tab)){
       output.insertAdjacentHTML('beforeend',rows.map((row,index)=>{
         const d=row.data||{},label=row.query_kind==='knowledge'?'独立标准答复':row.query_kind==='device_state'?'设备状态子任务':'独立子任务';
         const used=d.selected_rule?.rule_id||d.answer?.source_rule_id;

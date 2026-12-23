@@ -361,7 +361,7 @@
       const blocked = plan.steps.filter(row => !row.execution && row.preview && !usable(row.preview)).length;
       const drafts = plan.steps.filter(row => !row.execution).length - ready - blocked;
       const progress = ready + '项可预览，' + blocked + '项受阻/待澄清，' + drafts + '项步骤草案待开放';
-      if (tab === 'summary') document.getElementById('output').insertAdjacentHTML('afterbegin', '<div class="notice" data-simulation-progress>顺序计划共' + plan.steps.length + '项步骤草案：' + esc(progress) + '。' + (plan.steps.some(row => row.execution) ? '已确认步骤的模拟反馈见“操作建议”。' : '生成指令未执行。') + '后续步骤须在前一步成功反馈后重新预览并逐步确认。</div>');
+      if (tab === 'summary') document.getElementById('output').insertAdjacentHTML('beforeend', '<div class="notice" data-simulation-progress>顺序计划共' + plan.steps.length + '项步骤草案：' + esc(progress) + '。' + (plan.steps.some(row => row.execution) ? '已确认步骤的模拟反馈见“操作建议”。' : '生成指令未执行。') + '后续步骤须在前一步成功反馈后重新预览并逐步确认。</div>');
       document.getElementById('status').textContent = plan.execution_unknown ? '执行结果未确认'
         : plan.status === 'completed' ? '计划模拟完成' : plan.status === 'stopped' ? '计划已停止' : progress;
       document.getElementById('status').className = 'status ' + (plan.status === 'stopped' || plan.execution_unknown || blocked || !ready && plan.status !== 'completed' ? 'warn' : 'ok');
@@ -376,7 +376,13 @@
         : `${rows.filter(row => usable(row.preview)).length}项可预览，${rows.filter(row => !usable(row.preview)).length}项受阻/待澄清`;
       document.getElementById('status').textContent = status;
       document.getElementById('status').className = 'status ' + (blocked || data.simulation_batch.execution_unknown ? 'warn' : 'ok');
-      if (tab === 'summary') document.getElementById('output').insertAdjacentHTML('afterbegin', `<div class="notice" data-simulation-progress>${esc(status)}。${rows.some(row => row.execution) ? '未确认的指令不会自动执行。' : '生成指令未执行。'}各项原因及预览请查看“操作建议”。</div>`);
+      if (tab === 'summary' && (rows.some(r=>r.execution)||data.simulation_batch.execution_unknown)) document.getElementById('output').insertAdjacentHTML('beforeend', `<div class="notice" data-simulation-progress>${esc(status)}。${rows.some(row => row.execution) ? '未确认的指令不会自动执行。' : '生成指令未执行。'}各项原因及预览请查看“操作建议”。</div>`);
+    }
+    if (data?.partial_summary && !data.simulation_execution && !data.simulation_batch?.items?.some(row=>row.execution)) {
+      const counts=data.partial_summary;
+      document.getElementById('status').textContent=counts.ready+'项可预览，'+counts.blocked+'项未生成';
+      document.getElementById('status').className='status warn';
+      if(tab==='summary')document.querySelector('#output [data-simulation-progress]')?.remove();
     }
     if (data?.simulation_execution?.status === 'unknown') {
       document.getElementById('status').textContent = '执行结果未确认';

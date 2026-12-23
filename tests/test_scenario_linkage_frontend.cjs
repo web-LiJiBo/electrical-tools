@@ -11,7 +11,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 test('automatic scene and registered query names are readable without changing identifiers',async()=>{
  const app=fixture({fullPage:true});await flush();
  app.context.displayCase={status:'answered',data:{context:{scenario:'all_devices'},answer:{text:'读数正常'}}};
- vm.runInContext("result=displayCase;tab='summary';render()",app.context);
+ vm.runInContext("result=displayCase;tab='decomposition';render()",app.context);
  assert.match(app.element('output').innerHTML,/全部场景（自动识别）/);
  assert.doesNotMatch(app.element('output').innerHTML,/all_devices/);
  app.context.labelCatalog={devices:[{device_id:'CUSTOM-A',state_fields:{flow:{display_name:'循环流量',unit:'m3/h'}},actions:{custom_flush:{display_name:'循环冲洗'}}},{device_id:'CUSTOM-B',state_fields:{flow:{display_name:'补水流量',unit:'L/s'}}}],scenarios:[],device_templates:[]};
@@ -531,8 +531,8 @@ test('answer reports mixed batch counts without claiming all commands generated'
   vm.runInContext("if(globalThis.result)result=globalThis.result;tab='summary';render()",app.context);
   assert.equal(app.element('status').textContent,'1项可预览，1项受阻/待澄清');
   assert.equal(app.element('status').className,'status warn');
-  assert.match(app.element('output').innerHTML,new RegExp('1项可预览，1项受阻/待澄清'));
-  assert.match(app.element('output').innerHTML,/生成指令未执行/);
+  assert.match(app.element('output').innerHTML,/共 2 项，1 项可预览，1 项未生成。尚未执行/);
+  assert.match(app.element('output').innerHTML,/缺少设备状态/);
 });
 
 test('sequential future steps remain drafts before their preview', async () => {
@@ -550,11 +550,31 @@ test('applied facts have a compact answer notice and detailed understanding tabl
     simulation_inputs:{applied:[{device_id:'FAN-01',field:'running',value:false,original_value:true,conflict:true}]}}};
   vm.runInContext("if(globalThis.result)result=globalThis.result;tab='summary';render()",app.context);
   assert.equal(app.element('status').textContent,'设备条件待澄清');
-  assert.match(app.element('output').innerHTML,/本次补充已更新模拟会话；生成指令未执行/);
-  assert.match(app.element('output').innerHTML,/差异及采用来源请查看“系统理解”/);
+  assert.match(app.element('output').innerHTML,/本次补充已更新模拟会话/);
+  assert.match(app.element('output').innerHTML,/详情见“系统理解”/);
   assert.doesNotMatch(app.element('output').innerHTML,/<table/);
   assert.doesNotMatch(app.element('output').innerHTML,/可靠条款/);
   vm.runInContext("tab='decomposition';render()",app.context);
   assert.match(app.element('output').innerHTML,/本次采用的补充参数/);
   assert.match(app.element('output').innerHTML,/<table/);
+});
+
+test('partial clause preview shows the real target and rejected item, with diagnostics only in understanding',async()=>{
+ const app=fixture({fullPage:true});await flush();
+ app.context.viewCase={status:'partial',data:{
+   processing:{source_result_status:'partial'},partial_summary:{total:2,ready:1},
+   devices:[{device_id:'A',display_name:'甲设备'},{device_id:'B',display_name:'乙设备'}],
+   simulation_preview:{status:'generated',command_id:'one',expected_version:0,simulation_execution_allowed:true,
+    candidate:{target:'A',payload:{requested_action:'runback_power',engineering_value:74,unit:'MW'}}},
+   advice:{summary:'条款解释',unsupported_operations:[{device_id:'B',reason:'条件不符'}]},
+   answer:{text:'条款解释\n共请求2项操作，1项可预览，1项未生成。尚未执行。\n乙设备：条件不符'}
+ }};
+ vm.runInContext("result=viewCase;tab='summary';render()",app.context);
+ const html=app.element('output').innerHTML;
+ assert.match(html,/甲设备.*74 MW.*可预览.*乙设备.*未生成/);
+ assert.equal(html.split('条件不符').length,2);
+ assert.match(html,/<details[^>]*><summary>查看条款说明与目标值来源/);
+ assert.doesNotMatch(html,/本次处理进度|runback_power/);
+ vm.runInContext("tab='decomposition';render()",app.context);
+ assert.match(app.element('output').innerHTML,/本次处理进度/);
 });
