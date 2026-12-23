@@ -394,7 +394,7 @@ class GroundedAdviceService:
         return status
 
     @staticmethod
-    def _validate(raw, sources, action_templates=None):
+    def _validate(raw, sources, action_templates=None, *, quoted_batch=False):
         if 'scope_assessments' in raw:
             rows=raw['scope_assessments']
             if not isinstance(rows,list) or len(rows)>len(sources): raise ValueError('scope assessments')
@@ -489,11 +489,15 @@ class GroundedAdviceService:
             kind = item.get('support_kind')
             if kind is not None and kind not in ('direct_action', 'required_state', 'answer_only', 'none'):
                 raise ValueError('support kind decision mismatch')
+        from .clause_proposals import unique_assessments
+        assessments = unique_assessments(assessments)
+        raw = {**raw, 'support_assessments': assessments}
         unassessed = sorted(set(sources) - {item['rule_id'] for item in assessments})
         supported = {item['rule_id'] for item in assessments if item['supports_answer']}
         if raw['answer_supported'] != bool(supported):
             raise ValueError('support decision mismatch')
         references(raw['rule_ids'], allow_empty=not raw['answer_supported'], allowed=supported)
+        raw['rule_ids'] = list(dict.fromkeys(raw['rule_ids']))
         if not raw['answer_supported'] and (raw['rule_ids'] or raw['instruction'] is not None or not raw['unable_reason'].strip()):
             raise ValueError('unsupported answer contract')
         if not isinstance(raw['suggestions'], list) or len(raw['suggestions']) > 5:
@@ -525,6 +529,10 @@ class GroundedAdviceService:
             if 'operation' in instruction and not isinstance(instruction['operation'], dict):
                 raise ValueError('operation evidence')
             references(instruction['rule_ids'], allowed=supported)
-            if any(item.get('support_kind') in ('answer_only', 'none') for item in assessments if item['rule_id'] in instruction['rule_ids']):
-                raise ValueError('answer-only citation cannot authorize an operation proposal')
+            instruction = {**instruction, 'rule_ids': list(dict.fromkeys(instruction['rule_ids']))}
+            raw['instruction'] = instruction
+            from .clause_proposals import citation_roles
+            roles = citation_roles(instruction['rule_ids'], assessments, quoted_batch)
+            if roles:
+                raw = {**raw, 'instruction': {**instruction, **roles}}
         return {**raw, **({'unassessed_rule_ids': unassessed} if unassessed else {})}

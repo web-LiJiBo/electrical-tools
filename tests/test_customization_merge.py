@@ -55,3 +55,21 @@ def test_replacing_one_binding_does_not_drop_other_device_associations():
     assert chosen['status']=='merged'
     assert {'device_id':'SIM-B','instruction_id':'OLD'} in chosen['state']['bindings']
     assert {'device_id':'SIM-A','instruction_id':'NEW'} in chosen['state']['bindings']
+
+
+def test_malformed_action_returns_location_without_changing_draft():
+    from standard_knowledge_service_v2.instruction_engine.customization_merge import preview
+    for bad in ['start',None,{'action':[]},{'action':'start','conditions':'permission'}]:
+        result=preview(empty(),dict(instructions=[dict(instruction_id='MY-START',action=bad)]))
+        assert result['status']=='invalid' and result['state']==empty()
+        assert result['errors'][0]['path']==['instructions',0,'action']
+        assert result['errors'][0]['instruction_id']=='MY-START'
+
+
+def test_retired_names_follow_draft_but_presets_and_remaining_devices_are_reserved():
+    from standard_knowledge_service_v2.instruction_engine.customization_merge import preview
+    old=dict(device_id='SIM-OLD',display_name='试验送风机',aliases=['送风试验机'],readonly=False)
+    incoming=dict(devices=[dict(device_id='SIM-NEW',display_name='送风试验机')])
+    assert preview(empty(),incoming,device_catalog=[old])['status']=='merged'
+    assert preview(dict(empty(),devices=[old]),incoming,device_catalog=[old])['status']=='invalid'
+    assert preview(empty(),incoming,device_catalog=[dict(old,readonly=True)])['status']=='invalid'

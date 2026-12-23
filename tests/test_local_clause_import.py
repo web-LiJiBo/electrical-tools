@@ -43,7 +43,13 @@ def test_publish_immediate_search_deduplication_and_reload(pipeline):
     repeat=publish(p,[clause(),clause()]);assert repeat['added']==0 and repeat['unchanged']==2
     assert p.retriever is before and c.STORE_PATH.stat().st_mtime_ns==stamp
     other_metadata=dict(clause(),subject='',keywords=['新关键词'])
-    repeat=publish(p,[other_metadata]);assert repeat['added']==0 and repeat['unchanged']==1
+    preview=c.process(p,{'clauses':[other_metadata]})
+    assert preview['unchanged']==0 and preview['updates'][0]['changed']==['keywords']
+    assert publish(p,[other_metadata])['status']=='invalid'
+    assert c.STORE_PATH.stat().st_mtime_ns==stamp
+    saved=c.process(p,dict(clauses=[other_metadata],revision=preview['revision'],confirm_updates=True),publish=True)
+    assert saved['status']=='published' and saved['changed']
+    assert c.read_records()[0]['keywords']==['备用照明','新关键词']
     assert c.read_records()[0]['subject']=='专用校验柜'
 
 
@@ -170,3 +176,73 @@ def test_multiple_rules_keep_one_source_and_refresh_after_edit(pipeline):
         bad = dict(row, rules=[dict(content=text) for text in fragments])
         assert c.process(pipeline, {'clauses': [bad]})['status'] == 'invalid'
     assert c.read_records() == [updated]
+
+
+def test_confirmed_supplement_replaces_rules_and_preserves_omitted_values(pipeline):
+    publish(pipeline,[clause()])
+    rules=[dict(content=clause()['content'],action='巡检')]
+    row=dict(clause(),rules=rules,keywords=[])
+    batch=[row,dict(clause(),clause_number='4.3')]
+    check=c.process(pipeline,dict(clauses=batch))
+    assert check['updates'][0]['changed']==['rules'] and check['added']==1
+    payload=dict(clauses=batch,revision=check['revision'],confirm_updates=True)
+    assert c.process(pipeline,payload,publish=True)['status']=='published'
+    assert c.process(pipeline,payload,publish=True)['status']=='invalid'
+    assert len(pipeline.retriever.repository.units)==2
+    assert c.read_records()[0]['rules'][0]['action']=='巡检'
+    assert c.load_units()[0].rules[0].action=='inspect'
+    assert pipeline.retriever.repository.unit_for_rule(c.load_units()[0].rules[0].rule_id).rules[0].action=='inspect'
+    old=c.read_records()[0]
+    assert old['keywords']==['备用照明']
+    assert c.edit(pipeline,dict(original=old,updated=dict(old,action='无效更改')))['status']=='invalid'
+    assert c.process(pipeline,dict(clauses=[dict(clause(),action='无效更改')]))['status']=='invalid'
+    updated=dict(old,rules=[dict(rules[0],action='记录检查日期')])
+    edit=dict(original=old,updated=updated)
+    edit['revision']=c.edit(pipeline,edit)['revision']
+    assert c.edit(pipeline,edit,publish=True)['status']=='published'
+    assert c.read_records()[0]['rules'][0]['action']=='记录检查日期'
+    assert c.load_units()[0].rules[0].action!='inspect'
+
+
+def test_same_batch_cannot_overwrite_two_versions_of_metadata(pipeline):
+    check=c.process(pipeline,dict(clauses=[clause(),dict(clause(),subject='其他设备')]))
+    assert check['status']=='invalid' and not c.STORE_PATH.exists()
+
+
+def test_batch_complementary_keywords_rules_and_empty_fields(pipeline):
+    first=clause(rules=[dict(content=clause()['content'],action='巡检')])
+    second=dict(first,keywords=['照明'],rules=[dict(content=first['content'],subject='专用校验柜')])
+    result=publish(pipeline,[first,second])
+    assert result['added']==1 and result['merged_count']==1
+    saved=c.read_records()[0]
+    assert saved['keywords']==['备用照明','照明']
+    assert saved['rules'][0]['action']=='巡检' and saved['rules'][0]['subject']=='专用校验柜'
+    assert publish(pipeline,[second])['unchanged']==1
+    assert c.read_records()[0]==saved
+
+
+def test_split_and_whole_same_batch_never_lose_action(pipeline):
+    from itertools import permutations
+    text='风机应启动。记录保存十天。'
+    base=dict(clause(),content=text,subject='',keywords=[])
+    rows=[dict(base,action='启动',keywords=['风机']),
+          dict(base,rules=[dict(content='风机应启动。',subject='风机'),dict(content='记录保存十天。')]),
+          dict(base,constraint='十天',keywords=['保存'])]
+    previews=[c.process(pipeline,dict(clauses=list(items))) for items in permutations(rows)]
+    assert all(r['status']=='validated' and r['clauses']==previews[0]['clauses'] for r in previews)
+    assert publish(pipeline,rows)['added']==1
+    first,second=c.read_records()[0]['rules']
+    assert first['subject']=='风机' and first['action']=='启动' and not second['action']
+    assert second['constraint']=='十天' and not first['constraint']
+    assert c.load_units()[0].rules[0].action
+    assert publish(pipeline,rows[::-1])['changed'] is False
+
+
+def test_shared_fragment_conflict_stays_atomic_in_either_order(pipeline):
+    base=dict(clause(),content='甲应启动。乙应启动。',subject='')
+    plain=dict(base,action='启动')
+    split=dict(base,rules=[dict(content='甲应启动。'),dict(content='乙应启动。')])
+    for rows in ([plain,split],[split,plain]):
+        check=c.process(pipeline,dict(clauses=rows))
+        assert check['status']=='invalid' and '无法唯一' in check['errors'][0]['message']
+    assert not c.STORE_PATH.exists()

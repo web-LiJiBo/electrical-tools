@@ -13,6 +13,31 @@ def _compact(value):
     return re.sub(r'\s+', '', str(value)).casefold()
 
 
+def _diagnostic_condition(context, rows, scope, expression, devices, query):
+    # A rejected independent operation remains in the review, not the executable plan.
+    if not context or not context.get('unsupported_operations') or not isinstance(scope, str) or not scope:
+        return False
+    label = reference_text(scope)
+    ids = {key for key, start, end in catalog_spans(scope, devices)
+           if start == 0 and end == len(label)}
+    if len(ids) != 1 or any(row['device_id'] in ids for row in rows):
+        return False
+    from .advice_outcomes import independent
+    review = context.get('review_operations') or []
+    if not independent(review):
+        return False
+    for op in review:
+        if op.get('review_role') != 'diagnostic_only' or op.get('device_id') not in ids:
+            continue
+        for evidence in op.get('condition_evidence') or []:
+            text = evidence.get('source_text') or ''
+            if (text and text in query and label in reference_text(text)
+                    and _compact(evidence.get('expression')) == _compact(expression)
+                    and evidence.get('expression') in (op.get('conditions') or [])):
+                return True
+    return False
+
+
 def catalog_context(pipeline, request):
     """Identity and capabilities only: model understanding never reads live state."""
     runtime = simulation_runtime(pipeline)
@@ -655,6 +680,9 @@ def validate_operation_rows(pipeline, request, snapshot, devices, profile, under
                      and (scope_targets == {operation['device_id']} if scope_targets
                           else _compact(scope) in _compact(operation['source_text'])))
                 for operation in rows for condition in operation['conditions'])
+            if not retained and _diagnostic_condition(
+                    getattr(understanding, 'clause_context', None), rows, scope, expression, devices, request.query):
+                continue
             if not retained:
                 return blocked('整句包含未保留到执行校验的附加条件，未生成无条件预览。')
         device = next(device for device in devices if device['device_id'] == device_id)

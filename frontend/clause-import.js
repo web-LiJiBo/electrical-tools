@@ -37,7 +37,10 @@
    const base=prefix==='new-rules'?'clause-':'clause-edit-';
    const active=rules.length>0&&(prefix==='edit-rules'||$('clause-format').value==='text');
    for(const field of ['subject','action','condition','constraint']){
-    $(base+field).disabled=active;
+    const input=$(base+field);
+    input.disabled=active;
+    const label=input.closest?.('label');
+    if(label)label.hidden=active;
    }
    rows.innerHTML=rules.map((rule,i)=>`<article class="card" data-index="${i}">
     <div class="section-head"><strong>规则 ${i+1}</strong><button type="button" data-remove>移除此规则</button></div>
@@ -66,7 +69,9 @@
    reset(rules);changed();
   };
   $(prefix+'-add').onclick=()=>{
-   reset([...rules,{content:rules.length?'':source()}]);changed();
+   const base=prefix==='new-rules'?'clause-':'clause-edit-';
+   const seed=rules.length?{}:Object.fromEntries(Object.keys(ruleLabels).slice(1).map(k=>[k,$(base+k).value]));
+   reset([...rules,{...seed,content:rules.length?'':source()}]);changed();
   };
   auto.onclick=async()=>{
    const content=source().trim();
@@ -140,6 +145,7 @@
  function editDraft(){
   const row={...original,rules:editRules.read()};
   for(const key of editFields){
+   if($('clause-edit-'+key).disabled)continue;
    const value=$('clause-edit-'+key).value.trim();
    row[key]=key==='keywords'?(value===display(original.keywords)?original.keywords:value.split(/[,，、\n]/).map(s=>s.trim()).filter(Boolean)):value;
   }
@@ -191,23 +197,29 @@
   if(busy||publish&&!review)return;
   if($('new-rules-auto').disabled){status('请等待条款分解完成。');return;}
   newRules.stop();
-  const current=snapshot(),sequence=epoch,previous=review;freeze(true);
+  const current=snapshot(),sequence=epoch,previous=review;
+  const confirmUpdates=publish&&previous.updates>0;
+  if(confirmUpdates&&!window.confirm('确认按预览更新已有的 '+previous.updates+' 条条款？列出的新值将替换原值，未提供的字段保持不变。'))return;
+  freeze(true);
   try{
    const parsed=JSON.parse(current),rows=publish?previous.rows:window.parseClauseImport(parsed.raw,parsed.format,parsed.common);
    if(!publish&&parsed.format==='text'&&parsed.rules.length)rows[0].rules=parsed.rules;
    if(publish&&previous.snapshot!==current)throw Error('条款输入已变化，请重新预览。');
    status(publish?'正在保存并更新条款索引…':'正在校验条款…');
-   const data=await request(publish?'/import':'/preview',{clauses:rows,...(publish?{revision:previous.revision}:{})});
+   const data=await request(publish?'/import':'/preview',{clauses:rows,...(publish?{revision:previous.revision,confirm_updates:confirmUpdates}:{})});
    if(!publish&&(sequence!==epoch||snapshot()!==current))return;
    if(data.status==='conflicts'){
     $('clause-review').innerHTML=(data.conflicts||[]).map(c=>`<article class="card"><h3>内容冲突：${esc(c.standard_id)} · ${esc(c.version)} · ${esc(c.clause_number)}</h3><p>已有内容</p><pre>${esc(c.current)}</pre><p>本次内容</p><pre>${esc(c.incoming)}</pre></article>`).join('');
     throw Error('同版本同条款号内容不同，本批未保存。请核对版本或条款号后重新预览。');
    }
    if(data.status!== (publish?'published':'validated'))throw Error((data.errors||[]).map(e=>e.message).join('；')||'未收到明确的条款处理结果');
-   if(publish){review=null;const receipt=`本批已处理：新增${data.added||0}条，重复${data.unchanged||0}条。已保存在本地，新问答可使用。`;status(receipt);try{await load();}catch(error){status(receipt+' 列表刷新失败，可点击刷新列表重试；不要重复导入。');$('clause-review').innerHTML='<button type="button" id="clause-reload-list">刷新列表（不重复导入）</button>';$('clause-reload-list').onclick=async()=>{try{await load();status(receipt);$('clause-review').innerHTML='';}catch(e){status(receipt+' 列表仍未刷新：'+e.message);}};return;}
+   if(publish){review=null;const receipt=`本批已处理：新增${data.added||0}条，更新${data.updates?.length||0}条，重复${data.unchanged||0}条。已保存在本地，新问答可使用。`;status(receipt);try{await load();}catch(error){status(receipt+' 列表刷新失败，可点击刷新列表重试；不要重复导入。');$('clause-review').innerHTML='<button type="button" id="clause-reload-list">刷新列表（不重复导入）</button>';$('clause-reload-list').onclick=async()=>{try{await load();status(receipt);$('clause-review').innerHTML='';}catch(e){status(receipt+' 列表仍未刷新：'+e.message);}};return;}
     if(sequence!==epoch||snapshot()!==current){status('条款已导入，新输入已保留；如需继续导入请重新预览。');return;}
     $('clause-review').innerHTML='<p>本批导入完成；原问答结果保持不变，重新提问时使用更新后的知识库。</p>';}
-   else{review={rows,revision:data.revision,snapshot:current};$('clause-review').innerHTML=`<p>新增${data.added}条，重复${data.unchanged}条。核对原文和分解规则后确认导入。重复条款请在列表中编辑。</p><div class="cards">${rowsHtml(data.clauses)}</div>`;status('预览完成，尚未写入本地文件。');}
+   else{
+    const updates=data.updates||[];
+    const diff=updates.map(u=>`<h3>更新已有条款 · ${esc(u.current.standard_id)} · ${esc(u.current.version)} · ${esc(u.current.clause_number)}</h3>${diffHtml(u.changed,u.current,u.updated)}`).join('');
+    review={rows,revision:data.revision,snapshot:current,updates:updates.length};$('clause-review').innerHTML=`<p>新增${data.added}条，更新${updates.length}条，重复${data.unchanged}条。${data.merged_count?`同批次归并了 ${data.merged_count} 条记录。`:""}关键词自动合并。分段一致时保留未填写的原有规则字段，重新分段时请核对整组规则。</p>${diff}<div class="cards">${rowsHtml(data.clauses)}</div>`;status('预览完成，尚未写入本地文件。');}
   }catch(error){if(publish||sequence===epoch)status(error.message,true);review=null;}
   finally{freeze(false);}
  }

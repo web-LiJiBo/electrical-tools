@@ -45,7 +45,24 @@
   }
   for(const selector of ['[data-definition]','[data-action]','[data-source]','[data-result]'])get(selector).onchange=refresh;
   get('[data-add-rule]').onclick=()=>{addRule();invalidate();};spec.conditions.forEach(addRule);refresh();
-  return {refresh,setKind(value){currentKind=value;refresh();},read(){
+  const byKind=new Map();
+  function setKind(value){
+   if(value===currentKind)return;
+   const mode=get('[data-definition]'),action=get('[data-action]'),result=get('[data-result]');
+   byKind.set(currentKind,{mode:mode.value,action:action.value,result:result.value});
+   currentKind=value;
+   const saved=byKind.get(value);
+   if(saved){
+    mode.value=saved.mode;
+    action.innerHTML=optionMarkup(actions[value]||{},saved.action);
+   }
+   refresh();
+   if(saved&&Array.from(result.options).some(o=>o.value===saved.result)){
+    result.value=saved.result;
+    refresh();
+   }
+  }
+  return {refresh,setKind,read(){
    const preset=get('[data-definition]').value==='preset',source=get('[data-source]').value;
    const conditions=[...container.querySelectorAll('[data-rule]')].map(row=>({field:row.querySelector('[data-field]').value,operator:row.querySelector('[data-op]').value,value:scalarRead(row.querySelector('[data-value]'),row.dataset.type)}));
    return window.readActionDefinition({definition:preset?'preset':'custom',action:preset?get('[data-action]').value:get('[data-code]').value.trim(),display_name:get('[data-label]').value.trim(),result_field:get('[data-result]').value,

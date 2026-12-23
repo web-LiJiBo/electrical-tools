@@ -72,3 +72,21 @@ test('new source discards a late rule draft, and editing a rule invalidates the 
  f.node('new-rules-rows').oninput({target:{dataset:{key:'action'},value:'复核',closest:()=>({dataset:{index:0}})}});
  assert.equal(f.node('clause-publish').disabled,true);
 });
+
+
+test('rule fields use one editor and preserve existing values when splitting manually',()=>{
+ const f=fixture(); f.node('clause-input').value='检查滤网';f.node('clause-action').value='检查';
+ f.node('new-rules-add').onclick();
+ assert.equal(f.node('clause-action').disabled,true);
+ assert.match(f.node('new-rules-rows').innerHTML,/>检查<\/textarea>/);
+});
+test('supplement preview shows both values and cancelling leaves review available',async()=>{
+ const f=fixture();f.node('clause-input').value='原文';
+ const pending=f.node('clause-preview').onclick();
+ f.resolve({status:'validated',revision:'r',clauses:[],added:0,unchanged:0,updates:[{
+ current:{keywords:['旧关键词']},updated:{keywords:['新关键词']},changed:['keywords']}]});await pending;
+ assert.match(f.node('clause-review').innerHTML,/旧关键词.*新关键词/);
+ f.context.window.confirm=()=>false;
+ await f.node('clause-publish').onclick();
+ assert.equal(f.node('clause-publish').disabled,false);
+});

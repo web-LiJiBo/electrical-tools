@@ -16,7 +16,7 @@ support_kind描述来源性质：direct_action=原文明示动作；required_sta
 三、逐项操作支持
 回答、理由及建议只写所引条款直接支持的触发条件、限值及动作，不补充其他可能的触发条件。support_assessments 中的 condition_quotes 逐项摘录本条支持判断的条件原文，无条件时用空数组。用户叙述须与条款要求分开。目标值来源严格使用resolved_parameters，不把用户给定值解释成厂家、标准或设备配置值。
 每项操作评估均须返回rule_ids，支持时与该项指令引用相同，不支持且无对应来源时用空数组。先按任务分流：已列入state_requirements的操作只填写状态要求，严禁再对同一操作填写operation_assessments（包含supported=false）或instructions。未明示直接操作许可不等于否定所需状态。其余操作才在operation_assessments逐项判断当前设备、动作方向和触发事实是否受原文支持。能解释为何某触发不支持时，知识支持可为true，但该操作supported=false，不能提出该项候选。每项instructions必须唯一对应supported=true的评估，设备/动作/原文/步骤及引用一致。
-每项操作的support.quotes须摘出对象、动作方向或所需状态，保留否定、条件与例外，不能只摘同条中的限值。只有用户请求生成、设备有该动作、原文明示动作或对应运行状态时，才提出候选。required_state须注明“状态要求转为模拟候选”，不称现场授权。仅有试验清单、限值或共有主题，不通过未知因果推出停机、跳闸、合闸。温度保护动作与功率回降目标是不同参数；功率回降依据不等于闭锁直流依据。
+每项指令至少引用一条支持该设备该动作的direct_action或required_state。仅说明参数范围、前置条件的条款标为answer_only，可随动作依据共同引用并分别摘录，不能单独授权动作。目标越界或前置条件不满足时不提出该项指令并说明原因。每项操作的support.quotes须摘出对象、动作方向或所需状态，保留否定、条件与例外，不能只摘同条中的限值。只有用户请求生成、设备有该动作、原文明示动作或对应运行状态时，才提出候选。required_state须注明“状态要求转为模拟候选”，不称现场授权。仅有试验清单、限值或共有主题，不通过未知因果推出停机、跳闸、合闸。温度保护动作与功率回降目标是不同参数；功率回降依据不等于闭锁直流依据。
 当提供state_targets且条款明示试验、验收或操作所需设备状态时，单独在顶层state_requirements逐条提取状态，不代替程序选动作。每行{"index":原state_targets索引,"device_id":"该设备ID","rule_id":"该条ID","quote":"逐字原文含状态要求和适用限制","field":"目标中对应的字段路径","value":原文要求的状态值,"applicable":是否适用该模拟成员}。只按原文填写值，不能照抄动作效果。对应support_assessments标required_state，列入rule_ids。此类任务不重复填写operation_assessments和instructions，由程序匹配动作、校验权限。仅说明要求与适用限制，摘要不要预判程序是否生成。
 通用条款要求某组所有同类设备处于某状态时，结合catalog_groups和用户指明的场景确定单台成员是否适用，无需条款直接写模拟编号；该判断不表示整组已达标或已经许可。若归属或范围不明、仅有试验清单或数值限值，不猜测状态。来源版本待核实与模拟成员匹配分开。条款要求不得填入用户的conditions和condition_evidence。
 无匹配状态要求时state_requirements=[]。直接动作、参数操作和拒绝项仍按原操作评估协议返回；保护动作、通信延时等触发事实不是要求达到的设备状态。

@@ -2,6 +2,8 @@
 from copy import deepcopy
 import json
 
+from .configuration_errors import ConfigurationError, error_details, configuration_context
+
 KINDS = ('devices', 'instructions', 'bindings')
 
 
@@ -11,6 +13,31 @@ def _identity(kind, row):
     if not isinstance(row, dict) or any(not isinstance(row.get(k), str) or not row[k] for k in keys):
         raise ValueError(f'{kind}缺少有效编号。')
     return ':'.join(row[k] for k in keys)
+
+
+def _check_shape(kind, row, key):
+    def fail(field, label, **context):
+        raise ConfigurationError(f'{key} 的{label}格式不正确，请检查 {field}。',
+                                 path=(field,), field_label=label, **context)
+
+    if kind == 'instructions':
+        action = row.get('action')
+        if not isinstance(action, dict) or not isinstance(action.get('action'), str) or not action['action'].strip():
+            fail('action', '动作定义', instruction_id=key)
+        if 'conditions' in action and (not isinstance(action['conditions'], list)
+                                      or not all(isinstance(c, dict) for c in action['conditions'])):
+            fail('action', '动作前置条件', instruction_id=key)
+    if kind in ('instructions', 'devices') and 'fields' in row:
+        if not isinstance(row['fields'], list) or not all(isinstance(f, dict) for f in row['fields']):
+            fail('fields', '字段列表')
+    if kind == 'devices':
+        aliases = row.get('aliases', [])
+        if not isinstance(aliases, list) or not all(isinstance(a, str) for a in aliases):
+            fail('aliases', '设备别名', device_id=key)
+        if 'display_name' in row and not isinstance(row['display_name'], str):
+            fail('display_name', '设备名称', device_id=key)
+    if kind == 'bindings' and 'wire' in row and not isinstance(row['wire'], dict):
+        fail('wire', '报文配置', device_id=row['device_id'], instruction_id=row['instruction_id'])
 
 
 def _same(a, b):
@@ -54,13 +81,17 @@ def preview(current, incoming, resolutions=None, instruction_library=(), device_
             if not isinstance(previous, list) or not isinstance(additions, list) or len(additions) > 500:
                 raise ValueError('每类导入须为最多500条的数组。')
             indexed = {}
-            for row in previous:
-                key = _identity(kind, row)
+            for index, row in enumerate(previous):
+                with configuration_context(path=(kind, index)):
+                    key = _identity(kind, row)
+                    _check_shape(kind, row, key)
                 if key in indexed: raise ValueError('当前草稿存在重复编号。')
                 indexed[key] = deepcopy(row)
             seen = set()
-            for row in additions:
-                key = _identity(kind, row)
+            for index, row in enumerate(additions):
+                with configuration_context(path=(kind, index)):
+                    key = _identity(kind, row)
+                    _check_shape(kind, row, key)
                 if key in seen: raise ValueError(f'导入的{kind}存在重复编号：{key}。')
                 seen.add(key)
                 if key not in indexed:
@@ -103,7 +134,10 @@ def preview(current, incoming, resolutions=None, instruction_library=(), device_
         from .device_names import DeviceNameRegistry
         if not any(not conflict['resolution'] for conflict in conflicts):
             merged_ids = {row['device_id'] for row in merged['devices']}
-            names = DeviceNameRegistry(row for row in device_catalog if row['device_id'] not in merged_ids)
+            # The draft is the complete set of custom identities, including removals.
+            # Only preset names must also be taken from the live catalog.
+            names = DeviceNameRegistry(row for row in device_catalog
+                                       if row.get('readonly') is not False and row['device_id'] not in merged_ids)
             for row in merged['devices']:
                 for value in [row.get('display_name', ''), *row.get('aliases', [])]:
                     names.check(value, row['device_id'])
@@ -116,4 +150,4 @@ def preview(current, incoming, resolutions=None, instruction_library=(), device_
                     conflicts=conflicts, skipped_instructions=skipped, errors=[])
     except (ValueError, TypeError, KeyError, RecursionError) as exc:
         return dict(status='invalid', state=original, counts={}, conflicts=[],
-                    skipped_instructions=[], errors=[dict(message=str(exc))])
+                    skipped_instructions=[], errors=[error_details(exc)])

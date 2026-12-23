@@ -236,3 +236,37 @@ def test_legacy_editor_consistently_rejects_custom_device_without_mutation(setup
     assert session.service.states == before_states
     assert c.CUSTOM_PATH.read_bytes() == before_custom_file
     assert not legacy_path.exists()
+
+
+def test_published_device_changes_need_confirmation_and_retire_old_sessions(setup):
+    session,runtime=setup
+    def change(state,confirm=False):
+        data=dict(state=state,base_revision=c.snapshot(session,runtime)['base_revision'])
+        review=c.process(session,runtime,data)
+        assert review['status']=='validated',review
+        if confirm:
+            data['device_change_confirmations']=sorted(r['device_id'] for r in review['device_changes'])
+        return c.process(session,runtime,dict(data,revision=review['revision']),publish=True)
+    original=sample()
+    assert change(original)['status']=='published'
+    key=original['devices'][0]['device_id']
+    sid=runtime.create_session('all_devices')['session_id']
+    updated=deepcopy(original)
+    updated['devices'][0]['scenario_id']='offshore_wind'
+    updated['devices'][0]['fields'].append(dict(key='test_level',section='state',type='number',unit='',label='级别',value=2))
+    assert change(updated)['status']=='invalid'
+    assert runtime.snapshot(sid) and c._read()==original
+    assert change(updated,True)['status']=='published'
+    with pytest.raises((KeyError,ValueError)):runtime.snapshot(sid)
+    assert key in runtime.catalog.scenarios['offshore_wind']['device_ids']
+    assert key not in runtime.catalog.scenarios['substation_maintenance']['device_ids']
+    updated['devices'][0]['fields'][-1].update(type='boolean',value=False)
+    assert change(updated,True)['status']=='published'
+    assert session.service.states[key]['test_level'] is False
+    sid=runtime.create_session('all_devices')['session_id']
+    assert change(c.EMPTY)['status']=='invalid'
+    assert runtime.snapshot(sid)
+    assert change(c.EMPTY,True)['status']=='published'
+    with pytest.raises((KeyError,ValueError)):runtime.snapshot(sid)
+    assert key not in runtime.catalog.devices and key not in session.facts
+    assert key not in SimulationControlSession().service.devices

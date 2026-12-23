@@ -87,10 +87,16 @@ class SimulationRuntime:
             self.configuration_revision = uuid4().hex
             return self.configuration_revision
 
-    def refresh_catalog(self, catalog):
+    def refresh_catalog(self, catalog, *, reset_sessions=False):
         """Publish catalog changes without resetting existing simulator states."""
         with self._lock:
             service = catalog.make_service()
+            if reset_sessions:
+                # Old profiles can contain deleted devices or incompatible fields.
+                self._sessions.clear()
+                self.configuration_revision = uuid4().hex
+                self.catalog, self._service = catalog, service
+                return
             updates = []
             for session in self._sessions.values():
                 scenario = catalog.scenarios.get(session.scenario_id, session.scenario)

@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync('frontend/customization.js','utf8').replace(/\}\)\(\);\s*$/,
- 'window.review={save(s){state=s;dirty=true;persist();},seedLibrary(v){library=v;},allInstructions,read:()=>state,setBindings,compatible,fieldUsageMarkup,removeInstruction:typeof removeInstruction==="function"?removeInstruction:undefined};})();');
+ 'window.review={save(s){state=s;dirty=true;persist();},seedLibrary(v){library=v;},allDevices,seedDevices(rows){publishedDevices=new Set(rows.filter(r=>r.readonly===false).map(r=>r.device_id));options={actions:{},device_types:{},scenarios:{}};catalog=rows;},removeDevice,allInstructions,read:()=>state,rememberRelations,setBindings,compatible,fieldUsageMarkup,removeInstruction:typeof removeInstruction==="function"?removeInstruction:undefined};})();');
 function tab(local=new Map(),session=new Map(),confirm=()=>true){
  const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',dataset:{},after(){},replaceChildren(){}});return nodes.get(id);};
  const storage=map=>({getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)});
@@ -46,13 +46,13 @@ test('two local windows preserve separate drafts through refresh',()=>{
  assert.equal(JSON.parse(sa.get('electrical-customization-8000')).state.instructions[0].instruction_id,'A');
  assert.equal(JSON.parse(sb.get('electrical-customization-8000')).state.instructions[0].instruction_id,'B');
 });
-test('unlinking the last use asks before removing the orphan instruction',()=>{
+test('unlinking temporarily keeps the template for reuse',()=>{
  const a=tab();a.save({devices:[],instructions:[{instruction_id:'I',display_name:'启动'}],bindings:[{device_id:'D',instruction_id:'I',wire:{}}]});
- a.setBindings('device_id','D',new Set());assert.equal(a.read().instructions.length,0);assert.equal(a.read().bindings.length,0);
+ a.setBindings('device_id','D',new Set());assert.equal(a.read().instructions.length,1);assert.equal(a.read().bindings.length,0);
 });
 test('declining removal keeps the original associations and instruction',()=>{
  const a=tab(new Map(),new Map(),()=>false);a.save({devices:[],instructions:[{instruction_id:'I',display_name:'启动'}],bindings:[{device_id:'D',instruction_id:'I',wire:{}}]});
- assert.throws(()=>a.setBindings('device_id','D',new Set()));assert.equal(a.read().instructions.length,1);assert.equal(a.read().bindings.length,1);
+ a.removeInstruction('I');assert.equal(a.read().instructions.length,1);assert.equal(a.read().bindings.length,1);
 });
 test('delete an unbound draft instruction without changing other entries',()=>{
  const a=tab();const d=draft('I');d.instructions.push({instruction_id:'OTHER',display_name:'Other'});a.save(d);a.removeInstruction('I');
@@ -69,7 +69,50 @@ test('the old shared local draft is migrated once without overwriting another wi
  tab(local,session);assert.equal(session.get('electrical-customization-8000'),content);assert.equal(local.has('electrical-customization-8000'),false);
 });
 
-test('removing an instruction cannot strand a custom device without any action',()=>{
+test('removing a draft instruction preserves the device for rebinding',()=>{
  const a=tab();a.save({devices:[{device_id:'D',display_name:'设备D'}],instructions:[{instruction_id:'I',display_name:'启动'}],bindings:[{device_id:'D',instruction_id:'I',wire:{}}]});
- assert.throws(()=>a.removeInstruction('I'),/替代指令/);assert.equal(a.read().bindings.length,1);
+ a.removeInstruction('I');assert.equal(a.read().bindings.length,0);assert.equal(a.read().devices.length,1);
+});
+
+
+test('instruction editor permits temporary unlinking',()=>{
+ const a=tab(),d={devices:[{device_id:'D',display_name:'一号柜'}],instructions:[],bindings:[{device_id:'D',instruction_id:'I',wire:{}}]};
+ a.save(d);
+ a.setBindings('instruction_id','I',new Set());assert.equal(a.read().bindings.length,0);
+ a.setBindings('instruction_id','I',new Set(['D']),new Map([['D',{}]]));
+ assert.equal(a.read().bindings.length,1);
+});
+test('removing a draft keeps preset devices and shared instructions',()=>{
+ const a=tab(),d={devices:[{device_id:'D'},{device_id:'P'}],instructions:[{instruction_id:'I'},{instruction_id:'J'}],
+ bindings:[{device_id:'D',instruction_id:'I'},{device_id:'D',instruction_id:'J'},{device_id:'P',instruction_id:'I'}]};
+ a.save(d);a.seedDevices([{device_id:'P'}]);
+ assert.throws(()=>a.removeDevice('P'),/预置设备/);
+ a.removeDevice('D');
+ assert.deepEqual(a.read().devices,[{device_id:'P'}]);
+ assert.deepEqual(a.read().instructions,[{instruction_id:'I'}]);
+ assert.equal(a.read().bindings.length,1);
+});
+
+test('retired custom devices are not resurrected from the old catalog',()=>{
+ const a=tab(),device={device_id:'D',readonly:false};
+ a.seedDevices([device,{device_id:'P',readonly:true}]);
+ a.save({devices:[device],instructions:[],bindings:[]});
+ a.removeDevice('D');
+ assert.equal(a.allDevices().length,1);
+ assert.equal(a.allDevices()[0].device_id,'P');
+});
+
+test('switching back restores the last selection, including deliberate unlinks',()=>{
+ const a=tab(),kind={value:'fan'},selected=new Set(['start','stop']),renders=[];
+ a.rememberRelations(kind,selected,()=>renders.push([...selected]));
+ selected.delete('start');
+ kind.value='pump';kind.onchange();
+ assert.equal(selected.size,0);
+ selected.add('reset');
+ kind.value='fan';kind.onchange();
+ assert.deepEqual([...selected],['stop']);
+ selected.clear();
+ kind.value='pump';kind.onchange();
+ kind.value='fan';kind.onchange();
+ assert.deepEqual(renders,[[],['stop'],['reset'],[]]);
 });

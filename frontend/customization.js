@@ -6,12 +6,13 @@
   const api = `http://127.0.0.1:${port}/simulation`, storageKey = `electrical-customization-${port}`;
   if (port === '8001') { for(const id of ['home','catalog-instructions']){const link=new URL($(id).href,location.href);link.searchParams.set('backend_port','8001');$(id).href=link.href;} }
   const transactions=[];
+  let publishedDevices=new Set();
   let state = {devices:[],instructions:[],bindings:[]}, baseRevision, catalog = [], library = [], options, baseOptions, review, legacyReview, busy = false, dirty = false, loadWarning = '';
   const exportPanel = window.createCustomizationExport?.($('selective-export'), () => state);
   const types = {number:'数字',integer:'整数',boolean:'是 / 否',enum:'枚举文本'};
   const actionName = (kind, action) => options?.actions?.[kind]?.[action] || action;
   const merged = (published, draft, key) => [...new Map([...published,...draft].map(row => [row[key], row])).values()];
-  const allDevices = () => merged(catalog,state.devices,'device_id');
+  const allDevices = () => merged(catalog.filter(d=>d.readonly!==false&&!publishedDevices.has(d.device_id)),state.devices,'device_id');
   const allInstructions = () => merged(library.filter(i=>i.readonly),state.instructions,'instruction_id');
   const device = id => allDevices().find(row => row.device_id === id);
   const instruction = id => allInstructions().find(row => row.instruction_id === id);
@@ -43,13 +44,16 @@
     if(control&&!control.disabled){control.focus();control.scrollIntoView?.({block:'center'});}
   }
   function invalidate() { review=undefined; $('publish').disabled=true; $('review').replaceChildren(); }
-  function changed() { invalidate(); dirty=true; persist(); render(); status('草稿已更新。请校验全部配置并核对保存。'); }
+  function changed() { invalidate(); dirty=true; persist(); render(); const pending=state.devices.filter(d=>!state.bindings.some(b=>b.device_id===d.device_id)).length;
+    const unused=state.instructions.filter(i=>!state.bindings.some(b=>b.instruction_id===i.instruction_id)).length;
+    status(pending||unused?'草稿已保留。发布前请补齐关联或删除未使用的配置，待关联设备 '+pending+' 台，待关联指令 '+unused+' 条。':'草稿已更新。请校验全部配置并核对保存。'); }
   function persist() { try {sessionStorage.setItem(storageKey,JSON.stringify({state,base_revision:baseRevision,dirty}));} catch { $('draft-note').textContent='浏览器无法保存草稿，请导出文件留存。'; } }
   function switchTab(tab) { if(tab==='definitions')tab='devices'; if (!['devices','instructions','catalog','bulk','clauses'].includes(tab)) tab='devices'; document.querySelectorAll('[data-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.tab===tab))); for(const id of ['devices','instructions','catalog','bulk','clauses']) $(id).hidden=id!==tab; $('configuration-review').hidden=tab==='clauses';const url=new URL(location.href);url.searchParams.set('tab',tab);history.replaceState(null,'',url); }
   async function request(path,body) { if(body&&window.configurationEvents?.isStale())throw Error('配置已更新，请先导出未保存草稿，再手动刷新。'); const response=await fetch(api+path,{...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'}),signal:AbortSignal.timeout(30000)}); const data=await response.json();if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:`请求失败（${response.status}）`);return data; }
   function freeze(value) {busy=value; $('validate').disabled=value||!options; $('publish').disabled=value||!review; $('refresh').disabled=$('reload').disabled=value; $('new-device').disabled=$('new-instruction').disabled=value||!options; for(const id of ['devices','instructions','catalog','bulk','clauses']) $(id).inert=value; }
   async function load(preserve=false) {
     const data=await request('/customization'); if(data.load_error||data.status==='invalid'||!data.state) throw Error(data.load_error||(data.errors||[]).map(e=>e.message).join('；')||'配置无法读取，请检查本地文件并重试。');
+    publishedDevices=new Set(data.state.devices.map(row=>row.device_id));
     loadWarning=data.load_warning||'';catalog=data.devices||[];library=data.instructions||[];options=data.options;baseOptions=clone(options);for(const row of data.state.definitions?.device_types||[]){delete baseOptions.device_types[row.code];delete baseOptions.actions[row.code];}baseOptions.units=baseOptions.units.filter(unit=>!(data.state.definitions?.units||[]).some(row=>row.symbol===unit));
     if(!preserve) {state=clone(data.state);baseRevision=data.base_revision;dirty=false;}
     invalidate(); render(); freeze(false);persist();return data;
@@ -85,7 +89,7 @@
   function render() {
     refreshDefinitionOptions();
     $('draft-note').textContent=`${loadWarning?'配置提示：'+loadWarning+' · ':''}${dirty?'有待保存草稿 · ':''}${state.devices.length} 台自定义设备 · ${state.instructions.length} 条自定义指令 · ${state.bindings.length} 项关联`;
-    $('device-list').innerHTML=allDevices().map(d=>{const refs=state.bindings.filter(b=>b.device_id===d.device_id).map(b=>instruction(b.instruction_id)?.display_name||b.instruction_id);const editable=state.devices.some(row=>row.device_id===d.device_id);return `<article class="card"><h3>${esc(d.display_name)}</h3><div class="identity">${esc(d.device_id)}</div><p>${esc(options?.scenarios?.[d.scenario_id||d.scenario]||d.scenario_id||d.scenario)} · ${esc(options?.device_types?.[d.device_type]||d.device_type)}</p><p>${esc(refs.length?'关联：'+refs.join('、'):'尚无新增关联；原有动作继续可用')}</p><button data-edit-device="${esc(d.device_id)}">${editable?'编辑设备与关联':'查看设备与关联'}</button></article>`;}).join('')||'<p class="empty">还没有设备，点击“新增设备”开始。</p>';
+    $('device-list').innerHTML=allDevices().map(d=>{const refs=state.bindings.filter(b=>b.device_id===d.device_id).map(b=>instruction(b.instruction_id)?.display_name||b.instruction_id);const editable=state.devices.some(row=>row.device_id===d.device_id);return `<article class="card"><h3>${esc(d.display_name)}</h3><div class="identity">${esc(d.device_id)}</div><p>${esc(options?.scenarios?.[d.scenario_id||d.scenario]||d.scenario_id||d.scenario)} · ${esc(options?.device_types?.[d.device_type]||d.device_type)}</p><p>${esc(refs.length?'关联：'+refs.join('、'):editable?'待关联指令，发布前请补齐报文':'尚无新增关联；原有动作继续可用')}</p><button data-edit-device="${esc(d.device_id)}">${editable?'编辑设备与关联':'查看设备与关联'}</button>${canRemoveDevice(d.device_id)?`<button data-delete-device="${esc(d.device_id)}">删除自定义设备</button>`:''}</article>`;}).join('')||'<p class="empty">还没有设备，点击“新增设备”开始。</p>';
     $('instruction-list').innerHTML=allInstructions().map(i=>`<article class="card"><h3>${esc(i.display_name)}</h3><div class="identity">${esc(i.instruction_id)}</div><p>${esc(options?.device_types?.[i.device_type]||i.device_type)} · ${esc(i.action?.display_name||actionName(i.device_type,i.action?.action))} ${i.readonly?'<span class="badge">预置只读</span>':''}</p><p>${state.bindings.filter(b=>b.instruction_id===i.instruction_id).length} 项新增关联</p><button data-edit-instruction="${esc(i.instruction_id)}">${i.readonly?'查看 / 关联设备':'编辑指令与关联'}</button>${i.readonly?'':`<button data-delete-instruction="${esc(i.instruction_id)}">从草稿删除</button>`}</article>`).join('')||'<p class="empty">还没有指令，点击“新增指令”定义动作与适用设备。</p>';
     renderCatalog();
     exportPanel?.render();
@@ -147,22 +151,46 @@
   function wireEditor(target,item,initial,done){const published=catalog.find(row=>row.device_id===target.device_id);return window.openWireEditor({...target,...(published?.protocol?{protocol:published.protocol}:{})},item,initial,done,options.wire_presets||[],state.bindings);}
   function bindingWire(deviceId,instructionId){return state.bindings.find(b=>b.device_id===deviceId&&b.instruction_id===instructionId)?.wire;}
   function setBindings(mode,id,selected,wires=new Map()) {
-    if(mode==='device_id'&&state.devices.some(d=>d.device_id===id)&&!selected.size)throw Error('设备至少需要保留一条指令，请先关联替代指令。');
     const previous=state.bindings,next=previous.filter(b=>b[mode]!==id);
     for(const other of selected){const pair=mode==='device_id'?{device_id:id,instruction_id:other}:{device_id:other,instruction_id:id};const wire=wires.get(other)||previous.find(b=>b.device_id===pair.device_id&&b.instruction_id===pair.instruction_id)?.wire||options.wire_presets?.find(p=>p.device_id===pair.device_id&&p.action===instruction(pair.instruction_id)?.action?.action&&instruction(pair.instruction_id)?.readonly)?.wire;if(!wire)throw Error('请为每台所选设备配置完整写入与读回报文。');next.push({...pair,wire});}
-    const orphaned=state.instructions.filter(i=>previous.some(b=>b.instruction_id===i.instruction_id)&&!next.some(b=>b.instruction_id===i.instruction_id));
-    if(orphaned.length&&!window.confirm('以下指令将没有关联设备，是否同时从草稿中删除：'+orphaned.map(i=>i.display_name).join('、')+'？'))throw Error('已取消解除关联，原配置保持不变。');
-    state.bindings=next;state.instructions=state.instructions.filter(i=>!orphaned.includes(i));
+    state.bindings=next;
+  }
+  function canRemoveDevice(id){
+    return Boolean(options)&&state.devices.some(d=>d.device_id===id)&&!catalog.some(d=>d.device_id===id&&d.readonly!==false);
+  }
+  function removeDevice(id){
+    if(!canRemoveDevice(id))throw Error('仅可删除自定义设备，预置设备受保护。');
+    const next=state.bindings.filter(b=>b.device_id!==id);
+    const lost=state.instructions.filter(i=>state.bindings.some(b=>b.device_id===id&&b.instruction_id===i.instruction_id)
+      &&!next.some(b=>b.instruction_id===i.instruction_id));
+    const note=lost.length?'同时移除将不再关联任何设备的指令：'+lost.map(i=>i.display_name).join('、')+'。':'';
+    if(!window.confirm('从草稿中移除 '+id+' 及其报文关联？'+note+'保存前可放弃草稿恢复已发布版本。'))return;
+    state.bindings=next;
+    state.instructions=state.instructions.filter(i=>!lost.includes(i));
+    state.devices=state.devices.filter(d=>d.device_id!==id);
+    changed();
   }
   function removeInstruction(id) {
     const item=state.instructions.find(i=>i.instruction_id===id);if(!item)return;
     const next=state.bindings.filter(b=>b.instruction_id!==id);
-    const stranded=state.devices.filter(d=>state.bindings.some(b=>b.device_id===d.device_id&&b.instruction_id===id)&&!next.some(b=>b.device_id===d.device_id));
-    if(stranded.length)throw Error('请先为以下设备关联替代指令，再删除：'+stranded.map(d=>d.display_name).join('、'));
     if(!window.confirm('从草稿中删除“'+item.display_name+'”及其设备关联？校验保存前不会改变已生效配置。'))return;
     state.bindings=next;state.instructions=state.instructions.filter(i=>i!==item);changed();
   }
   function assertBindings(d,selected) {const actions=new Set();for(const id of selected){const i=instruction(id);if(!i)throw Error('所选指令已不存在。');const reason=compatible(d,i);if(reason)throw Error(`${i.display_name}：${reason}`);const action=i.action?.action;if(actions.has(action))throw Error(`动作冲突：同一设备不能关联两条“${actionName(d.device_type,action)}”指令，请仅保留一条。`);actions.add(action);}}
+  // Retain per-type selections inside this dialog only. Commit the active type.
+  function rememberRelations(kind,selected,refresh){
+    let active=kind.value;
+    const selections=new Map();
+    kind.onchange=()=>{
+      if(active===kind.value)return;
+      selections.set(active,[...selected]);
+      active=kind.value;
+      selected.clear();
+      for(const id of selections.get(active)||[])selected.add(id);
+      refresh();
+      invalidate();
+    };
+  }
   function editDevice(existing,done,seedKind) {
     const editable=!existing||state.devices.some(d=>d.device_id===existing.device_id),d=dialog(existing?(editable?'编辑设备':'查看设备与关联'):'新增设备',true);
     const body=d.querySelector('.dialog-body');const value=existing||{device_id:'',display_name:'',scenario_id:Object.keys(options.scenarios)[0],device_type:seedKind||Object.keys(options.device_types)[0],fields:[]};
@@ -173,16 +201,13 @@
     const sceneId = value.scenario_id || value.scenario;
     if (!editable && sceneId && !options.scenarios[sceneId]) scene.add(new Option(sceneId, sceneId));
     scene.value = sceneId;
-    if(existing&&catalog.some(row=>row.device_id===existing.device_id)){kind.disabled=true;body.querySelector('[data-scene]').disabled=true;body.querySelector('[data-register-kind]').disabled=true;body.querySelector('[data-fields]').insertAdjacentHTML('beforebegin','<p class="hint">已发布设备：场景、类型及已有字段元数据不可更改；可核对初始值、补充字段和关联。通信参数由整台设备共用，各动作仅分别配置写入与读回。</p>');}
+    if(editable&&publishedDevices.has(value.device_id))body.querySelector('[data-fields]').insertAdjacentHTML('beforebegin','<p class="hint">变更场景、类型或已有字段后，请重新核对关联指令和报文。发布时将列出需要重新初始化的设备。</p>');
     const editor=fieldEditor(body.querySelector('[data-fields]'),editable?value.fields:fieldsOf(value));
-    if(existing&&catalog.some(row=>row.device_id===existing.device_id)){
-      for(const field of body.querySelectorAll('.editor-row'))for(const control of field.querySelectorAll('[data-key],[data-section],[data-type],[data-unit],[data-register-unit],[data-remove]'))control.disabled=true;
-    }
     d.addEventListener('prefill-fields',event=>{editor.prefill(event.detail);relations();});
     function current(){return {device_id:body.querySelector('[data-id]').value.trim(),display_name:body.querySelector('[data-name]').value.trim(),scenario_id:body.querySelector('[data-scene]').value,device_type:kind.value,fields:editor.read(),...(body.querySelector('[data-aliases]').value.trim()||value.aliases?{aliases:body.querySelector('[data-aliases]').value.split(/[\n，,、]/).map(v=>v.trim()).filter(Boolean)}:{})};}
     function relations(){const supported=Boolean(options.actions[kind.value]);const inline=body.querySelector('[data-inline]');inline.disabled=!supported;inline.title=supported?'':'此设备类型暂不支持普通指令编辑';let support=body.querySelector('[data-type-support]');if(!support){support=document.createElement('p');support.dataset.typeSupport='';support.className='hint';body.querySelector('[data-relations]').before(support);}support.textContent=supported?'':'请先登记设备类型，再新增指令。';support.hidden=supported;const probe={device_type:kind.value,fields:editor.metadata(),allow_add_fields:!editable};body.querySelector('[data-relations]').innerHTML=allInstructions().map(i=>{const typeMismatch=i.device_type!==kind.value;const reason=compatible(probe,i);return `<label class="relation"><input type="checkbox" data-ref="${esc(i.instruction_id)}" ${selected.has(i.instruction_id)?'checked':''} ${typeMismatch||(!editable&&reason)?'disabled':''}>${esc(i.display_name)} · ${esc(i.action?.display_name||actionName(i.device_type,i.action?.action))}${i.readonly?'（预置）':''}<small>${esc(typeMismatch?'设备类型不一致':reason?(editable?reason+'；勾选可补齐缺少的字段，冲突字段需手动修正':reason):compatibilityHint(probe,i))}</small></label>`;}).join('')||`<p class="empty">${supported?'还没有可选指令，可在此新增。':'此类型暂无可复用指令，可直接新增。'}</p>`;wireButtons();}
     const usage=document.createElement('section');body.querySelector('[data-wires]').before(usage);
-    const wireFor=id=>wires.get(id)||bindingWire(value.device_id,id)||
+    const wireFor=id=>wires.get(id)||bindingWire(existing?value.device_id:body.querySelector('[data-id]').value.trim(),id)||
       options.wire_presets?.find(p=>p.device_id===value.device_id&&instruction(id)?.readonly&&p.action===instruction(id)?.action?.action)?.wire;
     function refreshUsage(){const fields=editor.metadata();usage.innerHTML=selected.size?
       '<h3>字段用途核对</h3>'+[...selected].map(id=>{const i=instruction(id);return i?fieldUsageMarkup(fields,i,Boolean(wireFor(id))):'';}).join(''):
@@ -191,7 +216,7 @@
     body.querySelector('[data-fields]').addEventListener('change',event=>{if(event.target.matches('[data-value]'))refreshUsage();});
     function wireButtons(){const root=body.querySelector('[data-wires]');root.replaceChildren();for(const id of selected){const i=instruction(id);if(!i)continue;const button=document.createElement('button');button.type='button';button.textContent='配置完整报文 · '+i.display_name;button.onclick=()=>{try{wireEditor(editable?current():value,i,wireFor(id),wire=>{wires.set(id,wire);refreshUsage();});}catch(e){d.querySelector('.dialog-error').textContent=e.message;}};root.append(button);}refreshUsage();}
     body.querySelector('[data-relations]').onchange=event=>{const id=event.target.dataset.ref;if(!id)return;if(event.target.checked){selected.add(id);if(editable)editor.prefill(instruction(id).fields||[]);}else selected.delete(id);relations();};
-    kind.onchange=()=>{selected.clear();relations();invalidate();};body.querySelector('[data-fields]').addEventListener('fields-change',relations);
+    rememberRelations(kind,selected,relations);body.querySelector('[data-fields]').addEventListener('fields-change',relations);
     body.querySelector('[data-inline]').onclick=()=>{try{const parent=current();if(!parent.device_id||!parent.display_name)throw Error('请先填写父设备编号和名称。');if(!existing&&[...catalog,...d._transaction.previous.devices].some(row=>row.device_id===parent.device_id))throw Error('设备编号已存在，请使用独立编号。');if(editable){state.devices=state.devices.filter(row=>row.device_id!==parent.device_id);state.devices.push(parent);}editInstruction(null,id=>{selected.add(id);const i=instruction(id);if(editable)editor.prefill(i.fields||[]);relations();},kind.value,parent.device_id);}catch(e){d.querySelector('.dialog-error').textContent=e.message;}};
     relations();d.querySelector('form').onsubmit=event=>{event.preventDefault();try{const row=editable?current():value;if(!row.device_id||!row.display_name)throw Error('请填写设备编号和名称。');if(!existing&&[...catalog,...d._transaction.previous.devices].some(item=>item.device_id===row.device_id))throw Error('设备编号已存在，请使用独立编号。');assertBindings(editable?row:{...value,fields:fieldsOf(value)},selected);setBindings('device_id',row.device_id,selected,wires);if(editable){state.devices=state.devices.filter(item=>item.device_id!==row.device_id);state.devices.push(row);}commitDialog(d);done?.(row.device_id);}catch(error){d.querySelector('.dialog-error').textContent=error.message;}};
     return d;
@@ -210,21 +235,30 @@
     if((options.actions[kind.value]&&value.action?.result_field!==undefined) || !existing){action=actionEditor(body.querySelector('[data-action-editor]'),kind.value,value.action,()=>editor.metadata());}
     else {body.querySelector('[data-action-editor]').innerHTML=`<pre>${esc(JSON.stringify(value.action,null,2))}</pre>`;}
     function current(){return {instruction_id:body.querySelector('[data-id]').value.trim(),display_name:body.querySelector('[data-name]').value.trim(),device_type:kind.value,fields:editor.read(),action:action?action.read():value.action};}
-    function relations(){const probe=readonly?value:{...value,device_type:kind.value,fields:editor.metadata()};body.querySelector('[data-relations]').innerHTML=allDevices().map(row=>{const reason=compatible(row,probe);return `<label class="relation"><input type="checkbox" data-ref="${esc(row.device_id)}" ${selected.has(row.device_id)?'checked':''} ${reason?'disabled':''}>${esc(row.display_name)} <span class="identity">${esc(row.device_id)}</span><small>${esc(reason||compatibilityHint(row,probe))}</small></label>`;}).join('')||'<p class="empty">还没有设备，可在此新建。</p>';wireButtons();}
+    function relations(){const probe=readonly?value:{...value,device_type:kind.value,fields:editor.metadata()};body.querySelector('[data-relations]').innerHTML=allDevices().map(row=>{const reason=compatible(row,probe);return `<label class="relation"><input type="checkbox" data-ref="${esc(row.device_id)}" ${selected.has(row.device_id)?'checked':''} ${reason&&!selected.has(row.device_id)?'disabled':''}>${esc(row.display_name)} <span class="identity">${esc(row.device_id)}</span><small>${esc(reason||compatibilityHint(row,probe))}</small></label>`;}).join('')||'<p class="empty">还没有设备，可在此新建。</p>';wireButtons();}
     function wireButtons(){const root=body.querySelector('[data-wires]');root.replaceChildren();for(const id of selected){const target=device(id);if(!target)continue;const button=document.createElement('button');button.type='button';button.textContent='配置完整报文 · '+target.display_name;button.onclick=()=>{try{wireEditor(target,readonly?value:current(),wires.get(id)||bindingWire(id,value.instruction_id),wire=>wires.set(id,wire));}catch(error){d.querySelector('.dialog-error').textContent='请先补齐动作字段：'+error.message;}};root.append(button);}}
     body.querySelector('[data-relations]').onchange=event=>{const id=event.target.dataset.ref;if(!id)return;if(event.target.checked)selected.add(id);else selected.delete(id);wireButtons();};
     body.querySelector('[data-fields]').addEventListener('fields-change',()=>{action?.refresh();relations();});
-    kind.onchange=()=>{selected.clear();action?.setKind(kind.value);relations();invalidate();};
+    rememberRelations(kind,selected,()=>{action?.setKind(kind.value);relations();});
     body.querySelector('[data-inline]').onclick=()=>{try{const currentFields=editor.read();editDevice(null,id=>{const row=device(id);const reason=compatible(row,{...value,device_type:kind.value,fields:currentFields});if(reason)d.querySelector('.dialog-error').textContent=`设备已加入草稿，但不能关联：${reason}`;else selected.add(id);relations();},kind.value);const latest=$('dialogs').lastElementChild;latest.dispatchEvent(new CustomEvent('prefill-fields',{detail:currentFields}));}catch(error){d.querySelector('.dialog-error').textContent=error.message;}};
-    relations();d.querySelector('form').onsubmit=event=>{event.preventDefault();try{const row=readonly?value:current();if(!readonly&&(!row.instruction_id||!row.display_name))throw Error('请填写指令编号和名称。');if(!existing&&allInstructions().some(item=>item.instruction_id===row.instruction_id))throw Error('指令编号已存在，请更换。');if(!selected.size)throw Error('请至少选择一台设备并配置完整报文。');if(seedDevice){const parent=state.devices.find(p=>p.device_id===seedDevice);if(parent){const keys=new Set(parent.fields.map(f=>f.key));parent.fields.push(...clone(row.fields.filter(f=>!keys.has(f.key))));}}for(const id of selected){const target=device(id);const reason=compatible(target,row);if(reason)throw Error(`${target.display_name}：${reason}`);const other=state.bindings.filter(b=>b.device_id===id&&b.instruction_id!==row.instruction_id).map(b=>instruction(b.instruction_id));if(other.some(i=>i?.action?.action===row.action?.action))throw Error(`${target.display_name} 已关联相同动作的其他指令，请先解除该关联。`);}setBindings('instruction_id',row.instruction_id,selected,wires);if(!readonly){state.instructions=state.instructions.filter(item=>item.instruction_id!==row.instruction_id);state.instructions.push(row);}commitDialog(d);done?.(row.instruction_id);}catch(error){d.querySelector('.dialog-error').textContent=error.message;}};
+    relations();d.querySelector('form').onsubmit=event=>{event.preventDefault();try{const row=readonly?value:current();if(!readonly&&(!row.instruction_id||!row.display_name))throw Error('请填写指令编号和名称。');if(!existing&&allInstructions().some(item=>item.instruction_id===row.instruction_id))throw Error('指令编号已存在，请更换。');if(seedDevice){const parent=state.devices.find(p=>p.device_id===seedDevice);if(parent){const keys=new Set(parent.fields.map(f=>f.key));parent.fields.push(...clone(row.fields.filter(f=>!keys.has(f.key))));}}for(const id of selected){const target=device(id);const reason=compatible(target,row);if(reason)throw Error(`${target.display_name}：${reason}`);const other=state.bindings.filter(b=>b.device_id===id&&b.instruction_id!==row.instruction_id).map(b=>instruction(b.instruction_id));if(other.some(i=>i?.action?.action===row.action?.action))throw Error(`${target.display_name} 已关联相同动作的其他指令，请先解除该关联。`);}setBindings('instruction_id',row.instruction_id,selected,wires);if(!readonly){state.instructions=state.instructions.filter(item=>item.instruction_id!==row.instruction_id);state.instructions.push(row);}commitDialog(d);done?.(row.instruction_id);}catch(error){d.querySelector('.dialog-error').textContent=error.message;}};
     return d;
   }
   function detail(index) {const row=catalogRows[index];if(!row)return;const d=dialog('有效模板详情');d.querySelector('.dialog-body').innerHTML=`<p>${esc(row.d.display_name)} · ${esc(row.d.device_id)}</p><p class="hint">协议点位、条件、来源及说明均来自已生效模板。请选择字段兼容的设备建立关联。</p><pre>${esc(JSON.stringify({设备:row.d.display_name,设备编号:row.d.device_id,协议:row.d.protocol,动作:row.a,有效协议点位:{...row.d.mapping,...row.t.mapping},完整模板:row.t},null,2))}</pre>`;d.querySelector('[type=submit]').textContent=instruction(`PRESET:${row.d.device_id}:${row.a}`)?'查看指令与关联':'新增指令并关联此设备';d.querySelector('form').onsubmit=event=>{event.preventDefault();const i=instruction(`PRESET:${row.d.device_id}:${row.a}`);d.close();if(i)editInstruction(i);else editInstruction(null,undefined,row.d.device_type,row.d.device_id);};}
   function renderReview(data,snapshot) {const affected=data.affected_devices||[];$('review').innerHTML=`<p><strong>校验通过</strong> · ${snapshot.devices.length} 台自定义设备 / ${snapshot.instructions.length} 条指令 / ${snapshot.bindings.length} 项关联</p><p>受影响设备：${esc(affected.map(row=>typeof row==='string'?row:row.display_name||row.device_id).join('、')||'详见配置')}</p><details open><summary>核对设备、指令与关联</summary><div>${snapshot.devices.map(row=>`<p><strong>${esc(row.display_name)} · ${esc(row.device_id)}</strong> · ${esc(options.scenarios[row.scenario_id])}<br>${row.fields.map(f=>`${esc(f.label)}：${esc(f.value)} ${esc(f.unit)}`).join('；')}</p>`).join('')}${snapshot.instructions.map(row=>`<p><strong>${esc(row.display_name)} · ${esc(row.instruction_id)}</strong><br>${esc(row.action.display_name||actionName(row.device_type,row.action.action))} → ${esc(row.action.result_field)} ${row.action.value_source==='fixed'?'固定值 '+esc(row.action.value):row.action.minimum==null?'':'参数 '+esc(row.action.parameter||row.action.result_field)+'，范围 '+esc(row.action.minimum)+' 至 '+esc(row.action.maximum)}<br>条件：${row.action.conditions.map(rule=>esc(`${rule.field} ${rule.operator} ${rule.value}`)).join('；')}</p>`).join('')}${snapshot.bindings.map(b=>`<p>${esc(device(b.device_id)?.display_name||b.device_id)} → ${esc(instruction(b.instruction_id)?.display_name||b.instruction_id)}</p>`).join('')}</div></details>`; const usages=snapshot.bindings.map(b=>{const i=instruction(b.instruction_id),d=device(b.device_id);if(!i||!d)return '';const fields=[...fieldsOf(d),...(data.field_additions||[]).find(row=>row.device_id===b.device_id)?.fields||[]];return `<section><h4>${esc(d.display_name)} · ${esc(d.device_id)}</h4>${fieldUsageMarkup(fields,i,Boolean(b.wire)||Boolean(i.readonly&&i.source_device_id===b.device_id&&i.wire))}</section>`;}).join('');if(usages)$('review').insertAdjacentHTML('beforeend',`<details open><summary>核对字段用途与模拟报文</summary>${usages}</details>`);}
-  async function submit(publish) {if(busy||!options||publish&&!review)return;const previous=review;let confirmations=[];if(publish){try{confirmations=window.readCommunicationConfirmations($('review'),previous.communication_changes||[]);}catch(error){status(error.message,true);return;}}freeze(true);invalidate();try{const snapshot=publish?previous.state:clone(state),base=publish?previous.base_revision:baseRevision;const data=await request('/customization/'+(publish?'publish':'validate'),{state:snapshot,base_revision:base,...(publish?{revision:previous.revision,communication_confirmations:confirmations}:{})});if(data.status==='invalid'){throw configurationFailure(data);}if(data.status!==(publish?'published':'validated'))throw Error('没有收到明确结果，请重新校验。');if(publish){dirty=false;baseRevision=data.base_revision;persist();if(data.changed===false){status('配置内容没有变化，无需保存；当前会话和候选继续有效。');}else{window.configurationEvents.published(data);status('已保存到本地。请手动刷新页面后使用新配置；其他窗口会提示更新。');}}else{review={state:snapshot,base_revision:base,revision:data.revision,communication_changes:data.communication_changes||[]};renderReview(data,snapshot);$('review').insertAdjacentHTML('beforeend',window.communicationChangesMarkup(review.communication_changes,esc));$('review').insertAdjacentHTML('beforeend',(data.field_additions||[]).map(row=>`<p><strong>补充设备字段 · ${esc(row.device_id)}</strong><br>${row.fields.map(f=>esc((f.label||f.key)+'：'+f.value+' '+(f.unit||''))).join('；')}</p>`).join(''));status('校验通过，请核对设备初始值、动作条件和关联后确认保存。');}}catch(error){status(error.message,true);showConfigurationFailure(error);persist();}finally{freeze(false);}}
+  function renderDeviceChanges(changes){
+    if(!changes.length)return;
+    const rows=changes.map(row=>`<li>${esc(row.display_name)}（${esc(row.device_id)}） · ${esc(row.reasons.join('，'))}</li>`).join('');
+    $('review').insertAdjacentHTML('afterbegin',`<section class="card"><strong>设备变更确认</strong><ul>${rows}</ul>
+      <label><input type="checkbox" id="confirm-device-changes">已核对以上变更。保存后移除所列删除项，按新配置初始化模拟状态，原会话失效。</label></section>`);
+  }
+  async function submit(publish) {if(busy||!options||publish&&!review)return;const previous=review;let confirmations=[];if(publish&&previous.changes.length&&!$('confirm-device-changes')?.checked){status('请先核对并勾选设备变更确认。',true);return;}if(publish){try{confirmations=window.readCommunicationConfirmations($('review'),previous.communication_changes||[]);}catch(error){status(error.message,true);return;}}freeze(true);invalidate();try{const snapshot=publish?previous.state:clone(state),base=publish?previous.base_revision:baseRevision;const data=await request('/customization/'+(publish?'publish':'validate'),{state:snapshot,base_revision:base,...(publish?{revision:previous.revision,communication_confirmations:confirmations,device_change_confirmations:previous.changes.map(r=>r.device_id).sort()}:{})});if(data.status==='invalid'){throw configurationFailure(data);}if(data.status!==(publish?'published':'validated'))throw Error('没有收到明确结果，请重新校验。');if(publish){catalog=catalog.filter(d=>d.readonly!==false||snapshot.devices.some(row=>row.device_id===d.device_id));publishedDevices=new Set(snapshot.devices.map(row=>row.device_id));dirty=false;baseRevision=data.base_revision;persist();render();if(data.changed===false){status('配置内容没有变化，无需保存；当前会话和候选继续有效。');}else{window.configurationEvents.published(data);status('已保存到本地。请手动刷新页面后使用新配置；其他窗口会提示更新。');}}else{review={state:snapshot,base_revision:base,revision:data.revision,communication_changes:data.communication_changes||[],changes:data.device_changes||[]};renderReview(data,snapshot);renderDeviceChanges(review.changes);$('review').insertAdjacentHTML('beforeend',window.communicationChangesMarkup(review.communication_changes,esc));$('review').insertAdjacentHTML('beforeend',(data.field_additions||[]).map(row=>`<p><strong>补充设备字段 · ${esc(row.device_id)}</strong><br>${row.fields.map(f=>esc((f.label||f.key)+'：'+f.value+' '+(f.unit||''))).join('；')}</p>`).join(''));status('校验通过，请核对设备初始值、动作条件和关联后确认保存。');}}catch(error){status(error.message,true);showConfigurationFailure(error);persist();}finally{freeze(false);}}
   document.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>switchTab(button.dataset.tab));
   $('new-device').onclick=()=>editDevice();$('new-instruction').onclick=()=>editInstruction();$('validate').onclick=()=>submit(false);$('publish').onclick=()=>submit(true);
-  $('device-list').onclick=event=>{const target=event.target.closest('[data-edit-device]');if(target)editDevice(device(target.dataset.editDevice));};
+  $('device-list').onclick=event=>{
+    const remove=event.target.closest('[data-delete-device]');
+    if(remove){try{removeDevice(remove.dataset.deleteDevice);}catch(error){status(error.message,true);}return;}
+    const target=event.target.closest('[data-edit-device]');if(target)editDevice(device(target.dataset.editDevice));};
   $('instruction-list').onclick=event=>{const remove=event.target.closest('[data-delete-instruction]');if(remove){try{removeInstruction(remove.dataset.deleteInstruction);}catch(error){status(error.message,true);}return;}const target=event.target.closest('[data-edit-instruction]');if(target)editInstruction(instruction(target.dataset.editInstruction));};
   $('catalog-list').onclick=event=>{const target=event.target.closest('[data-detail]');if(target)detail(Number(target.dataset.detail));};$('catalog-search').oninput=renderCatalog;
   $('refresh').onclick=async()=>{if(busy)return;freeze(true);try{await load(dirty);status(dirty?'目录已刷新，当前草稿已保留。':'目录已刷新。');}catch(error){status(error.message,true);}finally{freeze(false);}};
@@ -236,7 +270,7 @@
     finally{freeze(false);}
   };
   $('export-definitions').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({definitions:state.definitions||{device_types:[],units:[]}},null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='custom-definitions.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-  $('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='customization-state.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+  $('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='customization-state.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
   let mergeEpoch=0,fileReadEpoch=0;const mergePanel=document.createElement('div');$('json-input').after(mergePanel);
   async function previewMerge(incoming,resolutions={}) {
     const epoch=++mergeEpoch,snapshot=clone(state),data=await request('/customization/merge-preview',{state:snapshot,incoming,base_revision:baseRevision,resolutions});
@@ -255,7 +289,7 @@
   $('json-file').onchange=async event=>{
     const sequence=++fileReadEpoch,file=event.target.files[0],previous=$('json-input').value;
     event.target.value='';if(!file)return;
-    if(file.size>1024*1024){status('文件超过 1 MiB，请减少本批内容；最终合并配置也须小于1MiB。',true);return;}
+    if(file.size>8*1024*1024){status('读取文件最多 8 MiB，去除排版空白后由后台校验合并配置（最多 1 MiB）。',true);return;}
     invalidate();clearLegacy();mergeEpoch++;mergePanel.replaceChildren();
     const current=()=>sequence===fileReadEpoch&&$('json-input').value===previous;
     try{const text=await file.text();if(!current())return;$('json-input').value=text;}

@@ -211,18 +211,6 @@ def _prepare(state, previous, *, base_service=None, strict=True):
                 literal_aliases.add(spelling)
                 names.add(dict(device_id=key, display_name=name, aliases=[alias]))
             custom[key] = row
-    if {r['device_id'] for r in previous['devices']} - custom.keys():
-        raise ValueError('已发布设备不能在本次编辑中删除；请保留设备以保持运行状态。')
-    for old in previous['devices']:
-        location = next(i for i, device in enumerate(state['devices']) if device['device_id'] == old['device_id'])
-        with configuration_context(path=('devices', location), entity_type='device', device_id=old['device_id']):
-            updated = custom[old['device_id']]
-            if any(old[k] != updated[k] for k in ('scenario_id', 'device_type')):
-                raise ValueError('已发布设备归属场景和类型不能更换，请为其他场景建立独立实例。')
-            specs = {f['key']: f for f in updated['fields']}
-            for field in old['fields']:
-                if field['key'] not in specs or any(field[k] != specs[field['key']][k] for k in ('section', 'type', 'unit')):
-                    raise ValueError('已发布设备的现有字段不能删除或更改分区、类型、单位，以保留当前状态。')
     for instruction_index, row in enumerate(state['instructions']):
         with configuration_context(path=('instructions', instruction_index), entity_type='instruction', instruction_id=row.get('instruction_id') if isinstance(row, dict) else None, action=row.get('action', {}).get('action') if isinstance(row, dict) and isinstance(row.get('action'), dict) else None):
             _keys(row, 'instruction_id display_name device_type fields action', '指令字段不完整或含未知字段。')
@@ -414,6 +402,35 @@ def _field_additions(before, after, affected):
     return changes
 
 
+def _device_changes(previous, state, catalog):
+    """Only published custom identities may be retired or migrated here."""
+    labels = manual.options(state.get('definitions'), device_types=_catalog_types(catalog))
+    current = {d['device_id']: d for d in state['devices']}
+    changes = []
+    for old in previous['devices']:
+        key = old['device_id']
+        new = current.get(key)
+        reasons = []
+        if new is None:
+            reasons.append('删除设备及其报文关联')
+        else:
+            for field, label in [('scenario_id', '所属场景'), ('device_type', '设备类型')]:
+                if old[field] != new[field]:
+                    names = labels['scenarios' if field == 'scenario_id' else 'device_types']
+                    reasons.append(f"{label}由 {names.get(old[field], old[field])} 改为 {names.get(new[field], new[field])}")
+            fields = {f['key']: f for f in new['fields']}
+            for f in old['fields']:
+                target = fields.get(f['key'])
+                if not target:
+                    reasons.append(f"移除字段 {f['label']}")
+                elif any(f[k] != target[k] for k in ('section', 'type', 'unit')):
+                    reasons.append(f"变更字段 {f['label']} 的分区、类型或单位")
+        if reasons:
+            changes.append(dict(device_id=key, display_name=old['display_name'],
+                                removed=new is None, reasons=reasons))
+    return changes
+
+
 def process(session, runtime, payload, *, publish=False):
     with session.lock:
         try:
@@ -427,15 +444,19 @@ def process(session, runtime, payload, *, publish=False):
             if len(content) > MAX_SIZE:
                 raise ValueError('自定义配置超过文件大小限制（合并后最多1MiB），请拆分或清理草稿。')
             staged, catalog, affected = _prepare(state, previous)
+            device_changes = _device_changes(previous, state, catalog)
+            reset_ids = {row['device_id'] for row in device_changes}
             communication_changes = _communication_changes(runtime.catalog, catalog)
             affected = sorted(set(affected) | {row['device_id'] for row in communication_changes})
             token = hashlib.sha256(_encode([baseline, state, catalog.devices])).hexdigest()
-            result = dict(status='validated', revision=token, affected_devices=affected,
+            result = dict(status='validated', revision=token, affected_devices=sorted(set(affected) | reset_ids), device_changes=device_changes,
                           communication_changes=communication_changes, field_additions=_field_additions(runtime.catalog, catalog, affected), errors=[])
             if not publish:
                 return result
             if payload.get('revision') != token:
                 raise ValueError('发布确认已失效，请重新校验当前配置。')
+            if reset_ids and payload.get('device_change_confirmations') != sorted(reset_ids):
+                raise ValueError('请核对设备删除、场景或字段变更，并确认重新初始化模拟状态。')
             confirmations = payload.get('communication_confirmations', [])
             if (not isinstance(confirmations, list) or any(not isinstance(key, str) for key in confirmations)
                     or {row['device_id'] for row in communication_changes} - set(confirmations)):
@@ -448,14 +469,17 @@ def process(session, runtime, payload, *, publish=False):
             content = _encode(dict(schema_version=1, simulation_only=True, state=state))
             if len(content) > MAX_SIZE:
                 raise ValueError('自定义配置超过文件大小限制。')
-            # Keep all already running state; initial values only seed new instances.
-            for key in staged.states.keys() & session.service.states.keys():
+            # Keep compatible live values. Re-seed migrated profiles from the validated defaults.
+            for key in (staged.states.keys() & session.service.states.keys()) - reset_ids:
                 staged.states[key].update(deepcopy(session.service.states[key]))
-            facts = {key: {**deepcopy(device.get('runtime_facts', {})), **deepcopy(session.facts.get(key, {}))}
+            facts = {key: {**deepcopy(device.get('runtime_facts', {})), **deepcopy({} if key in reset_ids else session.facts.get(key, {}))}
                      for key, device in staged.devices.items()}
             _replace(path, content)
             try:
-                runtime.refresh_catalog(catalog)
+                if reset_ids:
+                    runtime.refresh_catalog(catalog, reset_sessions=True)
+                else:
+                    runtime.refresh_catalog(catalog)
             except Exception as exc:
                 if old is None:
                     path.unlink(missing_ok=True)

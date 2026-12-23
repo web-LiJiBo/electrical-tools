@@ -72,6 +72,38 @@ def proposal_identity(item):
             (item.get('operation') or {}).get('order'))
 
 
+def unique_assessments(rows):
+    """Keep contradictory decisions separate; preserve all evidence for equal ones."""
+    unique = {}
+    for row in rows:
+        key = (row['rule_id'], row.get('supports_answer'), row.get('support_kind'))
+        if key not in unique:
+            unique[key] = dict(row)
+            continue
+        target = unique[key]
+        if row.get('condition_quotes'):
+            target['condition_quotes'] = list(dict.fromkeys([
+                *target.get('condition_quotes', []), *row['condition_quotes']]))
+        if row.get('reason') and row['reason'] not in target.get('reason', '').splitlines():
+            target['reason'] = '\n'.join(filter(None, [target.get('reason'), row['reason']]))
+    return list(unique.values())
+
+
+def citation_roles(ids, assessments, quoted_batch):
+    # Keep all references for scope, literal evidence and per-operation checks.
+    rows = unique_assessments(row for row in assessments if row['rule_id'] in ids)
+    kinds = {row['rule_id']: row.get('support_kind') for row in rows}
+    if len(rows) != len(kinds) or 'none' in kinds.values():
+        raise UnsupportedExcerpt('操作引用的条款依据不足或判断冲突，请核对该动作的依据。')
+    auxiliary = [rid for rid in ids if kinds.get(rid) == 'answer_only']
+    if not auxiliary:
+        return {}
+    actions = [rid for rid in ids if kinds.get(rid) in ('direct_action', 'required_state')]
+    if not quoted_batch or not actions or len(actions) + len(auxiliary) != len(ids):
+        raise UnsupportedExcerpt('引用未明确支持该操作，只有参数范围、条件或说明不能作为动作依据。')
+    return {'action_rule_ids': actions, 'auxiliary_rule_ids': auxiliary}
+
+
 def validate_batch(raw, sources, action_templates, validate_single):
     items = raw.get('instructions')
     if not isinstance(items, list) or len(items) > 8 or 'instruction' in raw:
@@ -94,7 +126,7 @@ def validate_batch(raw, sources, action_templates, validate_single):
         allowed = action_templates
         if action_templates is not None and any(str(k).startswith('SIM-') for k in action_templates):
             allowed = action_templates.get(clean.get('device_id'), {})
-        checked = validate_single({**common, 'instruction': clean}, sources, allowed)['instruction']
+        checked = validate_single({**common, 'instruction': clean}, sources, allowed, quoted_batch=True)['instruction']
         state_ids = {s['rule_id'] for s in common.get('support_assessments', [])
                      if s.get('support_kind') == 'required_state'}
         if state_ids.intersection(clean['rule_ids']) and allowed is not None:
@@ -110,9 +142,9 @@ def validate_batch(raw, sources, action_templates, validate_single):
                     or not any(compact(quote['quote']) in compact(text) for text in (
                         sources[quote['rule_id']][1].content,
                         (getattr(sources[quote['rule_id']][0], 'metadata', {}) or {}).get('source', {}).get('source_text', '')))):
-                raise ValueError('操作支持片段须逐字来自所引用条款')
+                raise UnsupportedExcerpt('操作依据与条款原文不一致，请核对引用内容。')
             cited.add(quote['rule_id'])
-        if cited != set(clean['rule_ids']): raise ValueError('每项操作引用均须有支持片段')
+        if cited != set(clean['rule_ids']): raise UnsupportedExcerpt('部分操作依据缺少对应的条款原文，请核对引用。')
         if allowed is not None:
             state_refs = state_ids.intersection(cited)
             if state_refs:
@@ -120,7 +152,9 @@ def validate_batch(raw, sources, action_templates, validate_single):
                     verify_excerpt(clean['action'], support['required_state'],
                                    [q for q in support['quotes'] if q['rule_id'] == rid], sources)
             else:
-                verify_excerpt(clean['action'], None, support['quotes'], sources)
+                action_ids = checked.get('action_rule_ids', cited)
+                verify_excerpt(clean['action'], None,
+                               [q for q in support['quotes'] if q['rule_id'] in action_ids], sources)
         identity = proposal_identity(checked)
         if identity in seen: raise ValueError('重复操作建议')
         seen.add(identity)

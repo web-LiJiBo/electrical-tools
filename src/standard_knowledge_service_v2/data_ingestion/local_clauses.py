@@ -107,10 +107,64 @@ def replace_file(content):
         Path(name).unlink(missing_ok=True)
 
 
+RULE_FIELDS = ('subject', 'action', 'condition', 'constraint')
+
+
+def _fill_rule_fields(split, plain):
+    """Only fill an unambiguous fragment; never spread a condition across actions."""
+    rules = [dict(rule) for rule in split['rules']]
+    labels = dict(subject='主体', action='动作', condition='条件', constraint='约束')
+    for field in RULE_FIELDS:
+        value = plain[field]
+        if not value or any(rule[field] == value for rule in rules):
+            continue
+        targets = [rule for rule in rules if value in rule['content']]
+        if len(targets) != 1 or targets[0][field]:
+            raise ValueError(f"{plain['clause_number']} 的{labels[field]}“{value}”无法唯一补入分解规则，请核对对应片段。")
+        targets[0][field] = value
+    return rules
+
+
+def _merge_details(old, row, *, same_batch=False):
+    """Merge non-empty additions. Existing replacements require a reviewed diff."""
+    def combine(left, right, fields):
+        result = dict(left)
+        for k in fields:
+            value = right[k]
+            if not value or value == left[k]:
+                continue
+            if same_batch and left[k]:
+                raise ValueError(f"{row['clause_number']} 的 {k} 有不同取值，请核对后再导入。")
+            result[k] = value
+        return result
+
+    if same_batch and row['rules'] and not old['rules']:
+        old, row = row, old
+    merged = combine(old, row, ['standard_name'])
+    merged['keywords'] = list(dict.fromkeys(old['keywords'] + row['keywords']))
+    if not old['rules'] and not row['rules']:
+        merged.update(combine(merged, row, RULE_FIELDS))
+    elif old['rules'] and row['rules']:
+        if [r['content'] for r in old['rules']] == [r['content'] for r in row['rules']]:
+            merged['rules'] = [combine(a, b, RULE_FIELDS) for a, b in zip(old['rules'], row['rules'])]
+        elif same_batch:
+            raise ValueError(f"{row['clause_number']} 同批次分解方式不同，请核对规则原文。")
+        else:
+            # A different segmentation cannot inherit fields by position.
+            merged['rules'] = row['rules']
+    elif row['rules']:
+        merged['rules'] = _fill_rule_fields(row, old)
+    else:
+        merged['rules'] = _fill_rule_fields(old, row)
+    if same_batch:
+        merged['keywords'].sort()
+    return normalize(merged)
+
+
 def process(pipeline, payload, *, publish=False):
     with _lock:
         try:
-            if not isinstance(payload, dict) or set(payload) - {'clauses', 'revision'}:
+            if not isinstance(payload, dict) or set(payload) - {'clauses', 'revision', 'confirm_updates'}:
                 raise ValueError('请求须包含clauses条款数组。')
             incoming = payload.get('clauses')
             if not isinstance(incoming, list) or not 1 <= len(incoming) <= 100:
@@ -125,11 +179,34 @@ def process(pipeline, payload, *, publish=False):
             sources = {identity({'standard_id': u.standard_id, 'version': u.version, 'clause_number': u.chapter_path}): u
                        for u in pipeline.retriever.repository.units if u.metadata.get('dataset') != 'local_user_import'}
             added, conflicts, unchanged = [], [], 0
-            for row in rows:
+            updates, batch = {}, {}
+            # Process all split records before mapping whole-clause supplements.
+            # Retain the first appearance order of distinct clauses in the preview.
+            order = dict.fromkeys(identity(row) for row in rows)
+            for row in sorted(rows, key=lambda item: (not item['rules'], encode(item))):
+                identity_key = identity(row)
+                first = batch.get(identity_key)
+                if first is None:
+                    batch[identity_key] = row
+                elif first['content'] != row['content']:
+                    conflicts.append(dict(row, current=first['content'], incoming=row['content']))
+                else:
+                    combined_row = _merge_details(first, row, same_batch=True)
+                    if combined_row == first:
+                        unchanged += 1
+                    batch[identity_key] = combined_row
+            batch = {key: batch[key] for key in order}
+            for row in batch.values():
                 key = identity(row);old = known.get(key);source = sources.get(key)
                 if old is not None or source is not None:
                     same = row['content'] == old['content'] if old is not None else row['content'] == source.text.strip()
-                    if same: unchanged += 1
+                    if same:
+                        updated = _merge_details(old, row) if old is not None else None
+                        if updated != old:
+                            updates[key] = dict(current=old, updated=updated,
+                                                changed=[k for k in old if old[k] != updated[k]])
+                        else:
+                            unchanged += 1
                     else: conflicts.append({'standard_id': row['standard_id'], 'version': row['version'],
                            'clause_number': row['clause_number'], 'current': old['content'] if old else source.text,
                            'incoming': row['content']})
@@ -138,18 +215,23 @@ def process(pipeline, payload, *, publish=False):
             if conflicts:
                 return dict(status='conflicts', conflicts=conflicts, added=0, unchanged=unchanged,
                             errors=[{'message': '同一标准、版本及条款号内容不同；本批未保存，请核对版本或条款号。'}])
-            content = encode({'schema_version': 1, 'clauses': [*previous, *added]})
+            combined = [updates[identity(r)]['updated'] if identity(r) in updates else r for r in previous] + added
+            content = encode({'schema_version': 1, 'clauses': combined})
             if len(content) > MAX_STORE: raise ValueError('合并后的本地条款超过8MB，请分库整理。')
             token = hashlib.sha256(encode([previous, rows])).hexdigest()
             result = dict(status='validated', revision=token, added=len(added), unchanged=unchanged,
-                          clauses=rows, conflicts=[], errors=[])
+                          clauses=[updates[k]["updated"] if k in updates else known.get(k, row) for k, row in batch.items()],
+                          merged_count=len(rows)-len(batch), updates=list(updates.values()), conflicts=[], errors=[])
             if not publish: return result
             if payload.get('revision') != token: raise ValueError('导入预览已变化，请重新预览后确认。')
-            if added:
-                runtime = prepare_runtime(pipeline, [to_unit(r) for r in added])
+            if updates and payload.get('confirm_updates') is not True:
+                raise ValueError('补充信息有变化，请先核对差异并确认更新已有条款。')
+            if added or updates:
+                runtime = (prepare_runtime(pipeline, [to_unit(r) for r in combined], rebuild=True)
+                           if updates else prepare_runtime(pipeline, [to_unit(r) for r in added]))
                 replace_file(content)
                 pipeline.retriever, pipeline.knowledge_graph, pipeline.reasoner = runtime
-            return dict(result, status='published', changed=bool(added), total=len(previous)+len(added))
+            return dict(result, status='published', changed=bool(added or updates), total=len(previous)+len(added))
         except (ValueError, TypeError, OSError, KeyError, RuntimeError) as exc:
             return dict(status='invalid', errors=[{'message': str(exc)}], conflicts=[], added=0)
 
@@ -172,6 +254,8 @@ def edit(pipeline, payload, *, publish=False):
             if current != original:
                 return dict(status='conflict', current=current)
             changed = [k for k in updated if updated[k] != current[k]]
+            if updated['rules'] and any(k in changed for k in RULE_FIELDS):
+                raise ValueError('已分解条款请直接修改各条规则中的主体、动作、条件和约束。')
             if not changed:
                 raise ValueError('没有需要保存的修改。')
             revision = hashlib.sha256(encode([current, updated])).hexdigest()

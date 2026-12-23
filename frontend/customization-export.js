@@ -54,7 +54,7 @@
       find(selector).onclick = () => { container.querySelectorAll('input[type=checkbox]').forEach(input => { input.checked = checked; }); update(); };
     }
     find('[data-download]').onclick = () => {
-      const out = payload(), url = URL.createObjectURL(new Blob([JSON.stringify(out,null,2)], {type:'application/json'}));
+      const out = payload(), url = URL.createObjectURL(new Blob([JSON.stringify(out)], {type:'application/json'}));
       const link = document.createElement('a'); link.href = url; link.download = 'customization-selected.json'; link.click();
       setTimeout(() => URL.revokeObjectURL(url),1000);
     };
