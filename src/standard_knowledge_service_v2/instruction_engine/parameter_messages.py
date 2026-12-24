@@ -6,6 +6,23 @@ def _number(value):
     return format(value, 'g') if type(value) is float and math.isfinite(value) else str(value)
 
 
+def parameter_error(template, value):
+    if value is None:
+        kind = 'missing'
+    elif type(value) not in (int, float):
+        kind = 'type'
+    elif isinstance(value, float) and not math.isfinite(value):
+        kind = 'finite'
+    elif ((template.get('minimum') is not None and value < template['minimum'])
+          or (template.get('maximum') is not None and value > template['maximum'])):
+        kind = 'range'
+    elif template.get('parameter_type') == 'integer' and type(value) is not int:
+        kind = 'integer'
+    else:
+        return ''
+    return parameter_problem_text(template, kind, values={'actual':value})
+
+
 def parameter_problem_text(template, kind, *, values):
     unit = template.get('unit') or ''
     label = template.get('parameter_label') or template.get('display_name') or template.get('parameter') or '动作目标'

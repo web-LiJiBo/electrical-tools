@@ -53,6 +53,19 @@ def candidates(query, packet, plan=None):
     return selected
 
 
+def _compact_fields(fields):
+    # Keep the full field name, type and units. Different units or enum values
+    # for the same field remain local to that device's field set.
+    columns = ('type', 'display_name', 'unit', 'values')
+    result = {}
+    for key, spec in fields.items():
+        row = [spec.get(column) for column in columns]
+        while row and row[-1] is None:
+            row.pop()
+        result[key] = row
+    return result
+
+
 def project(query, packet, plan=None):
     selected = candidates(query, packet, plan)
     if selected is None:
@@ -96,6 +109,27 @@ def project(query, packet, plan=None):
         if d['fact_units']:
             row['fact_units'] = d['fact_units']
         rows.append(row)
+    guide = '字段值依次为[类型,名称,单位,枚举值]，尾部可省略。'
+    compact = {}
+    by_keys = {}
+    for ref, fields in field_defs.items():
+        group = by_keys.setdefault(frozenset(fields), [])
+        group.append(ref)
+        compact[ref] = _compact_fields(fields)
+    shared = {}
+    for refs in by_keys.values():
+        if len(refs) < 2:
+            continue
+        common = {key: val for key, val in compact[refs[0]].items()
+                  if all(compact[ref][key] == val for ref in refs[1:])}
+        if len(common) >= 4:
+            shared[','.join(refs)] = common
+            for ref in refs:
+                compact[ref] = {k:v for k,v in compact[ref].items() if k not in common}
+    if shared:
+        packet = {**packet, 'shared_fields': shared}
+        guide += 'shared_fields按逗号列出共享字段的fields_ref，与各自field_sets合并。'
+    field_defs = compact
     return {**packet,'devices':rows,'action_sets':action_defs,'field_sets':field_defs,
             'ownership':[x for x in packet['ownership'] if x['device_id'] in ids and x['owner_id'] in ids],
-            'guide':'候选目录仅供识别。按每台设备actions_ref查action_sets，fields_ref查field_sets（事实字段名去掉区段前缀）。引用号不是设备或动作编号。名称不唯一时澄清，不凭候选数量猜测。'}
+            'guide':guide+'候选目录仅供识别。按每台设备actions_ref查action_sets，fields_ref查field_sets（事实字段名去掉区段前缀）。引用号不是设备或动作编号。名称不唯一时澄清，不凭候选数量猜测。'}

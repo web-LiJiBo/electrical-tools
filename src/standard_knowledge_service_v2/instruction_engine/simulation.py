@@ -87,16 +87,11 @@ class SimulationInstructionService:
             candidate.explanation = "参数字段与动作模板不一致"
             return candidate
         value = parameters.get(parameter) if parameter else template.get("value")
-        if parameter and (isinstance(value, bool) or not isinstance(value, (int, float))
-                          or not math.isfinite(value)
-                          or not template["minimum"] <= value <= template["maximum"]
-                          or (template.get('parameter_type') == 'integer' and type(value) is not int)):
+        from .parameter_messages import parameter_error
+        problem = parameter_error(template, value) if parameter else ''
+        if problem:
             candidate.missing_fields = [f"valid_parameter:{parameter}"]
-            from .parameter_messages import parameter_problem_text
-            kind = ('missing' if value is None else 'type' if isinstance(value, bool) or not isinstance(value, (int, float))
-                    else 'finite' if not math.isfinite(value) else 'range' if not template['minimum'] <= value <= template['maximum']
-                    else 'integer')
-            candidate.explanation = parameter_problem_text(template, kind, values={'actual':value})
+            candidate.explanation = problem
             return candidate
         configured_fact = template.get('configured_parameter_fact')
         if configured_fact and (not facts or type(facts.get(configured_fact)) not in (int, float)

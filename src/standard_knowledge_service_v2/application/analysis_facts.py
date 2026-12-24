@@ -21,6 +21,26 @@ def partition_analysis_facts(parsed):
     parsed['context_facts'], parsed['analysis_facts'] = kept, analytical
 
 
+# Analytical descriptions only. Never convert a phrase into a device state.
+_STATE_FORMS = ({'开启', '开了', '已开启', '打开了'}, {'关闭', '关了', '已关闭', '关闭了'},
+                {'启动', '已启动', '启动了'}, {'停止', '已停止', '停止了'})
+
+
+def _same_observed_state(value, literal, source, query):
+    if not any(value in forms and literal in forms for forms in _STATE_FORMS):
+        return False
+    if source.count(literal) != 1:
+        return False
+    # A model excerpt can omit a preceding negation or cut a word in half.
+    clauses = [part for part in re.split(r'[,，。；;！!]', query) if source in part]
+    if len(clauses) != 1:
+        return False
+    clause = clauses[0]
+    if literal == '开了' and re.search(r'断开了|离开了|分开了|切开了|拉开了|跳开了|解开了', clause):
+        return False
+    return not re.search(r'未|没|不|无|否|待确认|可能|疑似|如果|假如|若|应当|需要|计划|将要|[?？]', clause)
+
+
 def verify_analysis_facts(facts, query):
     from ..instruction_engine.fact_evidence import verify_fact_value
     from ..instruction_engine.simulation_inputs import normalize_value
@@ -39,7 +59,8 @@ def verify_analysis_facts(facts, query):
             raise ValueError('分析数据缺少本次原文依据')
         value=fact['value']
         kind='boolean' if type(value) is bool else 'integer' if type(value) is int else 'number' if type(value) is float else 'enum'
-        if kind=='enum' and compact(value) != compact(fact.get('value_text', value)):
+        if (kind == 'enum' and compact(value) != compact(fact.get('value_text', value))
+                and not _same_observed_state(compact(value), compact(fact['value_text']), compact(fact['source_text']), compact(query))):
             raise ValueError('分析取值与原文值不一致')
         # Verify the complete number + unit against the question before filling a blank.
         candidate = fact

@@ -7,13 +7,25 @@ from ..instruction_engine.preconditions import ActionPreconditionEvaluator
 _STATUSES = {'pass': 'ready', 'fail': 'blocked', 'uncertain': 'unknown'}
 
 
-def evaluate_device_readiness(device, requested_action, *, devices=(), profile=None):
+def evaluate_device_readiness(device, requested_action, *, devices=(), profile=None, source_text=''):
     """Report only facts present in the current snapshot, including missing facts."""
     template = device.get('actions', {}).get(requested_action)
     base = {'device_id': device['device_id'], 'requested_action': requested_action,
             'scope': 'action_preconditions', 'dispatch_allowed': False}
     if not isinstance(template, dict):
         return {**base, 'status': 'unknown', 'checks': [], 'reason': '该设备未配置待判断动作，无法确认前置条件。'}
+    if source_text and template.get('parameter'):
+        from .action_parameters import resolve_action_parameters
+        from ..instruction_engine.parameter_messages import parameter_error
+        params, error = resolve_action_parameters(source_text, template, {})
+        parameter = template['parameter']
+        if error or parameter in params:
+            value = params.get(parameter)
+            error = error or parameter_error(template, value)
+            base['target_check'] = {
+                'valid': not error, 'value': value, 'unit': template.get('unit') or '',
+                'message': error or f"目标值 {value}{template.get('unit') or ''} 符合模板范围。",
+            }
     facts = {**(device.get('state') or {}), **(device.get('runtime_facts') or {})}
     evaluator = ActionPreconditionEvaluator()
     decision = evaluator.evaluate(template.get('condition', ''), facts, template.get('constraints'))

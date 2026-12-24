@@ -461,6 +461,8 @@ def answer_simulation_query(pipeline, request, *, decomposed=None, intent=None):
                 readiness_result = item['readiness']
                 labels = {'ready': '已满足', 'blocked': '不满足', 'unknown': '待核验'}
                 action_name = device.get('action_labels', {}).get(readiness_result['requested_action']) or ACTION_NAMES.get(readiness_result['requested_action'], readiness_result['requested_action'])
+                if readiness_result.get('target_check'):
+                    lines.append(name + '：' + readiness_result['target_check']['message'])
                 lines.append(f'{name}（{device["device_id"]}）{action_name}前置条件：'
                     + labels[readiness_result['status']])
                 lines.append(_readiness_state_summary(device.get('state')))
@@ -473,7 +475,8 @@ def answer_simulation_query(pipeline, request, *, decomposed=None, intent=None):
                     label = device.get('field_labels', {}).get(field) or FIELD_NAMES.get(field, field) or check.get('expression', '未解析条件')
                     lines.append(f"{label}：当前{value}，"
                         + labels[check['status']] + '；' + check['reason'])
-                lines.append('以上仅判断当前动作前置条件，不代表检修许可或实际操作授权；未生成控制指令。')
+                scope = '以上为模拟核对结果' if readiness_result.get('target_check') else '以上仅判断当前动作前置条件'
+                lines.append(scope + '，不代表检修许可或实际操作授权；未生成控制指令。')
             else:
                 if not status_written:
                     lines.append(_status_answer(status_entries))

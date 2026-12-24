@@ -77,7 +77,7 @@ def catalog_context(pipeline, request):
                                  'unique_alternatives': alternatives},
             'business_parameters': {'action_parameters': deepcopy(request.parameters.get('action_parameters', {}))},
             'devices': [{key: deepcopy(device.get(key, '')) for key in
-            ('device_id', 'display_name', 'device_type', 'device_type_name', 'aliases', 'business_scenario')}
+            ('device_id', 'display_name', 'device_type', 'device_type_name', 'aliases', 'business_scenario', 'protocol')}
             | {'actions': {action: {key: deepcopy(template.get(key)) for key in
                 ('display_name', 'parameter', 'parameter_label', 'parameter_type', 'unit', 'minimum', 'maximum',
                  'value_source', 'value', 'result_field', 'unit_definitions', 'simulation_effects', 'condition', 'constraints')}
@@ -230,6 +230,36 @@ def _shared_accessory_target(item, source, devices, profile):
     return False
 
 
+def _protocol_reference(target, query, devices):
+    """Resolve a shared type only within one sentence and the visible catalog."""
+    from .model_catalog import _base
+    label = reference_text(target)
+    match = re.fullmatch(r'\(?(iec61850|modbus)\)?(?:的)?(?:那|这)(?:一|1)?(?:台|条|个|套|路)', label)
+    if not match:
+        return None
+    question = reference_text(query)
+    if question.count(label) != 1:
+        return set()
+    prefix = re.split(r'[。！？!?\n]', question.split(label)[0])[-1]
+    names = {}
+    for device in devices:
+        for name in [device.get('display_name'), device.get('device_type_name'), *(device.get('aliases') or [])]:
+            if name and len(base := _base(name)) >= 2 and base in prefix:
+                names.setdefault(base, set()).add(device['device_type'])
+    # Ignore nested names only at the same occurrence, never elsewhere.
+    kinds = set()
+    spans = [(m.start(), m.end(), base) for base in names for m in re.finditer(re.escape(base), prefix)]
+    for left, right, base in spans:
+        if not any(i <= left and right <= j and outer != base for i,j,outer in spans):
+            kinds.update(names[base])
+    if len(kinds) != 1:
+        return set()
+    protocol = match[1]
+    return {d['device_id'] for d in devices if d['device_type'] in kinds and
+            (str(d.get('protocol') or '').casefold() == protocol if d.get('protocol') else
+             reference_text(d['display_name']).endswith(('('+protocol+')', '·'+protocol)))}
+
+
 def bind_target(item, query, devices, profile, *, previous=None, conversation_context=()):
     """Reject invented evidence, unknown IDs, and contradicted owner/child pairs."""
     if item.get('clarification'):
@@ -291,6 +321,10 @@ def bind_target(item, query, devices, profile, *, previous=None, conversation_co
         return '', '原文请求附属设备，但识别为主设备，请明确所属设备。'
     direct_relation = (owner and role == device['device_type']
                        and owner in _mentions(source, devices, nested=True))
+    if not mentioned and not direct_relation:
+        matches = _protocol_reference(target, query, devices)
+        if matches is not None:
+            return (key, '') if matches == {key} else ('', '请明确该协议对应的设备名称或编号。')
     if key not in mentioned and not direct_relation:
         referenced = role is not None or re.search(r'其|它|该(?:设备|冷却风机|风机|油泵|断路器|开关|装置)|刚才|另(?:一)?台|另一个', target)
         contextual = set()
@@ -505,7 +539,9 @@ def factual_plan_queries(understanding, request, snapshot, devices, profile, *, 
         result = {'query_kind': item['query_kind'], 'source_query': item['source_text'], 'devices': [entry], 'requested_fields': item.get('requested_fields', [])}
         if item['query_kind'] == 'device_readiness':
             from .device_readiness import evaluate_device_readiness
-            result['readiness'] = evaluate_device_readiness(device, item['requested_action'], devices=devices, profile=profile)
+            result['readiness'] = evaluate_device_readiness(
+                device, item['requested_action'], devices=devices, profile=profile,
+                source_text=item['source_text'])
         results.append(result)
     return results, ''
 
@@ -551,6 +587,8 @@ def factual_answer(results):
                 lines.append(name + '可用操作：' + '、'.join(device.get('action_labels', {}).get(a) or ACTION_NAMES.get(a, a) for a in device.get('actions', [])))
             elif item['query_kind'] == 'device_readiness':
                 readiness = item['readiness']
+                if readiness.get('target_check'):
+                    lines.append(name + '：' + readiness['target_check']['message'])
                 lines.append(name + '前置条件：' + {'ready':'已满足','blocked':'不满足','unknown':'待核验'}[readiness['status']])
                 lines.append(_readiness_state_summary(device.get('state')))
                 lines.extend(check.get('reason', '') for check in readiness.get('checks', []))
