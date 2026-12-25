@@ -12,6 +12,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+from ..knowledge.edition import edition_year
 
 from .supplemental_excel import DEFAULT_ROOT, _write_json
 from .clause_filenames import clause_filename
@@ -54,7 +55,7 @@ def publish_reviewed_batch(index: Path, annotations: Path, output: Path) -> dict
                 "related_entities": [subject]}
         payload = {"standard_name": source["standard_name"],
                    "standard_id": source["standard_id"],
-                   "version": source["standard_id"][-4:] if re.search(r"\d{4}$", source["standard_id"]) else "",
+                   "version": edition_year(source["standard_id"]),
                    "chapter_path": clause_number[1],
                    "entities": [{"name": subject, "type": "条款对象"}],
                    "rules": [rule], "relations": [],

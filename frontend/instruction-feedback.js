@@ -12,6 +12,10 @@
     if(['precondition_failed','condition_failed','relation_check_failed'].includes(code)||code==='device_conditions_not_met'&&[...(p.condition_checks||[]),...(p.relation_checks||[]),...(p.candidate?.precondition_trace||[])].some(r=>r.status&&r.status!=='pass'))return 'condition';
     return 'unknown';
   }
+  function fieldName(path,id){
+    const label=typeof displayFieldName==='function'?displayFieldName(path,id):String(path);
+    return /^[a-z_][a-z0-9_.]*$/i.test(label)?'未命名字段（请核对设备配置）':label;
+  }
   function rows(data){
     const result=[],seen=new Map();
     function add(row,p={},forced){
@@ -20,9 +24,14 @@
       const reason=row.parameter_error||row.clarification_error||row.reason||p.explanation||p.candidate?.explanation||'';
       const key=JSON.stringify([row.device_id||p.candidate?.target||'',row.action||p.candidate?.payload?.requested_action||'',row.order??null]);
       if(seen.has(key)){const prior=seen.get(key),kind=category(code,row,p);if(prior.status==='blocked'&&prior.category==='unknown'&&kind!=='unknown'){Object.assign(prior,{category:kind,reason,reason_code:code});}return;}
-      const missing=[...new Set([...(p.candidate?.missing_fields||[]),...(p.missing_fields||[]),...(row.missing_fields||[])])];
+      const id=row.device_id||p.candidate?.target;
+      const adopted=(data.simulation_inputs?.applied||[]).filter(x=>id&&x.device_id===id&&x.value!=null&&x.field);
+      const alreadyKnown=field=>adopted.some(x=>x.field===field||(!field.includes('.')&&x.field.split('.').at(-1)===field));
+      const reported=[...new Set([...(p.candidate?.missing_fields||[]),...(p.missing_fields||[]),...(row.missing_fields||[])])];
+      const missing=reported.filter(f=>typeof f==='string'&&!alreadyKnown(f));
+      const known=reported.filter(f=>typeof f==='string'&&alreadyKnown(f));
       const checks=[...(p.condition_checks||[]),...(p.relation_checks||[]),...(p.candidate?.precondition_trace||[])].filter(r=>r.status&&r.status!=='pass');
-      const entry={device_id:row.device_id||p.candidate?.target||'',device_name:row.display_name||row.device_id||p.candidate?.target||'本项操作',action:row.action_name||row.action||p.candidate?.payload?.requested_action||'',order:row.order??null,status,reason,reason_code:code,category:category(code,row,p),missing,checks};result.push(entry);seen.set(key,entry);
+      const entry={device_id:row.device_id||p.candidate?.target||'',device_name:row.display_name||row.device_id||p.candidate?.target||'本项操作',action:row.action_name||row.action||p.candidate?.payload?.requested_action||'',order:row.order??null,status,reason,reason_code:code,category:category(code,row,p),missing,known,checks,suggested:data.advice?.target_suggestion?.device_id===id&&!!id};result.push(entry);seen.set(key,entry);
     }
     const plan=data.simulation_plan;
     if(plan){(plan.steps||[]).forEach((r,i)=>{
@@ -47,10 +56,17 @@
     const status={generated:'已生成预览，尚未执行',executed:'已模拟执行',waiting:'等待前一步完成并核验',awaiting_preview:'请先预览本步，核对当前状态后再决定是否模拟执行',unknown:'执行结果待确认，暂不继续',blocked:categories[r.category][0]}[r.status];
     const title=[r.device_name,typeof displayActionName==='function'?displayActionName(r.action,r.device_id):r.action].filter(Boolean).join(' → ');
     if(r.status!=='blocked')return `<section class="section instruction-feedback"><h3>${esc(title)}</h3><p>${esc(status)}</p></section>`;
-    const details=r.checks.map(c=>c.message||c.reason||c.explanation||JSON.stringify(c.evidence||c)).filter(Boolean);
-    return `<section class="section instruction-feedback"><h3>${esc(title)} · ${esc(status)}</h3><p>${esc(r.reason||'本项未生成，尚未返回具体原因。')}</p>${r.missing.length?`<p>需核对字段：${r.missing.map(esc).join('、')}</p>`:''}${details.length?`<ul>${[...new Set(details)].map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<p>下一步：${esc(categories[r.category][1])}</p></section>`;
+    const details=r.checks.map(c=>c.message||c.reason||c.explanation||'条件校验未通过，请查看设备状态。').filter(Boolean);
+    const fields=arr=>arr.map(f=>esc(fieldName(f,r.device_id))).join('、');
+    const next=r.suggested?'核对条款原文后确认目标值，再重新分析。':r.known?.length&&!r.missing.length?'本次已采用所列状态，请核对其是否满足要求，无需重复填写。':categories[r.category][1];
+    return `<section class="section instruction-feedback"><h3>${esc(title)} · ${esc(status)}</h3><p>${esc(r.reason||'本项未生成，尚未返回具体原因。')}</p>${r.known?.length?`<p>已提供：${fields(r.known)}</p>`:''}${r.missing.length?`<p>需核对字段：${fields(r.missing)}</p>`:''}${details.length?`<ul>${[...new Set(details)].map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<p>下一步：${esc(next)}</p></section>`;
   }).join('');}
-  function summaryMarkup(items){const blocked=items.filter(r=>r.status==='blocked');if(!blocked.length)return '';return `<p class="notice instruction-feedback-summary">${blocked.map(r=>`${esc(r.device_name)}：${esc(categories[r.category][0])}`).join('；')}。具体原因和下一步见“操作建议”。</p>`;}
+  function summaryMarkup(items){
+    const blocked=items.filter(r=>r.status==='blocked');
+    const unknown=items.some(r=>r.status==='unknown');
+    const prefix=unknown?'<p class="notice">模拟结果待确认，请核对回执，勿重复下发。</p>':'';
+    if(!blocked.length)return prefix;
+    return prefix+`<p class="notice instruction-feedback-summary">${blocked.map(r=>`${esc(r.device_name)}：${esc(categories[r.category][0])}`).join('；')}。具体原因和下一步见“操作建议”。</p>`;}
   function basisMarkup(data, row) {
     const preview = row.preview;
     if (preview?.status !== 'generated' || !preview.candidate?.payload) return '';
@@ -72,7 +88,7 @@
     for (const source of evidence) {
       const original = source.source_text || source.quote || '';
       const short = support?.quotes?.find(q => q.rule_id === source.rule_id && original.includes(q.quote));
-      const location = [source.standard_id, source.version, source.chapter_path, source.rule_id, source.manual_review_required ? '需人工核对' : ''].filter(Boolean).join(' · ');
+      const location = [source.standard_id, source.version, source.chapter_path, source.manual_review_required ? '需人工核对' : ''].filter(Boolean).join(' · ');
       line('条款原文', location + ' — ' + (short?.quote || original || '见依据条款'));
     }
     line('动作依据', support?.reason || row.source_query || data.decomposition?.operations?.find(o =>

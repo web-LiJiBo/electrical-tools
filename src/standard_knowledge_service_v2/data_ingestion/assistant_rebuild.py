@@ -10,6 +10,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+from ..knowledge.edition import edition_year
 
 from .clause_filenames import clause_filename
 from .supplemental_excel import _write_json
@@ -96,7 +97,7 @@ def publish(index, provenance, annotations, stage):
             raise ValueError('同号异文文件名冲突')
         occupied.add(filename.casefold())
         payload = dict(standard_name=source['standard_name'], standard_id=source['standard_id'],
-            version=source['standard_id'][-4:], chapter_path=chapter,
+            version=edition_year(source['standard_id']), chapter_path=chapter,
             entities=[dict(name=subject, type='条款对象')],
             rules=[dict(content=text, type='语义分解', subject=subject, action='',
                 operation=operation, condition=condition, constraint=text,

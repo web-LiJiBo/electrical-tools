@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+from ..knowledge.edition import edition_year
 
 from .reviewed_batch import SOURCE_SHA256
 from .supplemental_excel import DEFAULT_ROOT, _write_json
@@ -145,7 +146,7 @@ def publish(index=INDEX, annotations=ANNOTATIONS, output=OUTPUT, queue=QUEUE,
         if notes:
             reason += "；" + "；".join(notes)
         payload = {**{k: source[k] for k in ("standard_name", "standard_id")},
-                   "version": key[0][-4:] if re.search(r"\d{4}$", key[0]) else "",
+                   "version": edition_year(key[0]),
                    "chapter_path": number,
                    "entities": [{"name": subject, "type": "条款对象"}],
                    "rules": [{"content": text, "type": "语义分解", "subject": subject,

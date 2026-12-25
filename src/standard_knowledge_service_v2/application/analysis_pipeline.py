@@ -9,6 +9,7 @@ import re
 from typing import Any
 
 from ..audit.models import AuditRecord
+from ..knowledge.edition import clean_version, edition_year
 from ..audit.store import JsonlAuditStore
 from ..contracts import AnalysisRequest, AnalysisResponse
 from ..config import AppConfig, RetrievalSettings
@@ -118,7 +119,7 @@ class AnalysisPipeline:
                 'decomposition': decomposed.to_dict(),
                 'model_understanding': {'status': 'failed', 'source': decomposed.source},
                 'diagnostics': diagnostics, 'candidate_instruction': None,
-                'answer': {'text': '问题理解模型调用未完成，本次未生成指令。请检查接口后重试。'},
+                'answer': {'text': '未获得可核验的问题理解结果，本次未完成分析或生成指令。请核对问题后重试。'},
                 'control_block_reason': '在线问题理解未完成，不能由本地规则替代生成操作',
             }, [], ['问题理解模型未完成；未使用本地规则生成操作'])
         if request.parameters.get('simulation_mode') is True:
@@ -470,18 +471,22 @@ class AnalysisPipeline:
             value = str(request.parameters.get(key, "")).strip()
             if value:
                 return value
+        match = re.search(r"(?<!\d)((?:19|20)\d{2})\s*(?:年\s*)?(?:版|版本)", request.query)
+        if match:
+            return match.group(1)
         for item in standard_refs:
             if not isinstance(item, dict):
                 continue
-            value = str(item.get("version", "")).strip()
+            value = clean_version(item.get("version"), item.get("chapter_path") or item.get("clause_number"))
+            if value and re.search(r"第\s*" + re.escape(value) + r"\s*[章节条款]", request.query):
+                value = ""
             if value:
                 return value
             standard_id = str(item.get("standard_id", ""))
-            years = re.findall(r"(?:19|20)\d{2}", standard_id)
+            years = edition_year(standard_id)
             if years:
-                return years[-1]
-        match = re.search(r"((?:19|20)\d{2})\s*(?:年\s*)?(?:版|版本)", request.query)
-        return match.group(1) if match else ""
+                return years
+        return ""
 
     @staticmethod
     def _requested_standard(request: AnalysisRequest, standard_refs: list[dict[str, str]]) -> str:

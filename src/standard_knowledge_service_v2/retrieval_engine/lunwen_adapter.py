@@ -222,16 +222,12 @@ class LocalLunwenRetrievalAdapter:
     def _version_matches(unit, requested: str) -> bool:
         """Apply an exact year/version filter across heterogeneous source fields."""
         requested_text = re.sub(r"\s+", "", str(requested)).lower()
-        requested_years = re.findall(r"(?:19|20)\d{2}", requested_text)
-        candidates = [
-            str(getattr(unit, "version", "")),
-            str(getattr(unit, "standard_id", "")),
-            str(getattr(unit, "standard_name", "")),
-        ]
-        if requested_years:
-            expected = requested_years[-1]
-            return any(expected in re.findall(r"(?:19|20)\d{2}", value) for value in candidates)
-        return any(requested_text == re.sub(r"\s+", "", value).lower() for value in candidates if value)
+        from ..knowledge.edition import clean_version, edition_year
+        version = clean_version(getattr(unit, "version", ""), getattr(unit, "chapter_path", ""))
+        actual = re.sub(r"\s+", "", version).lower() or edition_year(getattr(unit, "standard_id", ""))
+        def normalized(text):
+            return re.sub(r"^((?:19|20)\d{2})(?:年)?(?:版本?|年)$", r"\1", text)
+        return bool(actual) and normalized(actual) == normalized(requested_text)
 
     @staticmethod
     def _rule_text(rule) -> str:

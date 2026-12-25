@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from ..knowledge.edition import clean_version
 from ..domain import ClauseKnowledgeUnit, Constraint, Entity, Rule
 from ..decomposition.normalizer import canonicalize_action
 from ..data_ingestion.clause_filenames import supplemental_identity
@@ -84,7 +85,7 @@ class JsonClauseRepository:
             ))
         text = "\n".join(str(item.get("content", "")) for item in payload.get("rules", []) if isinstance(item, dict))
         return ClauseKnowledgeUnit(
-            clause_id=identifier, standard_id=str(payload.get("standard_id", "未标注标准")), version=str(payload.get("version", "")),
+            clause_id=identifier, standard_id=str(payload.get("standard_id", "未标注标准")), version=clean_version(payload.get("version"), payload.get("chapter_path")),
             chapter_path=str(payload.get("chapter_path", "")), text=text, entities=entities, rules=rules,
             relations=[item for item in payload.get("relations", []) if isinstance(item, dict)], source_uri=str(path),
             metadata={"dataset": "lunwen_json", **(payload.get("metadata", {}) if isinstance(payload.get("metadata"), dict) else {})},

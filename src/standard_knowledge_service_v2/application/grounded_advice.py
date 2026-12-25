@@ -201,6 +201,10 @@ class GroundedAdviceService:
             if isinstance(name, str) and name and name in request.query:
                 packet['measurement_name'] = name
         from .advice_parameters import parameter_context
+        from .clause_review import adopted_facts, suggested_target
+        facts = adopted_facts(data.get('simulation_inputs'), devices)
+        if facts:
+            packet['adopted_current_facts'] = facts
         packet['resolved_parameters'] = parameter_context(request.query, request.parameters, understanding, devices, profiles)
         data['advice_parameter_resolution'] = deepcopy(packet['resolved_parameters'])
         from .analysis_intervals import analysis_groups, readonly_hypothesis
@@ -374,6 +378,12 @@ class GroundedAdviceService:
             issues=advice.get('generation_issues') or generation_gaps(understanding.get('operations',[]),
                 {key:p['actions'] for key,p in profiles.items()},packet['resolved_parameters'],
                 advice.get('operation_assessments',[]),context_error)
+            if not context_error and not request.parameters.get('action_parameters') and not advice.get('rejected_instructions'):
+                suggestion = suggested_target(advice, packet, profiles)
+                if suggestion:
+                    data['advice']['target_suggestion'] = suggestion
+                    issues = [dict(item, reason='条款中有明确目标值，请核对原文并确认后重新分析。')
+                              if item.get('reason_code') == 'parameter_unresolved' else item for item in issues]
             data['advice']['generation_issues']=issues
             reason='；'.join(dict.fromkeys(row['reason'] for row in issues))
             data['advice']['conversion'] = {'status': 'not_proposed',

@@ -39,6 +39,22 @@ class RemoteModelConfig:
     thinking_mode: str = ""
 
 
+def _empty_observation(fact, query):
+    if not isinstance(fact, dict) or 'value' not in fact or fact['value'] not in (None, ''):
+        return False
+    source = fact.get('source_text')
+    if not isinstance(source, str) or not source or source not in query:
+        return False
+    if any(word in source for word in ('未测量','未测得','未提供','缺测','尚无读数','未读取')):
+        return True
+    # A named operating condition, not an observed value.
+    label = fact.get('value_text')
+    parameter = fact.get('parameter')
+    return (isinstance(label, str) and isinstance(parameter, str) and bool(parameter)
+            and label in source and label.endswith(parameter) and not fact.get('unit')
+            and not any(c.isdigit() for c in label))
+
+
 class RemoteModelDecomposer:
     def __init__(
         self,
@@ -80,10 +96,7 @@ class RemoteModelDecomposer:
                     and isinstance(parsed.get('analysis_facts'), list)):
                 parsed['analysis_facts'] = [
                     fact for fact in parsed['analysis_facts']
-                    if not (isinstance(fact, dict) and 'value' in fact and fact['value'] is None
-                            and isinstance(fact.get('source_text'), str) and fact['source_text'] in query
-                            and any(word in fact['source_text'] for word in
-                                    ('未测量','未测得','未提供','缺测','尚无读数','未读取')))]
+                    if not _empty_observation(fact, query)]
             partition_analysis_facts(parsed)
             output = validate_decomposition(parsed, raw_output=raw_output)
             if not output.valid:
