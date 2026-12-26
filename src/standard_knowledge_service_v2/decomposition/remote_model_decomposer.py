@@ -163,6 +163,14 @@ class RemoteModelDecomposer:
             f"场景提示：{scenario_hint or '无'}\n最近上下文：{context}\n"
             f"{catalog}用户问题：{query.strip()}\n请严格输出一个JSON对象。"
         )
+        if 'qwen' in self.config.model.lower() and catalog_context is not None:
+            user_prompt += (
+                '\n提取前区分：当前值、假设、变化量、限值和最终目标。'
+                '例如“出水温度保护动作，回降至68MW”：保护动作是状态，'
+                'value_text引用原词“动作”，unit和unit_text为空；'
+                '68仅写入该动作目标，不能填入当前状态。'
+                '“降低68MW”是变化量，不能当成最终功率。'
+                '从原文截取各自证据，缺少最终值且含变化量时请求澄清。')
         return self.complete(SYSTEM_PROMPT, user_prompt)
 
     def complete(self, system_prompt: str, user_prompt: str) -> str:

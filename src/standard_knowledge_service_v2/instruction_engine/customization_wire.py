@@ -76,7 +76,9 @@ def apply_wire(profile, action, wire, *, strict=True):
     units = {'command': unit, 'feedback': metadata.get('unit', unit) if pulse else unit}
     for part, expected_unit in units.items():
         if strict and 'unit' in wire[part] and wire[part]['unit'] != expected_unit:
-            raise ConfigurationError('报文映射工程单位必须与对应的指令或反馈字段一致。', path=(part, 'unit'),
+            message = ('报文映射工程单位必须与指令单位一致。' if part == 'command'
+                       else '读回报文工程单位必须与对应的反馈字段一致。')
+            raise ConfigurationError(message, path=(part, 'unit'),
                                      code='wire_unit_mismatch', field_label=('写入报文' if part == 'command' else '读回报文') + ' → 工程单位',
                                      current=wire[part]['unit'], expected=expected_unit)
     template['mapping'] = deepcopy(wire['command'])

@@ -174,7 +174,11 @@ def collect_inputs(profiles, facts, business, query, scenario=None):
         value_evidence = None
         if origin == 'question':
             from .fact_evidence import verify_fact_value
-            value_evidence = verify_fact_value(fact, profile, spec, normalize_value, profiles.values())
+            try:
+                value_evidence = verify_fact_value(fact, profile, spec, normalize_value, profiles.values())
+            except ValueError as exc:
+                label = spec.get('display_name') or spec.get('label') or parameter
+                raise ValueError(f'{device_id} 的“{label}”：{exc}') from exc
         normalized = normalize_value(value, unit, spec)
         comparison = fact.get('operator', '=') if fact else '='
         if comparison not in ('=', '=='):

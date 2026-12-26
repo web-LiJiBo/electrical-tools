@@ -10,6 +10,7 @@ requires-python = ">=3.12,<3.14"
 dependencies = ["PyYAML>=6.0"]
 
 [project.optional-dependencies]
+semantic = ["sentence-transformers>=5.3,<6", "transformers>=5.3,<6"]
 # 本地 Qwen-7B-Chat 文本分解运行依赖；基础代码大纲本身不强制加载大模型。
 llm = [
     "torch>=2.0",

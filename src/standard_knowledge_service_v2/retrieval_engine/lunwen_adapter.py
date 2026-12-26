@@ -27,6 +27,8 @@ def focus_coverage(scores):
 class LocalLunwenRetrievalAdapter:
     def __init__(self, repository: JsonClauseRepository, threshold: float = 0.3) -> None:
         self.repository = repository
+        self.auxiliary = None
+        self.entity_semantic_weight = .5
         self.linker = EntityLinker(threshold)
         self.last_trace: RetrievalTrace | None = None
         self._entities = []
@@ -75,7 +77,11 @@ class LocalLunwenRetrievalAdapter:
         extracted = [str(item.get("name", "")) for item in request.parsed_json.get("entities", []) if isinstance(item, dict) and item.get("name")]
         if not extracted:
             extracted = [request.clause_text]
-        linked = self.linker.link(extracted, self._entities, request.top_k_entities) if request.use_entity_linking else []
+        intent = request.parsed_json.get("intent")
+        encoder = self.auxiliary if intent != "instruction" and request.vector_weight else None
+        linked = self.linker.link(extracted, self._entities, request.top_k_entities,
+                                  encoder=encoder, semantic_weight=self.entity_semantic_weight
+                                  ) if request.use_entity_linking else []
         linked_at = perf_counter()
         focus_terms = self._focus_terms(request.parsed_json)
         if request.parsed_json.get("intent") in {"search", "compliance", "difference", "consistency"}:
@@ -103,6 +109,8 @@ class LocalLunwenRetrievalAdapter:
         standard_filter = str(request.parsed_json.get("requested_standard_id", "")).strip()
         chapter_filter = str(request.parsed_json.get("requested_chapter_path", "")).strip()
         version_filter = str(request.parsed_json.get("requested_version", "")).strip()
+        from ..knowledge.edition import edition_year
+        version_filter = version_filter or edition_year(standard_filter)
         rows = [row for row in self._rows
                 if (not standard_filter or row[1].standard_id == standard_filter)
                 and (not chapter_filter or row[1].chapter_path == chapter_filter)
@@ -170,6 +178,13 @@ class LocalLunwenRetrievalAdapter:
             hits.append(RuleHit(rule, unit, entity_score, content_score, structural_score(request.clause_text, rule_text), 0.0))
         scored_at = perf_counter()
         ranked_all = EvidenceReranker(request.vector_weight, request.structural_weight).rank(hits)
+        auxiliary = {"mode": "original"}
+        if self.auxiliary is not None and request.use_rule_content_sim:
+            ranked_all, auxiliary = self.auxiliary.rank(
+                request.clause_text, ranked_all, intent, vector_weight=request.vector_weight,
+                structural_weight=request.structural_weight)
+        auxiliary['semantic_entities'] = sum(hit.matched_by == 'lexical+sbert' for hit in linked)
+        auxiliary['entity_semantic_weight'] = self.entity_semantic_weight
         ranked: list[RuleHit] = []
         seen_content: set[str] = set()
         for item in ranked_all:
@@ -196,6 +211,7 @@ class LocalLunwenRetrievalAdapter:
                           "filter_and_score": round((scored_at - linked_at) * 1000, 2),
                           "rank_and_deduplicate": round((finished - scored_at) * 1000, 2),
                           "total": round((finished - started) * 1000, 2)},
+            "auxiliary": auxiliary,
             "indexed_rules": len(self._rows), "scored_rules": len(hits),
             "applicability_rejections": dict(rejected),
             "topic_coverage": topic_coverage,
@@ -224,9 +240,12 @@ class LocalLunwenRetrievalAdapter:
         requested_text = re.sub(r"\s+", "", str(requested)).lower()
         from ..knowledge.edition import clean_version, edition_year
         version = clean_version(getattr(unit, "version", ""), getattr(unit, "chapter_path", ""))
-        actual = re.sub(r"\s+", "", version).lower() or edition_year(getattr(unit, "standard_id", ""))
+        dated = edition_year(getattr(unit, "standard_id", ""))
+        actual = re.sub(r"\s+", "", version).lower() or dated
         def normalized(text):
             return re.sub(r"^((?:19|20)\d{2})(?:年)?(?:版本?|年)$", r"\1", text)
+        if dated and re.fullmatch(r"(19|20)\d{2}", normalized(actual)) and normalized(actual) != dated:
+            return False
         return bool(actual) and normalized(actual) == normalized(requested_text)
 
     @staticmethod

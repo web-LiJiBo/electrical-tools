@@ -268,6 +268,39 @@ def _instruction_target_evidence(query, evidence, parameter, convert, unit):
     return values
 
 
+def _power_targets(query, unit, convert):
+    """Protect absolute setpoints even when the model labels an observation as a target."""
+    dimension = UNITS.get(unit, UNITS.get(unit.lower(), (None,)))[0]
+    if dimension not in ('power', 'reactive'):
+        return []
+    text = query.translate(SIGNS)
+    observed = False
+    targets = []
+    for match in VALUE_WITH_UNIT.finditer(text):
+        name = match[2]
+        if UNITS.get(name, UNITS.get(name.lower(), (None,)))[0] != dimension:
+            continue
+        prefix = re.split(r'[，,；;。！？]', text[:match.start()])[-1].strip()
+        if re.search(r'假设|假如|假定|如果|若', prefix):
+            raise ValueError('假设值不能作为操作目标，请单独明确实际目标功率。')
+        if re.search(r'不(?:得|能)?超过|不高于|不低于|至少|至多|大于|小于|[<>≤≥]', prefix) or re.match(
+                r'\s*(?:以内|以上|以下|及以上|及以下)', text[match.end():]):
+            raise ValueError('功率上下限不是明确的目标值，请核对约束并指定目标功率。')
+        if re.search(r'(?:降低|下降|回降|下调|减少|增加|提高|上调|增减|调低|降幅|降|增)(?:(?:有功|无功)?功率)?(?:了|幅度为|幅为)?\s*$', prefix):
+            raise ValueError('请区分功率变化量和最终值，明确要调整至多少功率。')
+        if re.search(r'(?:调(?:整|节)?|设(?:置|定)?|改|降|升|限制)(?:成|至|到|为)\s*$|目标(?:有功)?(?:功率|值)?\s*[:：为=]?\s*$', prefix):
+            literal = match[1]
+            # 千 is also a Chinese numeral; prefer the complete 千瓦/千乏 unit.
+            if literal.endswith('千') and len(literal)>1 and name in ('瓦', '乏'):
+                literal, name = literal[:-1], '千'+name
+            targets.append(convert(literal, name, unit))
+        elif re.search(r'当前|现有|目前|实时|实测|额定|原来|现为|从$', prefix):
+            observed = True
+    if observed and not targets:
+        raise ValueError('当前值或额定值不是操作目标，请明确目标功率。')
+    return targets
+
+
 def resolve_action_parameters(query, template, parameters, understanding=None):
     """Never pick one value when text, model and business parameters disagree."""
     if not isinstance(parameters, dict):
@@ -281,6 +314,7 @@ def resolve_action_parameters(query, template, parameters, understanding=None):
     try:
         convert = lambda value, source, target: _convert(value, source, target, template.get('unit_definitions'))
         stated = _instruction_target_evidence(query, data.get('parameter_evidence'), parameter, convert, unit)
+        stated.extend(_power_targets(query, unit, convert))
         if not stated:
             stated = _template_assignments(query, template)
         selected = data.get('model_parameters', {}).get(parameter)

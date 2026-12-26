@@ -52,6 +52,10 @@ class RetrievalSettings:
     retrieval_selection_weight: float = 0.65
     consistency_selection_weight: float = 0.25
     reasoning_selection_weight: float = 0.10
+    auxiliary_ranking: bool = False
+    semantic_rerank: bool = False
+    entity_semantic_weight: float = 0.5
+    scope_weight: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,6 +181,11 @@ def load_config(config_path: str | Path, project_root: str | Path | None = None)
 
     vector_weight = _number(retrieval, "vector_weight", 0.8)
     structural_weight = _number(retrieval, "structural_weight", 0.2)
+    entity_weight = _number(retrieval, "entity_semantic_weight", 0.5)
+    scope_weight = _number(retrieval, "scope_weight", 0.0)
+    for key, weight in (("entity_semantic_weight", entity_weight), ("scope_weight", scope_weight)):
+        if isinstance(retrieval.get(key), bool) or not 0 <= weight <= 1:
+            raise ValueError(f"retrieval.{key} 必须为 0 到 1 之间的数值")
     if vector_weight + structural_weight <= 0:
         raise ValueError("vector_weight与structural_weight不能同时为0")
     selection_weights = [
@@ -238,6 +247,10 @@ def load_config(config_path: str | Path, project_root: str | Path | None = None)
             supplemental_json=_optional_path(root, dataset.get("supplemental_json")),
         ),
         retrieval=RetrievalSettings(
+            auxiliary_ranking=_boolean(retrieval, "auxiliary_ranking", False),
+            semantic_rerank=_boolean(retrieval, "semantic_rerank", False),
+            entity_semantic_weight=entity_weight,
+            scope_weight=scope_weight,
             entity_similarity_threshold=_number(retrieval, "entity_similarity_threshold", 0.3),
             top_k_entities=_positive_int(retrieval, "top_k_entities", 26),
             top_k_rules=_positive_int(retrieval, "top_k_rules", 22),

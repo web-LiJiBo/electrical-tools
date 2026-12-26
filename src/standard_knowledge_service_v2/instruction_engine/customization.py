@@ -177,6 +177,8 @@ def _prepare(state, previous, *, base_service=None, strict=True):
     custom, instructions, bound = {}, {}, {}
     wires, field_additions = {}, {}
     previous_instructions = {row['instruction_id']: row for row in previous['instructions']}
+    published_fields = {(device['device_id'], f['key']): f
+                        for device in previous['devices'] for f in device['fields']}
     previous_fields = {(binding['device_id'], field['key']): field for binding in previous['bindings']
                        for field in previous_instructions.get(binding['instruction_id'], {}).get('fields', [])}
     used_instructions = set()
@@ -259,7 +261,17 @@ def _prepare(state, previous, *, base_service=None, strict=True):
                         specs[field] = spec
                     elif any(specs[field][part] != spec[part] for part in ('section', 'type', 'unit')):
                         raise ValueError(f'{key}：不能改变已有字段{field}的分区、类型或单位。')
-            for field in required:
+            for field in sorted(required):
+                old = published_fields.get((key, field))
+                if old and field in specs and field in declared:
+                    for part in ('section', 'type', 'unit'):
+                        if specs[field][part] != old[part] and specs[field][part] != declared[field][part]:
+                            device_index = next(i for i, d in enumerate(state['devices']) if d['device_id'] == key)
+                            field_index = next(i for i, f in enumerate(fields) if f['key'] == field)
+                            raise ConfigurationError(
+                                f'{key}：字段 {field} 的分区、类型或单位与指令不兼容。',
+                                path=('devices', device_index, 'fields', field_index, part),
+                                entity_type='device', current=specs[field][part], expected=declared[field][part])
                 if field not in specs or field not in declared or any(specs[field][part] != declared[field][part] for part in ('section', 'type', 'unit')):
                     raise ValueError(f'{key}：字段 {field} 的分区、类型或单位与指令不兼容。')
             wire = row.get('wire')

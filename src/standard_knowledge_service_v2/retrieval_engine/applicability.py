@@ -10,11 +10,16 @@ _DEVICE_PATTERNS = {
     'tap_changer': re.compile(r'有载分接开关|分接开关|分接头'),
     'cable': re.compile(r'电缆'),
     'transformer': re.compile(r'变压器|主变'),
-    'breaker': re.compile(r'断路器'),
+    'breaker': re.compile(r'断路器|circuit_breaker', re.I),
+    'inverter': re.compile(r'逆变器'),
+    'wind_turbine': re.compile(r'风力发电机|风电机组'),
+    'converter_valve': re.compile(r'换流阀'),
+    'disconnector': re.compile(r'隔离开关|隔离刀闸'),
+    'switchgear': re.compile(r'开关柜'),
     'reactor': re.compile(r'电抗器'),
-    'fan': re.compile(r'冷却风机|风机'),
-    'pump': re.compile(r'冷却水泵|水泵|油泵'),
-    'motor': re.compile(r'电动机|电机'),
+    'fan': re.compile(r'冷却风机|风机|cooling_fan', re.I),
+    'pump': re.compile(r'冷却水泵|水泵|油泵|cooling_(?:oil_|water_)?pump', re.I),
+    'motor': re.compile(r'电动机|(?<!发)电机'),
 }
 _TOPIC_PATTERNS = {
     'insulation_resistance': re.compile(r'绝缘电阻'),
@@ -30,14 +35,20 @@ def _families(text):
             if pattern.search(text) or re.search(r'(?<![A-Za-z_])' + name + r'(?![A-Za-z_])', text, re.IGNORECASE)}
 
 
+def incompatible_devices(target, candidate):
+    requested = _families(target)
+    actual = _families(candidate)
+    return bool(requested and actual and requested.isdisjoint(actual))
+
+
 def query_applicability(query, parsed):
     # Prefer the explicit target from structured data. An owner mentioned in
     # "transformer cooling fan" does not turn a fan question into transformer QA.
     entities = [str(item.get('name', '')) for item in parsed.get('entities', [])
                 if isinstance(item, dict) and ('设备' in str(item.get('type', ''))
                     or str(item.get('type', '')).lower() in _DEVICE_PATTERNS)]
-    target = ' '.join(entities) or str(parsed.get('context_device_type') or query)
-    families = _families(target)
+    families = (_families(' '.join(entities)) or _families(str(parsed.get('context_device_type') or ''))
+                or _families(query))
     if families & {'fan', 'pump', 'tap_changer'}:
         families.discard('transformer')
     topics = {name for name, pattern in _TOPIC_PATTERNS.items()

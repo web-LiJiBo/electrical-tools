@@ -56,4 +56,7 @@ Write-Output '[环境] 正在验证关键依赖'
 & $pythonPath -c "import fastapi, httpx, neo4j, openpyxl, pytest, torch, uvicorn, yaml; print('dependency check passed; torch=' + torch.__version__ + '; neo4j=' + neo4j.__version__)"
 if ($LASTEXITCODE -ne 0) { throw '依赖验证失败。' }
 
-Write-Output '[环境] 初始化完成。离线启动：.\启动前端实验.ps1；在线启动：.\启动前端实验.ps1 -Online'
+Write-Output '[环境] 正在安装本地语义检索依赖'
+& $pythonPath -m pip install --disable-pip-version-check -e '.[semantic]'
+if ($LASTEXITCODE -ne 0) { Write-Warning '语义检索依赖安装失败，将保留本地词项检索。' }
+Write-Output '[环境] 初始化完成。离线启动：.\启动前端实验.ps1 -Offline；在线启动：.\启动前端实验.ps1 -Online'

@@ -17,6 +17,21 @@ def retrieve(units, query, **parsed):
     return result, adapter.last_trace
 
 
+def test_inconsistent_edition_cannot_match_even_by_dated_id():
+    row = unit("v", "逆变器", "逆变器应接地")
+    row.standard_id, row.version = "GB/T 1234-2020", "2024版"
+    for params in ({"requested_version": "2024"}, {"requested_standard_id": row.standard_id}):
+        assert not retrieve([row], "逆变器接地", **params)[0].rules
+    row.version = "2020年版"
+    assert retrieve([row], "逆变器接地", requested_version="2020")[0].rules
+
+
+def test_device_context_excludes_other_device():
+    rows = [unit("a", "换流阀", "换流阀功率"), unit("b", "逆变器", "逆变器功率")]
+    result, _ = retrieve(rows, "功率要求", context_device_type="inverter")
+    assert [r.rule.rule_id for r in result.rules] == ["b"]
+
+
 def test_transformer_insulation_query_excludes_cable_test_and_unrelated_grounding():
     result, trace = retrieve([
         unit('cable', '电缆', '电缆绝缘电阻试验合格后可恢复送电', entities=('变压器',)),

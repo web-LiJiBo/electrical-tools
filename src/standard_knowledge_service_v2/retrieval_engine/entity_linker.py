@@ -3,6 +3,7 @@ from copy import copy
 
 from ..domain import Entity
 from .models import EntityHit
+from .applicability import incompatible_devices
 from .text import cosine, normalize, tokens
 
 
@@ -49,7 +50,7 @@ class EntityLinker:
             return []
         intersection = set.intersection(*postings)
         names = intersection or set.union(*sorted(postings, key=len)[:3])
-        return [entity for candidate_name in names for entity in self._name_entities[candidate_name]]
+        return [entity for candidate_name in sorted(names) for entity in self._name_entities[candidate_name]]
 
     def _similarity(self, a: str, left_tokens, right: str) -> float:
         if not a:
@@ -63,13 +64,33 @@ class EntityLinker:
             return min(len(a), len(b)) / max(len(a), len(b))
         return cosine(left_tokens, counter)
 
-    def link(self, names: list[str], candidates: list[Entity], top_k: int = 26) -> list[EntityHit]:
+    def link(self, names: list[str], candidates: list[Entity], top_k: int = 26, *, encoder=None,
+             semantic_weight: float = .5) -> list[EntityHit]:
+        if not 0 <= semantic_weight <= 1:
+            raise ValueError("实体语义权重必须在 0 到 1 之间")
         best: dict[str, EntityHit] = {}
-        for name in names:
+        for index, name in enumerate(dict.fromkeys(names)):
             normalized = normalize(name)
             prepared = tokens(normalized)
-            for entity in self._shortlist(normalized, candidates):
-                score = self._similarity(normalized, prepared, entity.normalized_name or entity.name)
+            shortlist = self._shortlist(normalized, candidates)
+            lexical = {raw: self._similarity(normalized, prepared, raw)
+                       for raw in dict.fromkeys(e.normalized_name or e.name for e in shortlist)}
+            semantic = {}
+            # Bound CPU cost independently of duplicate graph nodes. Exact names
+            # stay authoritative; semantic evidence may rescue a weak alias.
+            if encoder and semantic_weight and index < 4 and lexical and max(lexical.values()) < 1:
+                texts = sorted(lexical, key=lambda t: (-lexical[t], t))[:32]
+                result = encoder.semantic_scores(name, texts)
+                if result is not None:
+                    semantic = dict(zip(texts, result[0]))
+            for entity in shortlist:
+                raw = entity.normalized_name or entity.name
+                score = lexical[raw]
+                if raw in semantic:
+                    if incompatible_devices(name, raw):
+                        continue
+                    similarity = max(0., min(1., float(semantic[raw])))
+                    score = (1 - semantic_weight) * score + semantic_weight * similarity
                 if score >= self.threshold and (entity.entity_id not in best or score > best[entity.entity_id].score):
-                    best[entity.entity_id] = EntityHit(entity, score)
+                    best[entity.entity_id] = EntityHit(entity, score, 'lexical+sbert' if raw in semantic else 'lexical')
         return sorted(best.values(), key=lambda item: item.score, reverse=True)[:top_k]

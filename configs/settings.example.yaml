@@ -36,6 +36,10 @@ safety:
   reject_on_unparsed_rule: true
 
 retrieval:
+  auxiliary_ranking: true
+  semantic_rerank: true
+  entity_semantic_weight: 0.25
+  scope_weight: 1.0
   primary_backend: lunwen_entity_rule_pipeline
   embedding_model: "models/embedding/finetuned_sbert"
   use_entity_linking: true

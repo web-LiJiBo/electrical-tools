@@ -65,6 +65,14 @@ def build_application(config_path: str | Path) -> Application:
             raise ValueError("原库和补充库的条款内部标识发生冲突")
         retriever.repository.extend(supplemental.units)
         retriever.refresh_index()
+    if config.retrieval.auxiliary_ranking:
+        from .retrieval_engine.auxiliary import AuxiliaryRanker
+        retriever.entity_semantic_weight = config.retrieval.entity_semantic_weight
+        retriever.auxiliary = AuxiliaryRanker(config.models.embedding,
+            project_root / '.tmp' / 'retrieval' / 'vectors.sqlite3', config.retrieval.semantic_rerank,
+            scope_weight=config.retrieval.scope_weight)
+        progress("已启用本地 SBERT 实体匹配与规则重排（按需加载），数值检索可用 BM25"
+                 if config.retrieval.semantic_rerank else "已启用 BM25 候选重排")
     audit_store = JsonlAuditStore(config.data.audit_store, config.audit.retention_days)
     if config.llm.backend == "model_api":
         decomposer = RemoteModelDecomposer(RemoteModelConfig(
