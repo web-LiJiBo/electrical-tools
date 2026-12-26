@@ -539,9 +539,14 @@ def factual_plan_queries(understanding, request, snapshot, devices, profile, *, 
         result = {'query_kind': item['query_kind'], 'source_query': item['source_text'], 'devices': [entry], 'requested_fields': item.get('requested_fields', [])}
         if item['query_kind'] == 'device_readiness':
             from .device_readiness import evaluate_device_readiness
-            result['readiness'] = evaluate_device_readiness(
-                device, item['requested_action'], devices=devices, profile=profile,
-                source_text=item['source_text'])
+            from .analysis_facts import readiness_assumptions
+            try:
+                assumptions = readiness_assumptions(understanding, item, device, devices, profile)
+                result['readiness'] = evaluate_device_readiness(
+                    device, item['requested_action'], devices=devices, profile=profile,
+                    source_text=item['source_text'], assumptions=assumptions)
+            except ValueError as exc:
+                return [], str(exc)
         results.append(result)
     return results, ''
 
@@ -552,7 +557,8 @@ def identity_resolution(pipeline, request, understanding):
     runtime = simulation_runtime(pipeline)
     sid = request.parameters.get('simulation_session_id')
     snapshot = view_snapshot(pipeline, request, runtime.snapshot(sid) if sid else default_session(pipeline))
-    devices = [runtime.catalog.devices[row['device_id']] for row in snapshot['devices']]
+    from .device_references import with_question_aliases
+    devices = with_question_aliases([runtime.catalog.devices[row['device_id']] for row in snapshot['devices']], understanding)
     if (understanding.clause_context or {}).get('unsupported_operations'):
         understanding = deepcopy(understanding)
         understanding.operations = understanding.clause_context['review_operations']
@@ -587,6 +593,10 @@ def factual_answer(results):
                 lines.append(name + '可用操作：' + '、'.join(device.get('action_labels', {}).get(a) or ACTION_NAMES.get(a, a) for a in device.get('actions', [])))
             elif item['query_kind'] == 'device_readiness':
                 readiness = item['readiness']
+                if readiness.get('assumptions'):
+                    from .device_readiness import assumption_summary
+                    lines.extend(assumption_summary(readiness, device))
+                    continue
                 if readiness.get('target_check'):
                     lines.append(name + '：' + readiness['target_check']['message'])
                 lines.append(name + '前置条件：' + {'ready':'已满足','blocked':'不满足','unknown':'待核验'}[readiness['status']])
@@ -605,6 +615,8 @@ def validate_operation_rows(pipeline, request, snapshot, devices, profile, under
     Restriction compilation is a separate server responsibility. Enabling it here
     retains each condition/order for that compiler, never grants execution.
     """
+    from .device_references import with_question_aliases
+    devices = with_question_aliases(devices, understanding)
     rows = understanding.operations
     def blocked(reason):
         return [], [], reason

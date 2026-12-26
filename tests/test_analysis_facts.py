@@ -109,3 +109,38 @@ def test_knowledge_measurement_does_not_become_an_operation_condition():
     assert af.describes_analytical_value(c,p)
     for change in [dict(condition='仅在启动前满足'),dict(value='96'),dict(operator='>'),dict(unit='kV'),dict(parameter='启动许可'),dict(device_id='D')]:
         assert not af.describes_analytical_value({**c,**change},p)
+
+
+def test_hypothetical_readiness_is_local_to_each_question_and_preserves_preview():
+    from standard_knowledge_service_v2.application.semantic_operations import factual_plan_queries, factual_answer
+    runtime = SimulationRuntime()
+    key = 'SIM-MB-FAN-01'
+    snapshot = runtime.create_session('all_devices')
+    sid = snapshot['session_id']
+    preview = runtime.preview(sid, key, 'start', {})
+    device = deepcopy(runtime.catalog.devices[key])
+    device.update(next(row for row in snapshot['devices'] if row['device_id'] == key))
+    before = deepcopy(device)
+    texts = ['假设模拟冷却风机2故障，能启动吗？', '如果模拟冷却风机2无故障，能启动吗？',
+             '模拟冷却风机2昨天发生故障，现在能启动吗？']
+    queries = [dict(query_kind='device_readiness', requested_action='start', source_text=text)
+               for text in texts]
+    facts = [dict(device_id=key, usage='reference', parameter='device_fault', operator='=',
+                  value=value, source_text=text) for value, text in zip([1, 0, 1], texts)]
+    parsed = DecompositionResult(queries=queries, analysis_facts=facts)
+    def check():
+        return factual_plan_queries(parsed, AnalysisRequest(query=''.join(texts)), snapshot,
+                                    [device], {}, bindings={id(q): key for q in queries})
+    results, reason = check()
+    assert not reason
+    assert [row['readiness']['status'] for row in results] == ['blocked', 'ready', 'ready']
+    assert '假设' in factual_answer(results[:1])
+    assert 'assumptions' not in results[-1]['readiness']
+    assert before == device
+    assert runtime.snapshot(sid)['version'] == snapshot['version']
+    assert runtime.events(sid) == []
+    assert runtime.message_parameters(sid, preview['command_id'], preview['expected_version'])
+    facts[0]['operator'] = '>'
+    assert check()[1]
+    facts[0].update(operator='=', device_id='SIM-IEC-FAN-01')
+    assert check()[1]

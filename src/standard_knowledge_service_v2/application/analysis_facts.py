@@ -75,6 +75,42 @@ def verify_analysis_facts(facts, query):
             fact['unit'] = candidate['unit']
 
 
+def readiness_assumptions(understanding, item, device, devices, profile):
+    """Resolve only explicit, question-local hypotheses for this readiness query."""
+    from .semantic_operations import _explicit_targets
+    from ..instruction_engine.simulation_inputs import collect_inputs
+
+    text = item['source_text']
+    if not re.search(r'假设|假如|假定|如果|若|要是|倘若|设想', text):
+        return []
+    key = device['device_id']
+    values = {}
+    for fact in getattr(understanding, 'analysis_facts', []):
+        source = fact.get('source_text', '')
+        if fact.get('usage') != 'reference' or not source or source not in text:
+            continue
+        owners = _explicit_targets(source, devices, profile)
+        if not owners:
+            owners = _explicit_targets(text, devices, profile)
+        if owners != {key} or fact.get('device_id') not in ('', None, key):
+            if key not in owners and len(owners) == 1 and fact.get('device_id') in owners:
+                continue
+            raise ValueError('请明确假设条件所属的设备。')
+        if fact.get('operator') not in ('=', '=='):
+            raise ValueError('请提供假设状态的具体取值。')
+        # Reuse the registered field, unit, enum and derived-state conversions.
+        entries, _ = collect_inputs({key: device}, [], {key: {fact['parameter']: {
+            'value': fact['value'], 'unit': fact.get('unit', '')}}}, text)
+        for entry in entries:
+            path = entry['field']
+            if path in values and values[path]['value'] != entry['value']:
+                raise ValueError('同一假设下的状态取值冲突，请分开说明。')
+            values[path] = dict(field=path, value=entry['value'], unit=entry['unit'], source_text=source)
+    if not values:
+        raise ValueError('未能确认假设状态，请明确设备、状态和取值。')
+    return list(values.values())
+
+
 def uses_analytical_knowledge(understanding):
     queries=understanding.queries or []
     return not understanding.operations and bool(queries) and all(

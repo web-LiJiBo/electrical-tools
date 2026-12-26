@@ -97,6 +97,11 @@ def normalize_plan(understanding, query, catalog, business_parameters=None, conv
         for key in ('device_id', 'owner_id'):
             if isinstance(row.get(key), str):
                 row[key] = row[key].strip().upper()
+    from .device_references import question_aliases
+    scene = (business_parameters or {}).get('simulation_scenario_id', 'all_devices')
+    ids = getattr(catalog, 'scenarios', {}).get(scene, {}).get('device_ids', catalog.devices)
+    visible = [catalog.devices[k] for k in ids if k in catalog.devices]
+    result.question_aliases = question_aliases(query, visible)
     current = []
     for fact in result.context_facts:
         source = literal(fact.get('source_text', ''))
@@ -189,6 +194,13 @@ def normalize_plan(understanding, query, catalog, business_parameters=None, conv
         from .semantic_operations import _explicit_targets, _mentions
         devices = list(catalog.devices.values())
         key, target = row.get('device_id'), row.get('target_text', '')
+        short = [alias for alias in result.question_aliases.get(key, [])
+                 if reference_text(alias) in reference_text(source)]
+        if (len(short) == 1 and target and reference_text(target) not in reference_text(query)
+                and _mentions(target, visible) == {key}):
+            row['target_text'] = short[0]
+            result.normalization_notes.append('按本次问题中的同类设备及序号核对简称：' + short[0])
+            continue
         if (target and reference_text(target) not in reference_text(query)
                 and _mentions(target, devices) == {key}
                 and _explicit_targets(query, devices, {}) == {key}):

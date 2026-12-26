@@ -104,3 +104,46 @@ def test_ambiguous_identity_prompts_after_knowledge_instead_of_disappearing(monk
     assert status=='uncertain' and data['candidate_instruction'] is None
     assert data['answer']['text'].startswith('一般条款说明')
     assert data['clarification_questions']==['请确认具体主变']
+
+
+
+def test_shared_question_alias_for_state_and_expanded_model_target():
+    from standard_knowledge_service_v2.application.context_facts import scoped_inputs
+    from standard_knowledge_service_v2.application.device_references import with_question_aliases
+    from standard_knowledge_service_v2.application.semantic_resolution import normalize_plan
+    from standard_knowledge_service_v2.decomposition.models import DecompositionResult
+    catalog = SimulationRuntime().catalog
+    scene = catalog.scenarios['substation_maintenance']
+    profiles = {k: catalog.devices[k] for k in scene['device_ids']}
+    first, second = 'SIM-IEC-FAN-01', 'SIM-MB-FAN-01'
+    query = '模拟冷却风机2在检修闭锁中，风机1正常。两台分别生成启动指令，只预览。'
+    ops = [dict(device_id=k, target_text=profiles[k]['display_name'], source_text=query,
+                action='start', parameters={}, conditions=[], order=None, negated=False,
+                owner_id='', clarification='', parameter_evidence=[]) for k in (first, second)]
+    facts = [dict(device_id=k, parameter=field, value=value, value_text=text, unit='',
+                  usage='current', operator='=', source_text=source)
+             for k, field, value, text, source in [
+                 (first, 'device_fault', 0, '正常', '风机1正常'),
+                 (second, 'maintenance_lockout', 1, '检修闭锁中', '模拟冷却风机2在检修闭锁中')]]
+    plan = normalize_plan(DecompositionResult(operations=ops, queries=[], context_facts=facts),
+                          query, catalog, {'simulation_scenario_id': 'substation_maintenance'})
+    view = with_question_aliases(list(profiles.values()), plan)
+    assert bind_target(plan.operations[0], query, view, scene) == (first, '')
+    updates, skipped = scoped_inputs(profiles, plan, {}, query, scene)
+    assert not skipped
+    assert {(u['device_id'], u['field'], u['value']) for u in updates} == {
+        (first, 'runtime_facts.device_fault', 0), (second, 'runtime_facts.maintenance_lockout', 1)}
+    assert '风机1' not in profiles[first]['aliases']
+    assert 'question_aliases' not in plan.to_dict()
+
+
+def test_short_names_need_unique_siblings_and_unambiguous_context():
+    from standard_knowledge_service_v2.application.device_references import question_aliases
+    devices = list(SimulationRuntime().catalog.devices.values())
+    assert question_aliases('冷却油泵1和2号泵', devices) == {'SIM-MB-PUMP-01': ['2泵']}
+    assert question_aliases('海缆（IEC61850）和另一条海缆', devices) == {
+        'SIM-OW-MB-SUBMARINE-CABLE-01': ['另一条海缆']}
+    for q in ('启动风机1', '冷却风机2，风机10', '冷却风机2，排风机1', '冷却风机2和风机（Modbus），风机1'):
+        assert not question_aliases(q, devices)
+    twin = next(d for d in devices if d['device_id'] == 'SIM-IEC-FAN-01')
+    assert not question_aliases('冷却风机2和风机1', devices + [dict(twin, device_id='OTHER')])

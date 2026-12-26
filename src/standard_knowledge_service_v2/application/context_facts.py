@@ -10,7 +10,9 @@ def scoped_inputs(profiles, understanding, business, query, scenario):
     from ..instruction_engine.simulation_inputs import collect_inputs
     if not any(f.get('usage') == 'current' for f in understanding.context_facts):
         return collect_inputs(profiles, understanding.context_facts, business, query, scenario)
-    devices = list(profiles.values())
+    from .device_references import with_question_aliases
+    devices = with_question_aliases(list(profiles.values()), understanding)
+    profiles = {d['device_id']: d for d in devices}
     ops = understanding.operations or []
     tasks = [*ops, *(understanding.queries or [])]
     scopes = {}

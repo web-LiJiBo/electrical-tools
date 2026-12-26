@@ -45,8 +45,12 @@ class DecompositionResult:
     # Server-owned per-item generation vetoes, never read from remote output.
     generation_diagnostics: list[dict[str, Any]] = field(default_factory=list)
 
+    # Derived from this request's visible catalog only, never serialized or persisted.
+    question_aliases: dict[str, list[str]] = field(default_factory=dict, repr=False)
+
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
+        data.pop('question_aliases', None)
         data["missing_fields"] = [asdict(item) for item in self.missing_fields]
         return data
 

@@ -7,11 +7,67 @@ from ..instruction_engine.preconditions import ActionPreconditionEvaluator
 _STATUSES = {'pass': 'ready', 'fail': 'blocked', 'uncertain': 'unknown'}
 
 
-def evaluate_device_readiness(device, requested_action, *, devices=(), profile=None, source_text=''):
-    """Report only facts present in the current snapshot, including missing facts."""
+def assumption_summary(readiness, device):
+    from .simulation_query import ACTION_NAMES, FIELD_NAMES, _query_value
+    action = readiness['requested_action']
+    label = device.get('action_labels', {}).get(action) or ACTION_NAMES.get(action, '该动作')
+    outcome = {'ready': '已满足', 'blocked': '不满足', 'unknown': '待核验'}[readiness['status']]
+    lines = [f"假设分析：{device['display_name']}的{label}前置条件{outcome}。"]
+    if readiness.get('target_check'):
+        lines.append(readiness['target_check']['message'])
+    fields = device.get('field_labels', {})
+
+    def describe(field, value):
+        if field == 'device_fault' and value in (0, 1):
+            return '有故障' if value else '无故障'
+        return _query_value(field, value)
+
+
+    for row in readiness['assumptions']:
+        field = row['field'].split('.')[-1]
+        name = fields.get(field) or FIELD_NAMES.get(field)
+        if not name:
+            lines.append('假设条件：' + row['source_text'])
+            continue
+        value = describe(field, row['value'])
+        lines.append(f"{name}（假设）：{value}{row['unit']}。")
+    for check in readiness['checks']:
+        if check['status'] == 'ready':
+            continue
+        field = check.get('field')
+        name = fields.get(field) or FIELD_NAMES.get(field)
+        if name and check['status'] == 'blocked' and check.get('operator') in ('=', '=='):
+            expected = check['expected']
+            if isinstance(expected, float) and expected.is_integer():
+                expected = int(expected)
+            required = describe(field, expected)
+            lines.append(f"{label}要求设备无故障。" if field == 'device_fault' and expected == 0
+                         else f"{label}要求：{name}应为{required}。")
+        else:
+            lines.append((name or '相关条件') + '：' + check['reason'])
+    if readiness.get('reason'):
+        lines.append(readiness['reason'])
+    return lines
+
+
+def evaluate_device_readiness(device, requested_action, *, devices=(), profile=None, source_text='', assumptions=()):
+    """Evaluate a snapshot or a query-local copy, never a session or command."""
+    if assumptions:
+        from ..instruction_engine.simulation_runtime import SimulationRuntime
+        from ..instruction_engine.simulation_inputs import fact_schema, normalize_value
+        device = deepcopy(device)
+        schema = fact_schema(device)
+        for row in assumptions:
+            section, name = row['field'].split('.')
+            device[section][name] = row['value']
+            if section == 'runtime_facts' and 'state.' + name in schema:
+                device['state'][name] = normalize_value(row['value'], '', schema['state.' + name])
+        SimulationRuntime._synchronize_facts(device)
     template = device.get('actions', {}).get(requested_action)
     base = {'device_id': device['device_id'], 'requested_action': requested_action,
             'scope': 'action_preconditions', 'dispatch_allowed': False}
+    if assumptions:
+        base.update(scope='hypothetical', assumptions=assumptions)
     if not isinstance(template, dict):
         return {**base, 'status': 'unknown', 'checks': [], 'reason': '该设备未配置待判断动作，无法确认前置条件。'}
     if source_text and template.get('parameter'):

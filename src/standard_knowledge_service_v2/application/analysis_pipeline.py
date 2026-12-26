@@ -293,6 +293,12 @@ class AnalysisPipeline:
             review = apply_review_action_gaps(review, context)
             if review.get('status') != 'approved':
                 reason = review.get('reason') or '操作语义复核未通过，请明确目标和动作后重试。'
+                identity = context.get('identity_resolution', {})
+                if (review.get('reason_code') == 'inconsistent_review' and identity.get('status') == 'unresolved'
+                        and len(decomposed.operations) == 1 and not decomposed.queries and not clause_route):
+                    target = decomposed.operations[0].get('target_text')
+                    label = f'“{target}”' if target and target in request.query else '目标设备'
+                    reason = f'无法确认{label}对应哪台设备，请补充设备全名或编号。未生成指令预览。'
                 data = {'simulation_factual': True, 'decomposition': decomposed.to_dict(),
                     'operation_review': review, 'candidate_instruction': None,
                     'clarification_required': True, 'clarification_questions': [reason],

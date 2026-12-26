@@ -306,6 +306,8 @@ def answer_simulation_query(pipeline, request, *, decomposed=None, intent=None):
         return operation_previews(pipeline, request, snapshot, devices, profile, decomposed)
     if semantic:
         from .semantic_operations import clarification, factual_plan_queries, plan_coverage
+        from .device_references import with_question_aliases
+        devices = with_question_aliases(devices, decomposed)
         reason = plan_coverage(decomposed, query, devices, profile)
         if reason:
             return clarification({'simulation_factual': True, 'candidate_instruction': None}, reason)
@@ -461,6 +463,10 @@ def answer_simulation_query(pipeline, request, *, decomposed=None, intent=None):
                 readiness_result = item['readiness']
                 labels = {'ready': '已满足', 'blocked': '不满足', 'unknown': '待核验'}
                 action_name = device.get('action_labels', {}).get(readiness_result['requested_action']) or ACTION_NAMES.get(readiness_result['requested_action'], readiness_result['requested_action'])
+                if readiness_result.get('assumptions'):
+                    from .device_readiness import assumption_summary
+                    lines.extend(assumption_summary(readiness_result, device))
+                    continue
                 if readiness_result.get('target_check'):
                     lines.append(name + '：' + readiness_result['target_check']['message'])
                 lines.append(f'{name}（{device["device_id"]}）{action_name}前置条件：'
@@ -481,7 +487,9 @@ def answer_simulation_query(pipeline, request, *, decomposed=None, intent=None):
                 if not status_written:
                     lines.append(_status_answer(status_entries))
                     status_written = True
-    base['answer'] = {'text': '\n'.join(lines) + '\n以上为当前模拟状态；整体健康或标准符合性需结合适用依据判断。'}
+    if not semantic or not any(row.get('readiness', {}).get('assumptions') for row in query_results):
+        lines.append('以上为当前模拟状态；整体健康或标准符合性需结合适用依据判断。')
+    base['answer'] = {'text': '\n'.join(lines)}
     response_status = 'answered'
     if semantic:
         from .semantic_operations import untraced_text
