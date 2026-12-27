@@ -58,8 +58,15 @@ def _query_value(field, value):
     # Only defined binary states may reinterpret 0/1; preserve measurements.
     binary = {'dc_blocked': ('未闭锁', '已闭锁'), 'maintenance_lockout': ('未闭锁', '已闭锁'),
               'running': ('未运行', '运行中'), 'alarm_acknowledged': ('未确认', '已确认'),
-              'control_permission': ('不允许', '允许')}
-    if field in binary and type(value) in (bool, int) and value in (0, 1):
+              'device_fault': ('无故障', '有故障'), 'fault': ('无故障', '有故障'),
+              'alarm_active': ('未告警', '已告警'), 'remote_control_enabled': ('未启用', '已启用'),
+              'outlet_temperature_protection_operated': ('未动作', '已动作')}
+    if field in ('start_permission', 'stop_permission', 'control_permission', 'tap_permission',
+                 'runback_permission', 'close_permission', 'trip_permission', 'closing_sync_permitted'):
+        binary[field] = ('不允许', '允许')
+    if field in ('power_available', 'control_power_available', 'redundant_cooling_available'):
+        binary[field] = ('不可用', '可用')
+    if field in binary and type(value) in (bool, int, float) and value in (0, 1):
         return binary[field][int(value)]
     if type(value) is bool:
         return ('运行中' if value else '未运行') if field == 'running' else ('是' if value else '否')
@@ -479,8 +486,9 @@ def answer_simulation_query(pipeline, request, *, decomposed=None, intent=None):
                     value = '缺少事实' if actual is None else str(_query_value(check.get('field'), actual))
                     field = check.get('field')
                     label = device.get('field_labels', {}).get(field) or FIELD_NAMES.get(field, field) or check.get('expression', '未解析条件')
-                    lines.append(f"{label}：当前{value}，"
-                        + labels[check['status']] + '；' + check['reason'])
+                    detail = check['reason']
+                    suffix = '' if detail in ('条件满足', '条件不满足', labels[check['status']]) else '；' + detail
+                    lines.append(f"{label}：当前{value}，" + labels[check['status']] + suffix)
                 scope = '以上为模拟核对结果' if readiness_result.get('target_check') else '以上仅判断当前动作前置条件'
                 lines.append(scope + '，不代表检修许可或实际操作授权；未生成控制指令。')
             else:

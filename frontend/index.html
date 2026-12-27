@@ -18,6 +18,20 @@
 .answer-box .answer-total{font-size:19px;margin-bottom:12px}
 .answer-box [data-view-preview]{margin-top:14px}
 .target-review{border-left:4px solid var(--green-dark);padding:14px;background:#edf8f5;overflow-wrap:anywhere}.instruction-feedback,.answer-box,.rule,.kv dd{min-width:0;overflow-wrap:anywhere}.instruction-feedback ul{padding-left:1.4em} @media(max-width:640px){.kv{grid-template-columns:1fr}.device-outcome{flex-wrap:wrap}}
+ .reply-list{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.reply-list>strong{font-size:16px;color:#234a42}
+.reply-task{--tone:#086954;--wash:#e8f5ef;background:white;border:1px solid #d5e4df;border-left:4px solid var(--tone);border-radius:9px;padding:18px 20px;overflow-wrap:anywhere}
+.reply-task.attention{--tone:#945009;--wash:#fff2de}
+.reply-task header,.reply-task footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.reply-task header{height:auto;background:transparent;justify-content:space-between;font-size:14px;color:var(--tone);font-weight:600}
+.reply-task header b{background:var(--wash);padding:4px 10px;border-radius:5px}
+.reply-task h3{font-size:18px;line-height:1.55;margin:10px 0 8px;color:#182d29}
+.reply-task p{white-space:pre-line;margin:4px 0;font-size:16px;line-height:1.65}
+.reply-task details,.reply-task footer{margin-top:12px}
+.reply-task footer button{width:auto;font-size:14px;padding:6px 12px;background:white;color:#076653;border:1px solid #b6d6cb}
+.reply-task footer button:hover{background:#edf8f3}
+@media(max-width:900px){.workspace{grid-template-columns:minmax(0,1fr)}.panel{min-width:0}.tabs{overflow-x:auto}.tabs button{white-space:nowrap}}
+@media(max-width:600px){.tabs{padding:0 6px}.tabs button{padding:12px 7px;font-size:13px}#output{padding:14px}.reply-task{padding:12px}.reply-task h3{font-size:16px}}
 </style></head><body>
 <header><div class="head"><div class="brand"><div class="mark">电</div><div><h1>电力标准知识服务</h1><p>标准知识查询与候选指令安全校验</p></div></div><div class="safety">真实设备下发关闭</div></div></header>
 <main><p><a href="customization.html" id="customization-link" style="color:var(--green-dark);font-weight:600">自定义配置 →</a></p><div class="workspace"><section class="panel"><div class="panel-head"><h2>问题输入</h2></div><div class="form">
@@ -53,7 +67,18 @@ function displayFieldName(path,deviceId){
 function displayFieldValue(value,path){
  const field=String(path||'').split('.').at(-1);
  if(value==null)return '待核实';
- if(typeof value==='boolean')return field==='running'?(value?'运行中':'未运行'):(value?'是':'否');
+ if([true,false,0,1].includes(value)){
+  if(['device_fault','fault'].includes(field))return value?'有故障':'无故障';
+  if(['maintenance_lockout','dc_blocked'].includes(field))return value?'已闭锁':'未闭锁';
+  if(['start_permission','stop_permission','control_permission','tap_permission','runback_permission','close_permission','trip_permission','closing_sync_permitted'].includes(field))return value?'允许':'不允许';
+  if(['power_available','control_power_available','redundant_cooling_available'].includes(field))return value?'可用':'不可用';
+  if(field==='running')return value?'运行中':'未运行';
+  if(field==='alarm_active')return value?'已告警':'未告警';
+  if(field==='alarm_acknowledged')return value?'已确认':'未确认';
+  if(field==='remote_control_enabled')return value?'已启用':'未启用';
+  if(field==='outlet_temperature_protection_operated')return value?'已动作':'未动作';
+ }
+ if(typeof value==='boolean')return value?'是':'否';
  const names={control_mode:{remote:'远方控制',local:'就地控制',auto:'自动',manual:'手动'},position:{open:'分位',closed:'合位'},operating_state:{running:'运行中',stopped:'已停止'}};
  return typeof value==='object'?JSON.stringify(value):names[field]?.[value]??String(value);
 }
@@ -182,4 +207,4 @@ render=function(){renderBase();const d=result?.data;if(!d)return;if(tab==='decom
  $('output').insertAdjacentHTML('beforeend','<details class="section"><summary>本次处理进度</summary>'+processingDetail(d)+'</details>');
  }
  const a=d.advice;if(!a||tab!=='instruction')return;const items=a.instructions||(a.instruction?[a.instruction]:[]);$('output').insertAdjacentHTML('beforeend',`<div class="section"><h3>条款梳理与操作建议</h3><p class="hint">${esc(a.error_code?'模型调用或输出校验失败':a.source==='llm'?'大模型生成，待人工复核':'建议模型未启用或本次未调用')} · ${esc(a.notice)}</p>${a.summary?`<p>${esc(a.summary)}</p>`:''}${(a.suggestions||[]).map(s=>`<div class="rule">${esc(s.text)}<div class="rule-id">引用：${esc(s.rule_ids.join('、'))}</div></div>`).join('')}${items.map(i=>`<h3>自然语言指令草案</h3><p>${esc(i.text)}</p><p>结构化动作：${esc(i.device_id)} / ${esc(i.action)}</p><code>${esc(JSON.stringify(i.parameters))}</code>${(i.support?.quotes||[]).map(q=>`<p class="hint">依据：${esc(q.quote)}（${esc(q.rule_id)}）</p>`).join('')}`).join('')}${items.length?`<p>转换结果：${esc(displayConversionStatus(a.conversion?.status))} · ${esc(a.conversion?.reason||'仅文字草案，尚未生成协议字段')}</p>`:''}</div>`);};
-</script><script src="configuration-events.js"></script><script src="original-simulation.js?v=8039a626131f"></script><script src="protocol-messages.js?v=endpoint-notice-20261201"></script><script src="instruction-feedback.js?v=review-3"></script><script src="result-tasks.js?v=review-3"></script></body></html>
+</script><script src="configuration-events.js"></script><script src="original-simulation.js?v=8039a626131f"></script><script src="protocol-messages.js?v=endpoint-notice-20261201"></script><script src="instruction-feedback.js?v=review-3"></script><script src="result-tasks.js?v=mixed-5"></script></body></html>

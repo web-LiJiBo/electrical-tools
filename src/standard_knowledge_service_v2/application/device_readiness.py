@@ -17,19 +17,13 @@ def assumption_summary(readiness, device):
         lines.append(readiness['target_check']['message'])
     fields = device.get('field_labels', {})
 
-    def describe(field, value):
-        if field == 'device_fault' and value in (0, 1):
-            return '有故障' if value else '无故障'
-        return _query_value(field, value)
-
-
     for row in readiness['assumptions']:
         field = row['field'].split('.')[-1]
         name = fields.get(field) or FIELD_NAMES.get(field)
         if not name:
             lines.append('假设条件：' + row['source_text'])
             continue
-        value = describe(field, row['value'])
+        value = _query_value(field, row['value'])
         lines.append(f"{name}（假设）：{value}{row['unit']}。")
     for check in readiness['checks']:
         if check['status'] == 'ready':
@@ -40,7 +34,7 @@ def assumption_summary(readiness, device):
             expected = check['expected']
             if isinstance(expected, float) and expected.is_integer():
                 expected = int(expected)
-            required = describe(field, expected)
+            required = _query_value(field, expected)
             lines.append(f"{label}要求设备无故障。" if field == 'device_fault' and expected == 0
                          else f"{label}要求：{name}应为{required}。")
         else:

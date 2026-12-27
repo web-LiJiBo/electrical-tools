@@ -91,6 +91,8 @@ def normalize_plan(understanding, query, catalog, business_parameters=None, conv
     from .request_controls import project_requested_output
     project_requested_output(result)
     bases={row.get('instruction_basis') for row in result.operations}
+    if bases == {'direct', 'clauses'}:
+        result.scenario['instruction_basis'] = 'clauses'
     if result.operations and len(bases)==1 and bases <= {'direct','clauses'}:
         result.scenario['instruction_basis']=next(iter(bases))
     for row in [*result.operations, *result.queries, *result.prohibitions, *result.context_facts]:

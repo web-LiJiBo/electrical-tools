@@ -41,7 +41,15 @@ def _protocol_assignment(constraint, query, devices, rows, bindings):
     device = next(d for d in devices if d['device_id'] in ids)
     for row in rows:
         target = row.get('target_text', '')
-        if bindings.get(id(row)) not in ids or _protocol_reference(target, query, devices) != ids:
+        if bindings.get(id(row)) not in ids:
+            continue
+        source = row.get('source_text', '')
+        literal = reference_text(target)
+        named = (literal and literal in reference_text(source) and source in query
+                 and {key for key, left, right in catalog_spans(target, devices)
+                      if left == 0 and right == len(literal)} == ids
+                 and {key for key, _, _ in catalog_spans(source, devices)} == ids)
+        if not named and _protocol_reference(target, query, devices) != ids:
             continue
         template = device.get('actions', {}).get(row.get('action'), {})
         parameter = template.get('parameter')
@@ -55,7 +63,8 @@ def _protocol_assignment(constraint, query, devices, rows, bindings):
             if value != _number(row['parameters'].get(parameter)):
                 continue
             evidence = [e for e in row.get('parameter_evidence', [])
-                        if reference_text(target) in reference_text(e.get('source_text', ''))
+                        if (literal in reference_text(e.get('source_text', ''))
+                            or named and e.get('source_text') and e['source_text'] in source)
                         and e.get('role', 'target') == 'target']
             if set(_instruction_target_evidence(query, evidence, parameter, convert, unit)) == {value}:
                 return True

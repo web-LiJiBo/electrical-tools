@@ -167,7 +167,11 @@ def validate_review(raw, operations, execution_support=None, query=None):
             if (row.get('negated') or row.get('clarification')
                     or row.get('conditions') and not (supports_conditions and raw['has_conditions'])
                     or row.get('order') is not None and not (supports_order and raw['has_order'])):
-                return _result('blocked', 'review_plan_restriction', '原操作清单仍包含否定、条件、顺序或待澄清项，未生成预览。', raw['items'])
+                reason = '原操作清单仍包含否定、条件、顺序或待澄清项，未生成预览。'
+                if row.get('clarification') and not row.get('negated'):
+                    details = dict.fromkeys(op['clarification'].strip() for op in executable if op.get('clarification'))
+                    reason = '请确认操作要求：' + '；'.join(details) + ' 未生成预览。'
+                return _result('blocked', 'review_plan_restriction', reason, raw['items'])
         for field, code, reason in (
             ('has_negation', 'review_negation', '请求包含操作否定，未生成预览。'),
             ('has_conditions', 'review_conditions', '请求包含执行条件，当前不能编排，未生成预览。'),

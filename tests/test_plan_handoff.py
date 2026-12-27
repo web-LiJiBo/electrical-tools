@@ -114,3 +114,21 @@ def test_protocol_qualifier_requires_bound_target_and_matching_assignment():
     assert not check(parameter='temperature')
     row['parameter_evidence'][0]['source_text'] = 'Modbus那条601秒'
     assert not check()
+
+
+def test_catalog_alias_and_equivalent_unit_are_a_scoped_assignment():
+    from standard_knowledge_service_v2.application.mixed_operation_preview import _assignment_scope
+    devices = list(SimulationCatalog().devices.values())
+    source = '调度换流阀出水温度保护动作了，按温度保护条款回降到75MW'
+    row = dict(target_text='调度换流阀', source_text=source, action='runback_power',
+               parameters={'target_power_mw': 75}, parameter_evidence=[
+                   dict(parameter='target_power_mw', value_text='75', unit_text='MW',
+                        source_text='回降到75MW', role='target')])
+    def check(**changes):
+        c = dict(parameter='target_power_mw', value=75000000, unit='W', operator='=',
+                 condition='调度换流阀（IEC61850）')
+        return _assignment_scope({**c, **changes}, source, devices, [row], {id(row): 'SIM-IEC-VALVE-01'})
+    assert check()
+    assert not check(value=74000000)
+    assert not check(condition='调度换流阀（IEC61850）允许后')
+    assert not check(operator='<')

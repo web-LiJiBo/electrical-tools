@@ -204,7 +204,11 @@ class AnalysisPipeline:
         def respond(*args):
             if input_report:
                 args[2]['simulation_inputs'] = input_report
-            return self._respond(*args, review_context=review_context, record_audit=emit_audit)
+            extra = {}
+            if (clause_route and process_questions and request.parameters.get('simulation_mode') is True
+                    and decomposed.queries and not args[2].get('simulation_factual')):
+                extra['mixed_plan'] = decomposed
+            return self._respond(*args, review_context=review_context, record_audit=emit_audit, **extra)
         from .request_controls import analysis_only_requested, request_controls_error
         control_error = request_controls_error(decomposed, request.query)
         if control_error:
@@ -465,7 +469,9 @@ class AnalysisPipeline:
         }
         if clause_route and len(decomposed.operations or []) > 1:
             from .task_sources import task_sources
-            groups = task_sources(self.retriever, match_input, decomposed.operations)
+            from .clause_operation_bridge import independent_direct
+            direct = independent_direct(decomposed.operations)
+            groups = task_sources(self.retriever, match_input, [op for op in decomposed.operations if op not in direct])
             if groups:
                 data['matching']['task_sources'] = groups
         return respond(request, summary.status.value, data, [asdict(item) for item in evidence], summary.warnings)
@@ -577,7 +583,7 @@ class AnalysisPipeline:
         selected = actionable[0][1] if actionable else (eligible[0][1] if eligible else None)
         return (selected, [item[2] for item in assessments])
 
-    def _respond(self, request: AnalysisRequest, status: str, data: dict, evidence: list[dict], warnings: list[str], *, review_context=None, record_audit=True) -> AnalysisResponse:
+    def _respond(self, request: AnalysisRequest, status: str, data: dict, evidence: list[dict], warnings: list[str], *, review_context=None, record_audit=True, mixed_plan=None) -> AnalysisResponse:
         source_result_status = status
         if data.get('simulation_factual'):
             from .context_facts import annotate_context
@@ -594,6 +600,7 @@ class AnalysisPipeline:
         understanding_failed = data.get('model_understanding', {}).get('status') == 'failed'
         if self.advisor is not None and not data.get('simulation_factual') and not understanding_failed:
             status = (self.advisor.enrich(self, request, data, review_context=review_context) if review_context is not None else self.advisor.enrich(self, request, data)) or status
+            direct_snapshot = data.pop('_direct_snapshot', None)
             if data.get('advice', {}).get('answer_supported') is True:
                 adopted = data['advice'].get('evidence') or data['advice'].get('sources', [])
                 if adopted:
@@ -612,6 +619,11 @@ class AnalysisPipeline:
                 evidence.clear()
                 from .answer_integrity import invalidate_answer
                 invalidate_answer(data, data['advice'].get('unable_reason') or '检索条款不支持回答当前问题')
+                if direct_snapshot:
+                    from .clause_operation_bridge import execute_cited_plan
+                    direct_status, error = execute_cited_plan(self, request, data, [], {}, direct_snapshot, {})
+                    if not error:
+                        status = direct_status
             if 'report' in data:
                 data['report'] = self.report_generator.generate({'context': data.get('context', {}),
                     'clauses': evidence, 'instruction': data.get('candidate_instruction'),
@@ -645,6 +657,10 @@ class AnalysisPipeline:
             instruction_reason = review.get('reason') or '操作语义复核未通过'
             if review['status'] == 'failed':
                 status = 'partial'
+        elif data.get('partial_summary', {}).get('ready') and data['partial_summary'].get('blocked'):
+            counts = data['partial_summary']
+            instruction_status = 'partial'
+            instruction_reason = f"共{counts['total']}项操作，{counts['ready']}项可预览，{counts['blocked']}项未生成。"
         elif batch.get('items'):
             instruction_status = 'generated' if batch.get('generated_count') else 'blocked'
             if batch.get('generated_count') and batch.get('blocked_count'):
@@ -667,6 +683,10 @@ class AnalysisPipeline:
         # An old pre-model success must never survive when advice removed its payload.
         if status == 'generated' and not candidate.get('payload') and not batch.get('generated_count'):
             status = 'uncertain'
+        if mixed_plan is not None:
+            from .semantic_operations import append_independent_readings
+            if append_independent_readings(self, request, mixed_plan, data) and status in ('uncertain', 'fail'):
+                status = 'partial'
         data['processing'] = {
             'query_intent': data.get('intent_classification', {}).get('intent', 'assessment'),
             'source_result_status': status,

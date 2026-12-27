@@ -574,6 +574,52 @@ def identity_resolution(pipeline, request, understanding):
         for row in [*understanding.operations, *understanding.queries] if id(row) in bindings]}
 
 
+def append_independent_readings(pipeline, request, plan, data):
+    """Recover explicit current-state questions even when clause advice was withdrawn."""
+    from .device_references import with_question_aliases
+    from .simulation_access import default_session, view_snapshot
+    from .advice_outcomes import independent
+
+    if not independent(plan.operations or []):
+        return False
+    done = {row.get('source_query') for row in data.get('query_results', [])}
+    pending = []
+    for row in plan.queries:
+        if row.get('query_kind') not in ('device_status', 'device_capability', 'device_readiness'):
+            continue
+        source = row.get('source_text', '')
+        if not source or source in done or source not in request.query or row.get('clarification'):
+            continue
+        # Never substitute a present snapshot for a requested future observation.
+        prefix = re.split(r'[。；;！？]', request.query.split(source, 1)[0])[-1]
+        if re.search(r'之后|完成后|成功后|执行后|启动后|停机后|然后|随后|再查|再看|届时|若.*则|如果.*就', prefix + source):
+            continue
+        pending.append(row)
+    if not pending:
+        return False
+    runtime = simulation_runtime(pipeline)
+    sid = request.parameters.get('simulation_session_id')
+    snap = view_snapshot(pipeline, request, runtime.snapshot(sid) if sid else default_session(pipeline))
+    profile = runtime.catalog.scenarios.get(snap['scenario_id'], {})
+    devices = with_question_aliases([{**runtime.catalog.devices[d['device_id']], **d,
+        'actions': runtime.catalog.devices[d['device_id']].get('actions', {})} for d in snap['devices']], plan)
+    results = []
+    for row in pending:
+        scoped = deepcopy(plan)
+        scoped.operations, scoped.queries = [], [row]
+        scoped_request = deepcopy(request)
+        scoped_request.query = row['source_text']
+        rows, error = factual_plan_queries(scoped, scoped_request, snap, devices, profile)
+        if not error:
+            results.extend(rows)
+    if not results:
+        return False
+    data.setdefault('query_results', []).extend(results)
+    answer = data.setdefault('answer', {})
+    answer['text'] = '\n\n'.join(filter(None, [answer.get('text'), '当前模拟设备查询\n' + factual_answer(results)]))
+    return True
+
+
 def factual_answer(results):
     from .simulation_query import ACTION_NAMES, _readiness_state_summary, _status_answer
     lines = []
@@ -584,7 +630,8 @@ def factual_answer(results):
         for device in item.get('devices', []):
             values = {**device.get('state', {}), **device.get('runtime_facts', {})}
             requested = item.get('requested_fields') or list(device.get('state', {}))
-            status_entries.append((device, {key: values[key] for key in requested if key in values}))
+            requested = [key.split('.')[-1] for key in requested]
+            status_entries.append((device, {key: values.get(key) for key in requested}))
     status_written = False
     for item in results:
         for device in item.get('devices', []):

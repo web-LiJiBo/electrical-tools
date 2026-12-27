@@ -140,6 +140,12 @@ class GroundedAdviceService:
             _withdraw_unverified_formal_answer(data, needs_formal_citation)
             return None
         understanding = data.get('decomposition', {})
+        from .clause_operation_bridge import independent_direct
+        direct = independent_direct(understanding.get('operations'))
+        if direct:
+            scoped = [op for op in understanding['operations'] if op['instruction_basis'] == 'clauses']
+            understanding = {**understanding, 'operations': scoped,
+                             'actions': list(dict.fromkeys(op['action'] for op in scoped))}
         analysis_only = (understanding.get('request_controls') or {}).get('analysis_only') is True
         quality = {rid: audit_source_quality(u, r) for rid, (u, r) in sources.items()}
         data['source_quality'] = {'formal_citation_ready': all(q['formal_citation_ready'] for q in quality.values()),
@@ -192,6 +198,9 @@ class GroundedAdviceService:
             from .state_requirements import state_targets
             packet['state_targets'] = state_targets(understanding.get('operations') or [], profiles, groups)
         prompt = PROMPT
+        if direct:
+            packet['independent_direct_operations'] = direct
+            prompt += '\n本次仅对understanding.operations评估条款支持。independent_direct_operations是另行校验的直接请求，不为其填写建议、评估、引用或指令。'
         structured = (request.parameters.get('structured_assessment') is True
                       and not packet['instruction_requested'] and not understanding.get('operations'))
         if structured:
@@ -283,7 +292,7 @@ class GroundedAdviceService:
             excerpts = []
             from .advice_output_review import review_advice_output
             reserve = int(packet['instruction_requested'] and review_context is None)
-            advice, report = review_advice_output(self.client, prompt if structured else PROMPT, packet, parsed, validate_output, reserve=reserve)
+            advice, report = review_advice_output(self.client, prompt if structured or direct else PROMPT, packet, parsed, validate_output, reserve=reserve)
             if advice is None and excerpts and report.get('validation_error') == 'unsupported condition':
                 report['verified_excerpt'] = excerpts[0]
             data['advice_output_review'] = report
@@ -321,6 +330,10 @@ class GroundedAdviceService:
                 data['operation_review'] = {'status': 'failed', 'reason': '操作语义复核未完成，请稍后重试。', 'reason_code': code}
             _advice_failure(data)
             _withdraw_unverified_formal_answer(data, needs_formal_citation)
+            # Defer independent previews until the response layer has withdrawn invalid citations.
+            if (direct and snapshot and not context_error and not analysis_only and review_context is None
+                    and packet['instruction_requested'] and data.get('advice_output_review', {}).get('validation_error') == 'citations'):
+                data['_direct_snapshot'] = {key: snapshot[key] for key in ('session_id', 'version')}
             return 'uncertain'
         cited_quality = [quality[rid] for rid in advice['rule_ids']]
         if advice['answer_supported'] and needs_formal_citation and (
@@ -388,7 +401,19 @@ class GroundedAdviceService:
             reason='；'.join(dict.fromkeys(row['reason'] for row in issues))
             data['advice']['conversion'] = {'status': 'not_proposed',
                 'reason':reason,'reason_code':issues[0]['reason_code']}
-            data['answer']['text']+='\n未生成指令：'+reason
+            if direct and not context_error:
+                from .clause_operation_bridge import execute_cited_plan
+                status, error = execute_cited_plan(pipeline, request, data, [], sources, snapshot, profiles)
+                if not error:
+                    return status
+            # Keep detailed grounds in conversion and generation_issues for the advice tab.
+            if (len(issues) == 1 and issues[0]['reason_code'] == 'source_not_supporting'
+                    and (reason.rstrip('。') in advice_text or re.search(
+                        r'不能|不支持|不适用|不得|不满足|无法|未触发|不应|不能据此', advice_text))):
+                if '未生成指令' not in advice_text:
+                    data['answer']['text'] += '\n未生成指令。'
+            else:
+                data['answer']['text'] += '\n未生成指令：' + reason
             return 'uncertain'
         if context_error:
             data['advice']['conversion'] = {'status': 'blocked', 'reason': context_error,'reason_code':'device_unresolved'}

@@ -304,3 +304,22 @@ def test_review_results_are_not_shared_across_concurrent_requests():
     assert [result['status'] for result in results] == ['approved', 'blocked']
     results[0]['items'][0]['parameters']['new'] = 1
     assert results[1]['items'][0]['parameters'] == {}
+
+
+def test_conflicting_target_clarification_remains_visible():
+    rows = operations()
+    rows[1]['clarification'] = '目标档位4和6冲突，请确认目标档位。'
+    result = reviewer().validate_review(approval(rows), rows)
+    assert result['status'] == 'blocked'
+    assert rows[1]['clarification'] in result['reason']
+
+
+def test_only_independent_direct_operations_leave_the_clause_scope():
+    from standard_knowledge_service_v2.application.clause_operation_bridge import independent_direct
+    first, second = operations()
+    first['instruction_basis'] = 'direct'
+    second['instruction_basis'] = 'clauses'
+    assert independent_direct([second, first]) == [first]
+    assert not independent_direct([first, dict(second, order=2)])
+    assert not independent_direct([first, dict(first, instruction_basis='clauses')])
+    assert not independent_direct([first, dict(second, instruction_basis=None)])

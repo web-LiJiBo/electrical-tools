@@ -8,6 +8,20 @@ from .advice_conversion import dynamic_evidence
 from .semantic_resolution import normalize_plan
 
 
+def independent_direct(operations):
+    """Only split explicit per-item bases; keep dependencies in the joint route."""
+    from .advice_outcomes import independent
+    if {op.get('instruction_basis') for op in operations or []} != {'direct', 'clauses'}:
+        return []
+    if not independent(operations):
+        return []
+    direct = [op for op in operations if op['instruction_basis'] == 'direct']
+    cited = {(op['device_id'], op['action']) for op in operations if op['instruction_basis'] == 'clauses'}
+    if any((op['device_id'], op['action']) in cited for op in direct):
+        return []
+    return direct
+
+
 def execute_cited_plan(pipeline, request, data, instruction, sources, snapshot, profile):
     from .request_controls import candidate_requested
     if not candidate_requested(data.get('decomposition', {})):
@@ -15,7 +29,7 @@ def execute_cited_plan(pipeline, request, data, instruction, sources, snapshot, 
     if request.parameters.get('simulation_mode') is not True:
         return None, '指令预览需要开启模拟模式；未执行设备操作。'
     instructions = instruction if isinstance(instruction, list) else [instruction]
-    if not snapshot or not instructions:
+    if not snapshot or (not instructions and not independent_direct(data.get('decomposition', {}).get('operations'))):
         return None, '建议设备与当前目录不一致。'
     from .simulation_access import simulation_runtime
     runtime = simulation_runtime(pipeline)
@@ -26,7 +40,11 @@ def execute_cited_plan(pipeline, request, data, instruction, sources, snapshot, 
     plan.missing_fields = [MissingField(**row) for row in original.get('missing_fields', [])]
     evidence, notes, operations, operation_evidence = [], [], [], []
     rejected = deepcopy(data.get('advice',{}).get('rejected_instructions',[]))
+    direct = independent_direct(plan.operations)
+    direct_keys = {(op['device_id'], op['action']) for op in direct}
     for item in instructions:
+        if (item['device_id'], item['action']) in direct_keys:
+            return None, '条款建议与独立直接操作重复，请核对。'
         target = profiles.get(item['device_id'])
         if target is None:
             return None, '建议设备与当前目录不一致。'
@@ -67,6 +85,8 @@ def execute_cited_plan(pipeline, request, data, instruction, sources, snapshot, 
                 metadata[key] = deepcopy(originals[0].get(key, '' if key == 'order_evidence' else None))
         operation = {key: deepcopy(metadata.get(key, '' if key == 'order_evidence' else None)) for key in
                      ('target_text', 'owner_id', 'source_text', 'parameter_evidence', 'condition_evidence', 'conditions', 'order', 'order_evidence')}
+        if direct:
+            operation['instruction_basis'] = 'clauses'
         operation.update(device_id=item['device_id'], action=item['action'],
                          parameters=deepcopy(item['parameters']), negated=False, clarification='')
         operations.append(operation)
@@ -75,6 +95,12 @@ def execute_cited_plan(pipeline, request, data, instruction, sources, snapshot, 
                                        parameters=deepcopy(item['parameters']), rule_ids=item['rule_ids'],
                                        order=operation['order'], evidence=deepcopy(cited),
                                        support=deepcopy(item.get('support', {}))))
+    # Preserve the original direct operation, including its restrictions and parameters.
+    # An empty evidence list is local to that operation and never inherited by a cited one.
+    for op in direct:
+        operations.append(deepcopy(op))
+        operation_evidence.append(dict(device_id=op['device_id'], action=op['action'],
+            order=op.get('order'), instruction_basis='direct', rule_ids=[], evidence=[]))
     if not operations:
         return None, '；'.join(row['reason'] for row in rejected) or '未形成受来源支持的操作。'
     # An omitted step cannot remove a dependency from a sequential request.
@@ -95,6 +121,10 @@ def execute_cited_plan(pipeline, request, data, instruction, sources, snapshot, 
         if assessments and all(a.get('supported') is False for a in assessments):
             row['reason_code']='source_not_supporting'
             row['reason']=assessments[0]['reason']
+        elif not instructions:
+            row['reason'] = next((i['reason'] for i in data['advice'].get('generation_issues', [])
+                                  if (i.get('device_id'), i.get('action')) == (row['device_id'], row['action'])),
+                                 data['advice'].get('unable_reason') or row['reason'])
     diagnostics = []
     for row in rejected:
         original_row = next((op for op in plan.operations or [] if op['device_id'] == row['device_id']
@@ -146,7 +176,7 @@ def execute_cited_plan(pipeline, request, data, instruction, sources, snapshot, 
     generated = response.status == 'generated' or result.get('simulation_preview',{}).get('status')=='generated' or any(
         row.get('preview',{}).get('status')=='generated' for row in result.get('simulation_batch',{}).get('items',[]))
     data['advice']['conversion'] = {'status': 'generated' if generated else 'blocked',
-        'reason': reason, 'rule_ids': list(dict.fromkeys(rid for item in instructions for rid in item['rule_ids'])), 'basis': 'cited_unified_operation_plan'}
+        'reason': reason, 'rule_ids': list(dict.fromkeys(rid for item in instructions for rid in item['rule_ids'])), 'basis': 'cited_unified_operation_plan' if instructions else 'direct'}
     data['advice']['unsupported_operations'] = rejected
     data.setdefault('answer', {}).setdefault('text', '')
     summary = result.get('answer', {}).get('text', '')
@@ -160,7 +190,7 @@ def execute_cited_plan(pipeline, request, data, instruction, sources, snapshot, 
             first, sep, rest = summary.partition('\n')
             summary = line + (sep + rest if first.startswith('已识别') else '\n' + summary)
     data['answer']['text'] += '\n' + summary
-    if rejected:
+    if rejected and not all(row['reason'] in data['answer']['text'] for row in rejected):
         data['answer']['text'] += '\n' + '\n'.join(
             f"{runtime.catalog.devices.get(row['device_id'],{}).get('display_name', row['device_id'] or '未识别操作')}：{row['reason']}"
             for row in rejected)
