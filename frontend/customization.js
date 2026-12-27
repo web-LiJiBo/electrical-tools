@@ -44,9 +44,20 @@
     if(control&&!control.disabled){control.focus();control.scrollIntoView?.({block:'center'});}
   }
   function invalidate() { review=undefined; $('publish').disabled=true; $('review').replaceChildren(); }
-  function changed() { invalidate(); dirty=true; persist(); render(); const pending=state.devices.filter(d=>!state.bindings.some(b=>b.device_id===d.device_id)).length;
+  function changed(showShortcut=false) { invalidate(); dirty=true; persist(); render(); const pending=state.devices.filter(d=>!state.bindings.some(b=>b.device_id===d.device_id)).length;
     const unused=state.instructions.filter(i=>!state.bindings.some(b=>b.instruction_id===i.instruction_id)).length;
-    status(pending||unused?'草稿已保留。发布前请补齐关联或删除未使用的配置，待关联设备 '+pending+' 台，待关联指令 '+unused+' 条。':'草稿已更新。请校验全部配置并核对保存。'); }
+    status(pending||unused?'草稿已保留。发布前请补齐关联或删除未使用的配置，待关联设备 '+pending+' 台，待关联指令 '+unused+' 条。':'草稿已更新。请校验全部配置并核对保存。');
+    if(!showShortcut)return;
+    const jump=document.createElement('button');
+    jump.type='button';jump.textContent='前往校验';
+    jump.onclick=()=>{
+      const target=$('validate');
+      target.scrollIntoView({block:'center'});
+      target.focus({preventScroll:true});
+    };
+    $('status').append(jump);
+    $('status').scrollIntoView({block:'nearest'});
+  }
   function persist() { try {sessionStorage.setItem(storageKey,JSON.stringify({state,base_revision:baseRevision,dirty}));} catch { $('draft-note').textContent='浏览器无法保存草稿，请导出文件留存。'; } }
   function switchTab(tab) { if(tab==='definitions')tab='devices'; if (!['devices','instructions','catalog','bulk','clauses'].includes(tab)) tab='devices'; document.querySelectorAll('[data-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.tab===tab))); for(const id of ['devices','instructions','catalog','bulk','clauses']) $(id).hidden=id!==tab; $('configuration-review').hidden=tab==='clauses';const url=new URL(location.href);url.searchParams.set('tab',tab);history.replaceState(null,'',url); }
   async function request(path,body,raw=false) { if(body&&window.configurationEvents?.isStale())throw Error('配置已更新，请先导出未保存草稿，再手动刷新。'); const response=await fetch(api+path,{...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:raw?body:JSON.stringify(body)}:{cache:'no-store'}),signal:AbortSignal.timeout(path.includes("/restore")?120000:30000)}); if(raw&&!body&&response.ok)return response.text();const data=await response.json();if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:`请求失败（${response.status}）`);return data; }
@@ -129,7 +140,7 @@
       invalidate();
       // Nested edits remain inside their parent's private copy. Only the outer
       // successful form may replace and persist the main workspace draft.
-      if(commit&&transactions.length===0)changed();
+      if(commit&&transactions.length===0)changed(true);
       else if(transactions.length===0)render();
     }
   }
@@ -137,18 +148,18 @@
   function dialog(title,transactional=false) {
     const d=document.createElement('dialog');
     if(transactional){const transaction={previous:state,finished:false};state=clone(state);transactions.push(transaction);d._transaction=transaction;}
-    d.innerHTML=`<form><h2>${esc(title)}</h2><p class="dialog-error error" role="alert"></p><div class="dialog-body"></div><div class="dialog-footer"><button type="button" data-cancel>取消</button><button type="submit" class="primary">加入草稿</button></div></form>`;
+    d.innerHTML=`<form><h2>${esc(title)}</h2><div class="dialog-body"></div><div class="dialog-footer"><p class="dialog-error error" role="alert"></p><button type="button" data-cancel>取消</button><button type="submit" class="primary">加入草稿</button></div></form>`;
     $('dialogs').append(d);d.querySelector('[data-cancel]').onclick=()=>{finishDialog(d);d.close();};
     d.addEventListener('cancel',()=>finishDialog(d));
     d.addEventListener('close',()=>{finishDialog(d);d.remove();});
-    d.addEventListener('input',invalidate);d.showModal();return d;
+    d.addEventListener('input',()=>{invalidate();d.querySelector('.dialog-error').textContent='';});d.showModal();return d;
   }
   function editDefinition(kind,done){
     const d=dialog(kind==='device_types'?'新增设备类型':'登记单位',true),form=d.querySelector('form');
     d.querySelector('.dialog-body').innerHTML=window.definitionFormMarkup(kind,options.units,esc);
     form.querySelector('[type=submit]').textContent='确认并回选';
     if(kind==='units'){window.syncDefinitionUnitMode(form);form.elements.base_unit.onchange=()=>window.syncDefinitionUnitMode(form);}
-    form.onsubmit=event=>{event.preventDefault();try{const row=window.readDefinitionForm(form,kind);state=window.addCustomDefinition(state,kind,row,baseOptions);refreshDefinitionOptions();commitDialog(d);done(row);}catch(error){d.querySelector('.dialog-error').textContent=error.message;}};
+    form.onsubmit=event=>{event.preventDefault();try{const row=window.readDefinitionForm(form,kind);state=window.addCustomDefinition(state,kind,row,baseOptions);refreshDefinitionOptions();commitDialog(d);done(row);}catch(error){dialogError(d,error);}};
   }
   function bindTypeRegistration(body,select){body.querySelector('[data-register-kind]').onclick=()=>editDefinition('device_types',row=>{select.innerHTML=optionMarkup(options.device_types,row.code);select.value=row.code;select.dispatchEvent(new Event('change',{bubbles:true}));});}
   function scalarMarkup(type,value) {return type==='boolean'?`<select data-value>${optionMarkup({'false':'否','true':'是'},String(value??false))}</select>`:`<input data-value ${type==='enum'?'':'type="number"'} step="${type==='integer'?'1':'any'}" required value="${esc(value??(type==='enum'?'':0))}">`;}
@@ -169,9 +180,22 @@
   }
   function wireEditor(target,item,initial,done){const published=catalog.find(row=>row.device_id===target.device_id);return window.openWireEditor({...target,...(published?.protocol?{protocol:published.protocol}:{})},item,initial,done,options.wire_presets||[],state.bindings);}
   function bindingWire(deviceId,instructionId){return state.bindings.find(b=>b.device_id===deviceId&&b.instruction_id===instructionId)?.wire;}
+  function fieldError(message,selector){
+    return Object.assign(Error(message),{selector});
+  }
+  function dialogError(d,error){
+    const alert=d.querySelector('.dialog-error');
+    alert.textContent=error.message;
+    const target=error.selector && d.querySelector(error.selector);
+    if(!target)return;
+    const locate=document.createElement('button');
+    locate.type='button';locate.textContent='去修改';
+    locate.onclick=()=>{target.scrollIntoView({block:'center'});target.focus({preventScroll:true});};
+    alert.append(locate);
+  }
   function setBindings(mode,id,selected,wires=new Map()) {
     const previous=state.bindings,next=previous.filter(b=>b[mode]!==id);
-    for(const other of selected){const pair=mode==='device_id'?{device_id:id,instruction_id:other}:{device_id:other,instruction_id:id};const wire=wires.get(other)||previous.find(b=>b.device_id===pair.device_id&&b.instruction_id===pair.instruction_id)?.wire||options.wire_presets?.find(p=>p.device_id===pair.device_id&&p.action===instruction(pair.instruction_id)?.action?.action&&instruction(pair.instruction_id)?.readonly)?.wire;if(!wire)throw Error('请为每台所选设备配置完整写入与读回报文。');next.push({...pair,wire});}
+    for(const other of selected){const pair=mode==='device_id'?{device_id:id,instruction_id:other}:{device_id:other,instruction_id:id};const wire=wires.get(other)||previous.find(b=>b.device_id===pair.device_id&&b.instruction_id===pair.instruction_id)?.wire||options.wire_presets?.find(p=>p.device_id===pair.device_id&&p.action===instruction(pair.instruction_id)?.action?.action&&instruction(pair.instruction_id)?.readonly)?.wire;if(!wire)throw fieldError('请为每台所选设备配置完整写入与读回报文。','[data-wires] button[data-pair="'+CSS.escape(other)+'"]');next.push({...pair,wire});}
     state.bindings=next;
   }
   function canRemoveDevice(id){
@@ -233,11 +257,11 @@
       '<p class="hint">先关联指令，就能看到必须填写的状态和前置条件；每项关联还需配置模拟写入和读回报文。</p>';}
     body.querySelector('[data-fields]').addEventListener('input',event=>{if(event.target.matches('[data-value]'))refreshUsage();});
     body.querySelector('[data-fields]').addEventListener('change',event=>{if(event.target.matches('[data-value]'))refreshUsage();});
-    function wireButtons(){const root=body.querySelector('[data-wires]');root.replaceChildren();for(const id of selected){const i=instruction(id);if(!i)continue;const button=document.createElement('button');button.type='button';button.textContent='配置完整报文 · '+i.display_name;button.onclick=()=>{try{wireEditor(editable?current():value,i,wireFor(id),wire=>{wires.set(id,wire);refreshUsage();});}catch(e){d.querySelector('.dialog-error').textContent=e.message;}};root.append(button);}refreshUsage();}
+    function wireButtons(){const root=body.querySelector('[data-wires]');root.replaceChildren();for(const id of selected){const i=instruction(id);if(!i)continue;const button=document.createElement('button');button.dataset.pair=id;button.type='button';button.textContent='配置完整报文 · '+i.display_name;button.onclick=()=>{try{wireEditor(editable?current():value,i,wireFor(id),wire=>{wires.set(id,wire);d.querySelector('.dialog-error').textContent='';refreshUsage();});}catch(e){dialogError(d,e);}};root.append(button);}refreshUsage();}
     body.querySelector('[data-relations]').onchange=event=>{const id=event.target.dataset.ref;if(!id)return;if(event.target.checked){selected.add(id);if(editable)editor.prefill(instruction(id).fields||[]);}else selected.delete(id);relations();};
     rememberRelations(kind,selected,relations);body.querySelector('[data-fields]').addEventListener('fields-change',relations);
-    body.querySelector('[data-inline]').onclick=()=>{try{const parent=current();if(!parent.device_id||!parent.display_name)throw Error('请先填写父设备编号和名称。');if(!existing&&[...catalog,...d._transaction.previous.devices].some(row=>row.device_id===parent.device_id))throw Error('设备编号已存在，请使用独立编号。');if(editable){state.devices=state.devices.filter(row=>row.device_id!==parent.device_id);state.devices.push(parent);}editInstruction(null,id=>{selected.add(id);const i=instruction(id);if(editable)editor.prefill(i.fields||[]);relations();},kind.value,parent.device_id);}catch(e){d.querySelector('.dialog-error').textContent=e.message;}};
-    relations();d.querySelector('form').onsubmit=event=>{event.preventDefault();try{const row=editable?current():value;if(!row.device_id||!row.display_name)throw Error('请填写设备编号和名称。');if(!existing&&[...catalog,...d._transaction.previous.devices].some(item=>item.device_id===row.device_id))throw Error('设备编号已存在，请使用独立编号。');assertBindings(editable?row:{...value,fields:fieldsOf(value)},selected);setBindings('device_id',row.device_id,selected,wires);if(editable){state.devices=state.devices.filter(item=>item.device_id!==row.device_id);state.devices.push(row);}commitDialog(d);done?.(row.device_id);}catch(error){d.querySelector('.dialog-error').textContent=error.message;}};
+    body.querySelector('[data-inline]').onclick=()=>{try{const parent=current();if(!parent.device_id||!parent.display_name)throw Error('请先填写父设备编号和名称。');if(!existing&&[...catalog,...d._transaction.previous.devices].some(row=>row.device_id===parent.device_id))throw fieldError('设备编号已存在，请使用独立编号。','[data-id]');if(editable){state.devices=state.devices.filter(row=>row.device_id!==parent.device_id);state.devices.push(parent);}editInstruction(null,id=>{selected.add(id);const i=instruction(id);if(editable)editor.prefill(i.fields||[]);relations();},kind.value,parent.device_id);}catch(e){dialogError(d,e);}};
+    relations();d.querySelector('form').onsubmit=event=>{event.preventDefault();try{const row=editable?current():value;if(!row.device_id||!row.display_name)throw Error('请填写设备编号和名称。');if(!existing&&[...catalog,...d._transaction.previous.devices].some(item=>item.device_id===row.device_id))throw fieldError('设备编号已存在，请使用独立编号。','[data-id]');assertBindings(editable?row:{...value,fields:fieldsOf(value)},selected);setBindings('device_id',row.device_id,selected,wires);if(editable){state.devices=state.devices.filter(item=>item.device_id!==row.device_id);state.devices.push(row);}commitDialog(d);done?.(row.device_id);}catch(error){dialogError(d,error);}};
     return d;
   }
   function editInstruction(existing,done,seedKind,seedDevice) {
@@ -255,12 +279,12 @@
     else {body.querySelector('[data-action-editor]').innerHTML=`<pre>${esc(JSON.stringify(value.action,null,2))}</pre>`;}
     function current(){return {instruction_id:body.querySelector('[data-id]').value.trim(),display_name:body.querySelector('[data-name]').value.trim(),device_type:kind.value,fields:editor.read(),action:action?action.read():value.action};}
     function relations(){const probe=readonly?value:{...value,device_type:kind.value,fields:editor.metadata()};body.querySelector('[data-relations]').innerHTML=allDevices().map(row=>{const reason=compatible(row,probe);return `<label class="relation"><input type="checkbox" data-ref="${esc(row.device_id)}" ${selected.has(row.device_id)?'checked':''} ${reason&&!selected.has(row.device_id)?'disabled':''}>${esc(row.display_name)} <span class="identity">${esc(row.device_id)}</span><small>${esc(reason||compatibilityHint(row,probe))}</small></label>`;}).join('')||'<p class="empty">还没有设备，可在此新建。</p>';wireButtons();}
-    function wireButtons(){const root=body.querySelector('[data-wires]');root.replaceChildren();for(const id of selected){const target=device(id);if(!target)continue;const button=document.createElement('button');button.type='button';button.textContent='配置完整报文 · '+target.display_name;button.onclick=()=>{try{wireEditor(target,readonly?value:current(),wires.get(id)||bindingWire(id,value.instruction_id),wire=>wires.set(id,wire));}catch(error){d.querySelector('.dialog-error').textContent='请先补齐动作字段：'+error.message;}};root.append(button);}}
+    function wireButtons(){const root=body.querySelector('[data-wires]');root.replaceChildren();for(const id of selected){const target=device(id);if(!target)continue;const button=document.createElement('button');button.dataset.pair=id;button.type='button';button.textContent='配置完整报文 · '+target.display_name;button.onclick=()=>{try{wireEditor(target,readonly?value:current(),wires.get(id)||bindingWire(id,value.instruction_id),wire=>wires.set(id,wire));}catch(error){d.querySelector('.dialog-error').textContent='请先补齐动作字段：'+error.message;}};root.append(button);}}
     body.querySelector('[data-relations]').onchange=event=>{const id=event.target.dataset.ref;if(!id)return;if(event.target.checked)selected.add(id);else selected.delete(id);wireButtons();};
     body.querySelector('[data-fields]').addEventListener('fields-change',()=>{action?.refresh();relations();});
     rememberRelations(kind,selected,()=>{action?.setKind(kind.value);relations();});
-    body.querySelector('[data-inline]').onclick=()=>{try{const currentFields=editor.read();editDevice(null,id=>{const row=device(id);const reason=compatible(row,{...value,device_type:kind.value,fields:currentFields});if(reason)d.querySelector('.dialog-error').textContent=`设备已加入草稿，但不能关联：${reason}`;else selected.add(id);relations();},kind.value);const latest=$('dialogs').lastElementChild;latest.dispatchEvent(new CustomEvent('prefill-fields',{detail:currentFields}));}catch(error){d.querySelector('.dialog-error').textContent=error.message;}};
-    relations();d.querySelector('form').onsubmit=event=>{event.preventDefault();try{const row=readonly?value:current();if(!readonly&&(!row.instruction_id||!row.display_name))throw Error('请填写指令编号和名称。');if(!existing&&allInstructions().some(item=>item.instruction_id===row.instruction_id))throw Error('指令编号已存在，请更换。');if(seedDevice){const parent=state.devices.find(p=>p.device_id===seedDevice);if(parent){const keys=new Set(parent.fields.map(f=>f.key));parent.fields.push(...clone(row.fields.filter(f=>!keys.has(f.key))));}}for(const id of selected){const target=device(id);const reason=compatible(target,row);if(reason)throw Error(`${target.display_name}：${reason}`);const other=state.bindings.filter(b=>b.device_id===id&&b.instruction_id!==row.instruction_id).map(b=>instruction(b.instruction_id));if(other.some(i=>i?.action?.action===row.action?.action))throw Error(`${target.display_name} 已关联相同动作的其他指令，请先解除该关联。`);}setBindings('instruction_id',row.instruction_id,selected,wires);if(!readonly){state.instructions=state.instructions.filter(item=>item.instruction_id!==row.instruction_id);state.instructions.push(row);}commitDialog(d);done?.(row.instruction_id);}catch(error){d.querySelector('.dialog-error').textContent=error.message;}};
+    body.querySelector('[data-inline]').onclick=()=>{try{const currentFields=editor.read();editDevice(null,id=>{const row=device(id);const reason=compatible(row,{...value,device_type:kind.value,fields:currentFields});if(reason)d.querySelector('.dialog-error').textContent=`设备已加入草稿，但不能关联：${reason}`;else selected.add(id);relations();},kind.value);const latest=$('dialogs').lastElementChild;latest.dispatchEvent(new CustomEvent('prefill-fields',{detail:currentFields}));}catch(error){dialogError(d,error);}};
+    relations();d.querySelector('form').onsubmit=event=>{event.preventDefault();try{const row=readonly?value:current();if(!readonly&&(!row.instruction_id||!row.display_name))throw Error('请填写指令编号和名称。');if(!existing&&allInstructions().some(item=>item.instruction_id===row.instruction_id))throw fieldError('指令编号已存在，请更换。','[data-id]');if(seedDevice){const parent=state.devices.find(p=>p.device_id===seedDevice);if(parent){const keys=new Set(parent.fields.map(f=>f.key));parent.fields.push(...clone(row.fields.filter(f=>!keys.has(f.key))));}}for(const id of selected){const target=device(id);const reason=compatible(target,row);if(reason)throw Error(`${target.display_name}：${reason}`);const other=state.bindings.filter(b=>b.device_id===id&&b.instruction_id!==row.instruction_id).map(b=>instruction(b.instruction_id));if(other.some(i=>i?.action?.action===row.action?.action))throw Error(`${target.display_name} 已关联相同动作的其他指令，请先解除该关联。`);}setBindings('instruction_id',row.instruction_id,selected,wires);if(!readonly){state.instructions=state.instructions.filter(item=>item.instruction_id!==row.instruction_id);state.instructions.push(row);}commitDialog(d);done?.(row.instruction_id);}catch(error){dialogError(d,error);}};
     return d;
   }
   function detail(index) {const row=catalogRows[index];if(!row)return;const d=dialog('有效模板详情');d.querySelector('.dialog-body').innerHTML=`<p>${esc(row.d.display_name)} · ${esc(row.d.device_id)}</p><p class="hint">协议点位、条件、来源及说明均来自已生效模板。请选择字段兼容的设备建立关联。</p><pre>${esc(JSON.stringify({设备:row.d.display_name,设备编号:row.d.device_id,协议:row.d.protocol,动作:row.a,有效协议点位:{...row.d.mapping,...row.t.mapping},完整模板:row.t},null,2))}</pre>`;d.querySelector('[type=submit]').textContent=instruction(`PRESET:${row.d.device_id}:${row.a}`)?'查看指令与关联':'新增指令并关联此设备';d.querySelector('form').onsubmit=event=>{event.preventDefault();const i=instruction(`PRESET:${row.d.device_id}:${row.a}`);d.close();if(i)editInstruction(i);else editInstruction(null,undefined,row.d.device_type,row.d.device_id);};}

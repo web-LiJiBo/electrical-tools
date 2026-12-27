@@ -25,8 +25,13 @@ if (-not (Test-Path -LiteralPath $pythonPath)) {
     $selected = $null
     foreach ($candidate in $candidates) {
         $arguments = $candidate.arguments
-        & $candidate.executable @arguments -c "import sys; sys.exit(0 if sys.version_info[:2] in [(3,12),(3,13)] else 1)" 2>$null
-        if ($LASTEXITCODE -eq 0) { $selected = $candidate; break }
+        try {
+            & $candidate.executable @arguments -c "import sys; sys.exit(0 if sys.version_info[:2] in [(3,12),(3,13)] else 1)" 2>$null
+            if ($LASTEXITCODE -eq 0) { $selected = $candidate; break }
+        } catch {
+            Write-Verbose "无法启动 $($candidate.executable)，继续检查其他 Python 环境。"
+            continue
+        }
     }
     if (-not $selected) { throw '未找到可用的Python 3.12或3.13，请安装或配置Python后重试。' }
     Write-Output '[环境] 正在创建虚拟环境'

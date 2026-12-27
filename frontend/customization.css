@@ -10,3 +10,10 @@
 .clause-rules textarea { min-height: 3.5rem; }
 .clause-rules [role=status] { color: #78500e; }
 #clauses pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.dialog-footer{align-items:center;flex-wrap:wrap}
+.dialog-footer .dialog-error{flex:1 1 260px;margin:0;background:#fff2ea;padding:9px 12px;border-radius:6px;overflow-wrap:anywhere;max-height:25vh;overflow:auto}
+.dialog-error:empty{display:none}
+#status button,.dialog-error button{margin-left:12px;padding:5px 10px;font-weight:600}
+.dialog-error button{color:inherit;border-color:currentColor}
+#validate:focus,[data-wires] button:focus{outline:3px solid var(--green);outline-offset:3px}
