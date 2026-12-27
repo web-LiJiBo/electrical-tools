@@ -7,9 +7,15 @@ from .configuration_errors import ConfigurationError
 
 def extract_wire(device, action):
     template = device['actions'][action]
-    return dict(protocol=device['protocol'], communication=deepcopy(device.get('communication', {})),
+    wire = dict(protocol=device['protocol'], communication=deepcopy(device.get('communication', {})),
                 command={k: deepcopy(v) for k, v in {**device.get('mapping', {}), **template.get('mapping', {})}.items() if k not in ('host', 'port')},
                 feedback={k: deepcopy(v) for k, v in template.get('feedback_mapping', {}).items() if k not in ('host', 'port')})
+
+    if wire['protocol'] == 'Modbus':
+        for mapping in (wire['command'], wire['feedback']):
+            if 'slave_id' in mapping:
+                mapping.pop('unit_id', None)
+    return wire
 
 
 def _validate_feedback_encoding(profile, mapping, section, field, effect, values):
@@ -43,6 +49,12 @@ def apply_wire(profile, action, wire, *, strict=True):
         raise ValueError('wire协议或映射格式无效。')
     wire = deepcopy(wire)
     for section in ('command', 'feedback'):
+        mapping = wire[section]
+        if protocol == 'Modbus' and 'unit_id' in mapping:
+            alias = mapping.pop('unit_id')
+            if strict and (type(alias) is not int or alias != mapping.get('slave_id', alias)):
+                raise ValueError('单元标识 unit_id 与 slave_id 不一致或不是整数，请核对后只保留 slave_id。')
+            mapping.setdefault('slave_id', alias)
         for key in ('host', 'port'):
             if strict and key in wire[section] and wire[section][key] != wire['communication'].get(key):
                 raise ValueError('映射内通信地址与communication不一致，请只在通信配置中设置host和port。')

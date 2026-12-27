@@ -174,7 +174,21 @@
       const devices = snapshot.devices.filter(device => ids.has(device.device_id));
       panel.innerHTML = `<p class="hint">当前场景共有 ${devices.length} 台模拟设备，状态与自动选择同步。</p>` + devices.map(device => {
         const name = device.display_name || labels[device.device_type] || device.device_type;
-        return `<div class="rule"><strong>${esc(name)}</strong> · ${esc(device.protocol)}<br><code>${esc(device.device_id)}<br>${esc(JSON.stringify(device.state))}<br>${esc(JSON.stringify(device.runtime_facts))}</code></div>`;
+        const readings = [];
+        if (typeof displayFieldName === 'function' && typeof displayFieldValue === 'function') {
+          for (const section of ['state','runtime_facts']) {
+            for (const [key,value] of Object.entries(device[section] || {})) {
+              const path = section+'.'+key;
+              const label = displayFieldName(path,device.device_id);
+              if (label && label !== key && !label.startsWith(key+'(')) {
+                readings.push(esc(label)+'：'+esc(displayFieldValue(value,path)));
+              }
+            }
+          }
+        }
+        return `<div class="rule"><strong>${esc(name)}</strong> · ${esc(device.protocol)}<br><code>${esc(device.device_id)}</code>
+          ${readings.length?'<p>'+readings.join('；')+'</p>':''}
+          <details><summary>全部状态与技术字段</summary><code>${esc(JSON.stringify(device.state))}<br>${esc(JSON.stringify(device.runtime_facts))}</code></details></div>`;
       }).join('');
     } catch (error) {
       if (isCurrent()) panel.textContent = '无法读取模拟状态：' + error.message;

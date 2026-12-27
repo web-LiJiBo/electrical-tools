@@ -283,6 +283,13 @@ def _prepare(state, previous, *, base_service=None, strict=True):
             if wire is not None:
                 if not isinstance(wire, dict):
                     raise ValueError('wire必须为完整对象。')
+                # An unchanged legacy binding must keep its original encoded address.
+                if strict and wire.get('protocol') == 'Modbus' and row in previous['bindings']:
+                    wire = deepcopy(wire)
+                    for section in ('command', 'feedback'):
+                        mapping = wire.get(section)
+                        if isinstance(mapping, dict) and 'slave_id' in mapping:
+                            mapping.pop('unit_id', None)
                 prior_protocols = {r['wire']['protocol'] for r in previous['bindings'] if r['device_id'] == key and isinstance(r.get('wire'), dict) and 'protocol' in r['wire']}
                 if strict and prior_protocols and wire.get('protocol') not in prior_protocols:
                     raise ValueError(f'{key}：已发布设备不能更换协议。')

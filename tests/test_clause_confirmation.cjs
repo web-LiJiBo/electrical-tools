@@ -43,3 +43,18 @@ test('known false and zero are not missing on this device; block remains',()=>{
   assert.equal(rows[1].missing.length,2);
   assert.match(ctx.instructionFeedback.detailsMarkup(rows),/无需重复填写/);
 });
+
+test('typing redraws the stale answer only once per submission',async()=>{
+ const nodes={},get=id=>nodes[id]??={value:'',addEventListener(k,f){this[k]=f},insertAdjacentHTML(){}};
+ let count=0;
+ const ctx={URLSearchParams,location:{search:''},document:{getElementById:get},esc,
+  tab:'summary',render(){count++},result:{data:{answer:{text:'原答'}}}};
+ get('run').onclick=async()=>{};
+ load('result-tasks',ctx);
+ for(let round=1;round<=2;round++){
+  await get('run').onclick();
+  for(let i=0;i<30;i++){get('query').value+='问';get('query').input();}
+  get('params').input();
+  assert.equal(count,round);
+ }
+});

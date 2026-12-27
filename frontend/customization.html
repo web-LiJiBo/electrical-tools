@@ -12,18 +12,30 @@
   <p class="hint">自动分解将本条正文发送给已配置的大模型。请核对否定词、条件、数值和单位。规则原文应依次覆盖完整正文。</p>
   <div class="button-row">
     <button id="new-rules-auto" type="button">自动分解</button>
+    <button id="new-rules-stop" type="button" hidden>取消分解</button>
     <button id="new-rules-add" type="button">手动添加规则</button>
   </div>
   <p id="new-rules-notice" role="status"></p>
   <div id="new-rules-rows"></div>
 </fieldset>
-<div class="button-row"><button id="clause-preview">校验并预览条款</button><button id="clause-publish" class="primary" disabled>确认导入条款</button></div><p id="clause-status" role="status" aria-live="polite">先填写或载入条款，再预览确认。</p><div id="clause-review"></div><h3>已导入的本地条款</h3><label>查找本地条款<input id="clause-search" type="search" placeholder="标准编号、版本、条款号或正文"></label><p id="clause-count" class="hint"></p><div id="clause-list" class="cards"></div><div class="button-row"><button id="clause-prev">上一页</button><button id="clause-next">下一页</button></div>
+<div class="button-row"><button id="clause-preview">校验并预览条款</button><button id="clause-publish" class="primary" disabled>确认导入条款</button></div><p id="clause-status" role="status" aria-live="polite">先填写或载入条款，再预览确认。</p><div id="clause-storage-warning" role="alert" hidden>
+ <p>浏览器未能保存最新草稿，刷新后可能丢失修改。请先导出备份，之后可用“选择 TXT / JSON”重新载入。</p>
+ <button type="button" id="clause-export-draft">导出当前条款草稿</button>
+</div>
+<dialog id="clause-file-choice" aria-labelledby="clause-file-title">
+ <form method="dialog"><h3 id="clause-file-title">载入新文件</h3>
+ <p>载入将替换正文和分解规则。是否沿用表单中的来源、条款号、关键词等信息？文件内明确填写的值优先。</p>
+ <div class="button-row"><button value="cancel" autofocus>取消载入</button>
+ <button value="clear" class="primary">清空公共信息并载入</button><button value="keep">沿用公共信息并载入</button></div></form>
+</dialog>
+<div id="clause-review"></div><h3>已导入的本地条款</h3><label>查找本地条款<input id="clause-search" type="search" placeholder="标准编号、版本、条款号或正文"></label><p id="clause-count" class="hint"></p><div id="clause-list" class="cards"></div><div class="button-row"><button id="clause-prev">上一页</button><button id="clause-next">下一页</button></div>
 <dialog id="clause-editor" aria-labelledby="clause-editor-title"><h2 id="clause-editor-title">编辑本地条款</h2><p id="clause-edit-id"></p><fieldset id="clause-edit-fields" class="form-grid"></fieldset>
 <fieldset id="edit-rules-panel" class="clause-rules">
   <legend>条款分解</legend>
   <p class="hint">自动分解将本条正文发送给已配置的大模型。请核对否定词、条件、数值和单位。规则原文应依次覆盖完整正文。</p>
   <div class="button-row">
     <button id="edit-rules-auto" type="button">自动分解</button>
+    <button id="edit-rules-stop" type="button" hidden>取消分解</button>
     <button id="edit-rules-add" type="button">手动添加规则</button>
   </div>
   <p id="edit-rules-notice" role="status"></p>
@@ -37,4 +49,4 @@
 <p class="hint">只添加缺少的内容，相同项跳过。存在冲突时整批不写入。恢复生效后，请手动刷新并重新提问。</p>
 <div id="backup-result" role="status" style="white-space:pre-line;overflow-wrap:anywhere"></div></section>
 <div id="selective-export" class="editor-row"></div><h3>导入配置与完整草稿备份</h3><p>统一配置文件包含设备、指令和关联。导入后先检查草稿，再校验保存。</p><div class="button-row"><label class="file-button">选择 JSON 文件<input id="json-file" type="file" accept=".json,application/json"></label><button id="export">导出当前草稿</button><button id="export-definitions">仅导出类型与单位</button><button id="import">载入统一配置草稿</button></div><label>配置 JSON<textarea id="json-input" rows="14" spellcheck="false" placeholder='{"devices":[],"instructions":[],"bindings":[]}'></textarea></label><details><summary>兼容旧风机批量文件</summary><p class="hint">仅用于旧版含 initial_values / template_id 的风机文件，仍需先校验再确认导入。已有统一草稿将保留。</p><button id="legacy-validate">校验旧风机文件</button><button id="legacy-publish" disabled>确认导入旧风机</button><pre id="legacy-review"></pre></details></section>
-<section id="configuration-review" class="panel review"><div class="section-head"><div><h2>核对并保存</h2><p class="hint">草稿可暂时解除设备和指令关联。保存前请补齐关联与报文，或删除未使用的配置。变更已发布设备时，请核对删除和状态重置提示。</p></div><div class="button-row"><button id="validate" disabled>校验并预览</button><button id="publish" class="primary" disabled>确认保存</button></div></div><div id="review" aria-live="polite"></div></section></main><div id="dialogs"></div><script src="configuration-events.js"></script><script src="wire-editor.js"></script><script src="action-definition.js?v=20261222-restore"></script><script src="customization-export.js?v=20261222-compact"></script><script src="communication-review.js"></script><script src="definition-editor.js"></script><script src="configuration-feedback.js"></script><script src="customization.js?v=20261223-backup"></script><script src="clause-import.js?v=20261222-merge"></script></body></html>
+<section id="configuration-review" class="panel review"><div class="section-head"><div><h2>核对并保存</h2><p class="hint">草稿可暂时解除设备和指令关联。保存前请补齐关联与报文，或删除未使用的配置。变更已发布设备时，请核对删除和状态重置提示。</p></div><div class="button-row"><button id="validate" disabled>校验并预览</button><button id="publish" class="primary" disabled>确认保存</button></div></div><div id="review" aria-live="polite"></div></section></main><div id="dialogs"></div><script src="configuration-events.js"></script><script src="wire-editor.js?v=single-unit"></script><script src="action-definition.js?v=20261222-restore"></script><script src="customization-export.js?v=20261222-compact"></script><script src="communication-review.js"></script><script src="definition-editor.js"></script><script src="configuration-feedback.js"></script><script src="customization.js?v=guided-1"></script><script src="clause-import.js?v=draft-2"></script></body></html>

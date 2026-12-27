@@ -14,11 +14,24 @@
  function common(){return Object.fromEntries(fields.map(name=>[name,name==='keywords'?$('clause-'+name).value.split(/[,，、\n]/).map(s=>s.trim()).filter(Boolean):$('clause-'+name).value.trim()]));}
  function snapshot(){return JSON.stringify({format:$('clause-format').value,raw:$('clause-input').value,common:common(),rules:newRules.read()});}
  function status(message,error=false){$('clause-status').textContent=message;$('clause-status').dataset.error=String(error);}
- function persist(){try{sessionStorage.setItem(key,snapshot());}catch(_){}}
+ function persist(){
+  const warning=$('clause-storage-warning');
+  try{sessionStorage.setItem(key,snapshot());warning.hidden=true;}
+  catch(_){warning.hidden=false;}
+ }
+ $('clause-export-draft').onclick=()=>{
+  const content=JSON.stringify({draftVersion:1,...JSON.parse(snapshot())});
+  const url=URL.createObjectURL(new Blob([content],{type:'application/json'}));
+  const link=document.createElement('a');
+  link.href=url;link.download='local.clause-draft.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
  function invalidate(){epoch++;review=null;$('clause-publish').disabled=true;$('clause-review').innerHTML='';persist();}
  function freeze(value){busy=value;$('new-rules-panel').disabled=value;$('clause-preview').disabled=value;$('clause-publish').disabled=value||!review;}
- async function request(suffix='',body){
-  const response=await fetch(api+suffix,{signal:AbortSignal.timeout((suffix==='/import'||suffix==='/edit/save'||suffix==='/decompose')?120000:30000),...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'})});
+ async function request(suffix='',body,cancelSignal){
+  const timeout=AbortSignal.timeout(['/import','/edit/save','/decompose'].includes(suffix)?120000:30000);
+  const signal=cancelSignal?AbortSignal.any([cancelSignal,timeout]):timeout;
+  const response=await fetch(api+suffix,{signal,...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'})});
   const data=await response.json();if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:'条款请求未完成');return data;
  }
  function rowsHtml(rows){return rows.map(r=>`<article class="card"><h3>${esc(r.standard_id)} · ${esc(r.version)} · ${esc(r.clause_number)}</h3><p>${esc(r.standard_name)}</p><pre>${esc(r.content)}</pre>${r.rules?.length?`<pre>${esc(formatRules(r.rules))}</pre>`:''}</article>`).join('');}
@@ -31,7 +44,12 @@
  }
  function rulePanel(prefix,source,changed){
   const rows=$(prefix+'-rows'),notice=$(prefix+'-notice'),auto=$(prefix+'-auto');
-  let rules=[],version=0;
+  const cancel=$(prefix+'-stop');
+  let rules=[],pending=null;
+  cancel.onclick=stop;
+  function release(){
+   pending=null;auto.disabled=false;cancel.hidden=true;
+  }
   function read(){return rules.map(rule=>({...rule}));}
   function render(){
    const base=prefix==='new-rules'?'clause-':'clause-edit-';
@@ -52,7 +70,7 @@
    auto.textContent=rules.length?'重新分解':'自动分解';
   }
   function reset(items=[]){
-   version++;
+   stop();
    rules=items.map(r=>({...r}));
    render();
   }
@@ -60,7 +78,7 @@
    const key=event.target.dataset.key;
    if(!key)return;
    rules[event.target.closest('[data-index]').dataset.index][key]=event.target.value;
-   version++;
+   stop();
    changed();
   };
   rows.onclick=event=>{
@@ -77,21 +95,23 @@
    const content=source().trim();
    if(!content){notice.textContent='请先输入条款正文。';return;}
    if(rules.length&&!window.confirm('重新分解将替换当前规则草稿，是否继续？'))return;
-   const token=++version;
-   auto.disabled=true;changed();
+   if(pending)return;
+   const controller=new AbortController();
+   pending=controller;cancel.hidden=false;auto.disabled=true;changed();
    notice.textContent='正在分解条款…';
    try{
-    const data=await request('/decompose',{content});
-    if(version!==token||content!==source().trim())return;
+    const data=await request('/decompose',{content},controller.signal);
+    if(pending!==controller||content!==source().trim())return;
     if(data.status!=='draft')throw Error(data.errors?.[0]?.message||'分解未完成');
-    reset(data.rules);changed();
+    release();reset(data.rules);changed();
    }catch(error){
-    if(token===version)notice.textContent=error.message+' 可继续手动编辑。';
-   }finally{auto.disabled=false;}
+    if(pending===controller)notice.textContent=error.message+' 可继续手动编辑。';
+   }finally{if(pending===controller)release();}
   };
   function stop(){
-   version++;
-   if(auto.disabled)notice.textContent='本次分解已取消，保留原草稿。';
+   if(!pending)return;
+   pending.abort();release();
+   notice.textContent='本次分解已取消，保留原草稿。';
   }
   return {read,reset,stop,render};
  }
@@ -217,9 +237,16 @@
     if(sequence!==epoch||snapshot()!==current){status('条款已导入，新输入已保留；如需继续导入请重新预览。');return;}
     $('clause-review').innerHTML='<p>本批导入完成；原问答结果保持不变，重新提问时使用更新后的知识库。</p>';}
    else{
+    const originals=parsed.format==='json'?window.parseClauseImport(parsed.raw,'json',{}):[];
+    const names={...labels,standard_id:'标准编号',version:'版本',clause_number:'条款号'};
+    const supplied=originals.map((row,index)=>{
+     const used=fields.filter(k=>!Object.hasOwn(row,k)&&parsed.common[k].length);
+     return used.length?'第'+(index+1)+'条：'+used.map(k=>names[k]+'（'+esc(display(parsed.common[k]))+'）').join('、'):'';
+    }).filter(Boolean);
+    const provenance=supplied.length?'<details><summary>使用表单公共信息补充了 '+supplied.length+' 条，点击核对</summary>'+supplied.map(line=>'<p>'+line+'</p>').join('')+'</details>':'';
     const updates=data.updates||[];
     const diff=updates.map(u=>`<h3>更新已有条款 · ${esc(u.current.standard_id)} · ${esc(u.current.version)} · ${esc(u.current.clause_number)}</h3>${diffHtml(u.changed,u.current,u.updated)}`).join('');
-    review={rows,revision:data.revision,snapshot:current,updates:updates.length};$('clause-review').innerHTML=`<p>新增${data.added}条，更新${updates.length}条，重复${data.unchanged}条。${data.merged_count?`同批次归并了 ${data.merged_count} 条记录。`:""}关键词自动合并。分段一致时保留未填写的原有规则字段，重新分段时请核对整组规则。</p>${diff}<div class="cards">${rowsHtml(data.clauses)}</div>`;status('预览完成，尚未写入本地文件。');}
+    review={rows,revision:data.revision,snapshot:current,updates:updates.length};$('clause-review').innerHTML=`<p>新增${data.added}条，更新${updates.length}条，重复${data.unchanged}条。${data.merged_count?`同批次归并了 ${data.merged_count} 条记录。`:""}关键词自动合并。分段一致时保留未填写的原有规则字段，重新分段时请核对整组规则。</p>${provenance}${diff}<div class="cards">${rowsHtml(data.clauses)}</div>`;status('预览完成，尚未写入本地文件。');}
   }catch(error){if(publish||sequence===epoch)status(error.message,true);review=null;}
   finally{freeze(false);}
  }
@@ -233,18 +260,56 @@
  $('clause-format').onchange=syncFormat;
  $('clause-input').oninput=()=>newRules.stop();
  $('clause-preview').onclick=()=>perform(false);$('clause-publish').onclick=()=>perform(true);
+ function chooseCommon(){
+  const dialog=$('clause-file-choice');
+  dialog.returnValue='cancel';
+  return new Promise(resolve=>{
+   dialog.onclose=()=>resolve(dialog.returnValue);
+   dialog.showModal();
+  });
+ }
+ function restoreDraft(saved){
+  if(!saved||!['text','json'].includes(saved.format)||typeof saved.raw!=='string'||
+     !saved.common||!Array.isArray(saved.rules)||saved.rules.some(r=>!r||typeof r!=='object')||
+     !Array.isArray(saved.common.keywords))throw Error('条款草稿格式无效');
+  $('clause-format').value=saved.format;
+  $('clause-input').value=saved.raw;
+  for(const name of fields)$('clause-'+name).value=display(saved.common[name]);
+  newRules.reset(saved.rules);
+ }
  $('clause-file').onchange=async event=>{
-  const file=event.target.files[0];event.target.value='';if(!file)return;newRules.stop();invalidate();const sequence=epoch;
+  const file=event.target.files[0];event.target.value='';if(!file)return;
   if(!/\.(txt|json)$/i.test(file.name)){status('当前支持TXT正文和JSON条款文件。',true);return;}
-  if(file.size>2*1024*1024){status('文件超过2MB，请拆分后导入。',true);return;}
-  try{const text=await file.text();if(sequence!==epoch)return;$('clause-format').value=file.name.toLowerCase().endsWith('.json')?'json':'text';$('clause-input').value=text;newRules.reset();syncFormat();invalidate();status('文件已载入，请补齐来源信息后预览。');}
-  catch(error){status('读取失败：'+error.message,true);}
+  const backup=/\.clause-draft(?: \(\d+\))?\.json$/i.test(file.name);
+  if(!backup&&file.size>2*1024*1024){status('文件超过2MB，请拆分后导入。',true);return;}
+  newRules.stop();invalidate();const sequence=epoch;
+  try{
+   const text=await file.text();
+   if(sequence!==epoch)return;
+   const hasCommon=Object.values(common()).some(v=>v.length);
+   if(backup){
+    const saved=JSON.parse(text);
+    if(saved.draftVersion!==1)throw Error('不支持的草稿版本');
+    if(($('clause-input').value||hasCommon||newRules.read().length)&&!window.confirm('用备份中的条款草稿替换当前输入和规则？'))return;
+    restoreDraft(saved);
+   }else{
+    if(hasCommon){
+     const choice=await chooseCommon();
+     if(sequence!==epoch||!['clear','keep'].includes(choice))return;
+     if(choice==='clear')for(const name of fields)$('clause-'+name).value='';
+    }
+    $('clause-format').value=/\.json$/i.test(file.name)?'json':'text';
+    $('clause-input').value=text;newRules.reset();
+   }
+   syncFormat();invalidate();status(backup?'已恢复条款草稿，请重新预览。':'文件已载入，请补齐来源信息后预览。');
+  }catch(error){if(sequence===epoch)status('读取失败：'+error.message,true);}
  };
  $('clause-example').onclick=()=>{
   const example={clauses:[{standard_id:'填写标准编号',standard_name:'填写标准名称',version:'填写版本',clause_number:'填写条款号',content:'粘贴完整条款原文',subject:'',keywords:[],action:'',condition:'',constraint:''}]};
   const url=URL.createObjectURL(new Blob([JSON.stringify(example,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='clause-import-template.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
- try{const saved=JSON.parse(sessionStorage.getItem(key)||'null');if(saved){newRules.reset(saved.rules);$('clause-format').value=saved.format;$('clause-input').value=saved.raw;for(const f of fields)$('clause-'+f).value=f==='keywords'?(saved.common[f]||[]).join('、'):saved.common[f]||'';}}catch(_){}
+ try{const saved=JSON.parse(sessionStorage.getItem(key)||'null');if(saved)restoreDraft(saved);}
+ catch(_){$('clause-storage-warning').hidden=false;}
  syncFormat();
  load().catch(error=>status('无法读取本地条款：'+error.message,true));
 })();

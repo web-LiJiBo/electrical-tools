@@ -259,3 +259,32 @@ def test_numeric_feedback_mapping_values_must_fit_the_declared_type(factory, enc
         w['feedback']['function_code'] = 3
     with pytest.raises(ValueError, match='反馈|读回|编码'):
         apply_wire(profile, 'adjust_active_power', w)
+
+
+@pytest.mark.parametrize('mode', ['canonical', 'alias', 'legacy'])
+def test_unit_identifier_matches_both_frames(mode):
+    state = sample()
+    w = wire()
+    for side in ('command', 'feedback'):
+        w[side]['slave_id'] = 231
+        if mode == 'alias':
+            w[side]['unit_id'] = w[side].pop('slave_id')
+        if mode == 'legacy':
+            w[side]['unit_id'] = 3
+    state['bindings'][0]['wire'] = w
+    previous = deepcopy(state if mode == 'legacy' else c.EMPTY)
+    _, catalog, _ = c._prepare(state, previous)
+    profile = catalog.devices['SIM-CUSTOM-01']
+    candidate = dict(protocol='Modbus', target=profile['device_id'], payload=dict(engineering_value=True))
+    packet = build_message(candidate, profile, 'start', {})
+    assert [bytes.fromhex(frame['hex'])[6] for frame in packet['requests']] == [231, 231]
+
+
+@pytest.mark.parametrize('side', ['command', 'feedback'])
+def test_conflicting_new_unit_alias_cannot_pass_preview(side):
+    state = sample()
+    w = wire()
+    w[side]['unit_id'] = 3
+    state['bindings'][0]['wire'] = w
+    with pytest.raises(ValueError, match='单元标识'):
+        c._prepare(state, deepcopy(c.EMPTY))

@@ -201,7 +201,7 @@
         const d=row.data||{},label=row.query_kind==='knowledge'?'独立标准答复':row.query_kind==='device_state'?'设备状态子任务':'独立子任务';
         const used=d.selected_rule?.rule_id||d.answer?.source_rule_id;
         const evidence=Array.isArray(row.evidence)?row.evidence:[];
-        return `<section class="section" data-task-result><h3>${index+1}. ${label}</h3><p>${esc(d.answer?.text||d.explanation||'请查看本项结果与依据。')}</p><p>本项状态：${esc(row.status?statusNames[row.status]||'状态待核验':'未提供')}</p>${evidence.map(e=>`<div class="rule"><strong>${used&&e.rule_id===used?'本项采用依据':'返回证据（未确认采用）'}</strong><br>${esc(e.rule_id||e.clause_id||'')} · ${esc(e.standard_id||'')} · ${esc(e.version||'版本未标注')}<p>${esc(e.content||e.quote||e.text||'')}</p></div>`).join('')}${d.selected_rule?`<div class="rule">本项采用条款：${esc(d.selected_rule.rule_id)}<p>${esc(d.selected_rule.content)}</p></div>`:''}</section>`;
+        return `<section class="section" data-task-result><h3>${index+1}. ${label}</h3><p>${esc(d.answer?.text||d.explanation||'请查看本项结果与依据。')}</p><p>本项状态：${esc(row.status?statusNames[row.status]||'状态待核验':'未提供')}</p>${evidence.map(e=>`<div class="rule"><strong>${used&&e.rule_id===used?'本项采用依据':'返回证据（未确认采用）'}</strong><details><summary>条款技术详情</summary>${esc(e.rule_id||e.clause_id||'')}</details>${esc(e.standard_id||'')} · ${esc(e.version||'版本未标注')}<p>${esc(e.content||e.quote||e.text||'')}</p></div>`).join('')}${d.selected_rule?`<div class="rule">本项采用条款<details><summary>条款技术详情</summary>${esc(d.selected_rule.rule_id)}</details><p>${esc(d.selected_rule.content)}</p></div>`:''}</section>`;
       }).join(''));
     }
     if(stale)output.insertAdjacentHTML('afterbegin',`<p class="notice" data-stale-answer>对应上一问题，未重新分析：${esc(answeredQuestion)}</p>`);
@@ -210,7 +210,7 @@
   run.onclick=async()=>{submitted=signature();stale=false;answeredQuestion=document.getElementById('query').value;await analyze();};
   for(const id of ['query','params','scenario','simulation-mode','api'])node(id)?.addEventListener(['scenario','simulation-mode'].includes(id)?'change':'input',()=>{
     if(id!=='params')undoPrefill();
-    if(submitted){stale=true;if(result)render();}
+    if(submitted&&!stale){stale=true;if(result)render();}
   });
   const params=new URLSearchParams(location.search),device=params.get('device_id'),scene=params.get('scenario_id');
   if(device&&/^SIM-[A-Z0-9-]{1,44}$/.test(device)){

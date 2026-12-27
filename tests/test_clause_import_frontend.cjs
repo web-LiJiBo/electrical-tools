@@ -3,7 +3,7 @@ const code=fs.readFileSync('frontend/clause-import.js','utf8');
 function fixture(){
  const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',disabled:false,textContent:'',dataset:{},innerHTML:'',addEventListener(name,fn){this[name]=fn;}});return nodes.get(id);};
  node('clause-format').value='text';let previewResolve;
- const context={window:{},document:{getElementById:node,querySelectorAll:()=>[]},URLSearchParams,location:{search:''},AbortSignal,Blob,URL,
+ const context={window:{},document:{getElementById:node,querySelectorAll:()=>[]},URLSearchParams,location:{search:''},AbortSignal,AbortController,Blob,URL,setTimeout,
  sessionStorage:{getItem:()=>null,setItem(){}},fetch:async(url)=>url.endsWith('/preview')||url.endsWith('/import')||url.endsWith('/decompose')?new Promise(resolve=>previewResolve=resolve):{ok:true,json:async()=>({clauses:[]})}};
  vm.runInNewContext(code,context);return {context,node,resolve:value=>previewResolve({ok:true,json:async()=>value})};
 }
@@ -89,4 +89,71 @@ test('supplement preview shows both values and cancelling leaves review availabl
  f.context.window.confirm=()=>false;
  await f.node('clause-publish').onclick();
  assert.equal(f.node('clause-publish').disabled,false);
+});
+
+function loadFile(f,name,text){
+ return f.node('clause-file').onchange({target:{files:[{name,size:text.length,text:async()=>text}]}});
+}
+test('file replacement explicitly clears, keeps or cancels common values',async()=>{
+ for(const choice of ['clear','keep','cancel']){
+  const f=fixture(),n=f.node,dialog=n('clause-file-choice');
+  n('clause-standard_id').value='OLD';
+  n('clause-version').value='2025';
+  n('clause-keywords').value='旧关键词';
+  n('clause-input').value='原正文';
+  dialog.showModal=()=>{dialog.returnValue=choice;dialog.onclose()};
+  await loadFile(f,'new.json','[{"content":"新正文","version":"2026"}]');
+  if(choice==='cancel'){assert.equal(n('clause-input').value,'原正文');continue;}
+  let row;
+  f.context.fetch=async(url,options)=>{
+   row=JSON.parse(options.body).clauses[0];
+   return {ok:true,json:async()=>({status:'validated',clauses:[row],added:1})};
+  };
+  await n('clause-preview').onclick();
+  assert.equal(row.version,'2026');
+  assert.equal(row.standard_id,choice==='keep'?'OLD':'');
+  assert.equal(row.keywords.length,choice==='keep'?1:0);
+  assert.equal(n('clause-review').innerHTML.includes('标准编号（OLD）'),choice==='keep');
+ }
+});
+
+test('cancel releases both rule editors and stale completions cannot unlock a new run',async()=>{
+ for(const prefix of ['new-rules','edit-rules']){
+  const f=fixture(),n=f.node,auto=n(prefix+'-auto'),requests=[];
+  n(prefix==='new-rules'?'clause-input':'clause-edit-content').value='条款';
+  f.context.fetch=async(url,opts)=>new Promise(resolve=>requests.push({signal:opts.signal,
+   finish:value=>resolve({ok:true,json:async()=>({status:'draft',rules:[{content:value}]})})}));
+  const old=auto.onclick();
+  n(prefix+'-stop').onclick();
+  assert.ok(requests[0].signal.aborted);
+  assert.equal(auto.disabled,false);
+  const next=auto.onclick();
+  requests[0].finish('旧响应');await old;
+  assert.equal(auto.disabled,true);
+  requests[1].finish('新响应');await next;
+  assert.match(n(prefix+'-rows').innerHTML,/新响应/);
+  assert.doesNotMatch(n(prefix+'-rows').innerHTML,/旧响应/);
+  assert.equal(auto.disabled,false);
+ }
+});
+
+test('storage failure keeps a recoverable backup of current fields and rules',async()=>{
+ const f=fixture(),n=f.node;
+ f.context.sessionStorage.setItem=()=>{throw Error('quota')};
+ n('clause-input').value='新原文';n('clause-version').value='2026';
+ n('new-rules-add').onclick();
+ assert.equal(n('clause-storage-warning').hidden,false);
+ let blob;
+ const link={click(){}};
+ f.context.document.createElement=()=>link;
+ f.context.URL={createObjectURL:b=>{blob=b;return 'url'},revokeObjectURL(){}};
+ f.context.setTimeout=fn=>fn();
+ n('clause-export-draft').onclick();
+ const next=fixture();
+ await loadFile(next,link.download,await blob.text());
+ assert.equal(next.node('clause-version').value,'2026');
+ assert.equal(next.node('clause-input').value,'新原文');
+ assert.match(next.node('new-rules-rows').innerHTML,/新原文/);
+ assert.equal(next.node('clause-publish').disabled,true);
+ assert.equal(next.node('clause-storage-warning').hidden,true);
 });

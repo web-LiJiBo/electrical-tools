@@ -11,3 +11,22 @@ test('opening a saved wire removes duplicate endpoints without dropping other sc
 test('IEC services are derived from the operation and readback instead of inherited from a preset',()=>{const bad=structuredClone(presets);bad[1].wire.command.service='Read';bad[1].wire.feedback.service='Operate';const w=context.window.buildWireDraft({device_id:'new'},{action:{action:'start',result_field:'running'},fields:[{key:'running',section:'state',type:'boolean',unit:''}]},'IEC61850',bad);assert.equal(w.command.service,'Operate');assert.equal(w.feedback.service,'Read');});
 
 test('IEC editor repairs saved services and renders them read only without changing the input',()=>{const nodes={'.dialog-body':{innerHTML:'',querySelector(){return {};},querySelectorAll(){return [];}},'[data-cancel]':{},form:{}};const dialog={querySelector:k=>nodes[k],addEventListener(){},showModal(){},close(){}};context.document={getElementById:()=>true,createElement:()=>dialog,body:{append(){}}};const initial=structuredClone(presets[1].wire);initial.command.service='Read';initial.feedback.service='Operate';let saved;context.window.openWireEditor({device_id:'new',display_name:'Device'},{action:{action:'start'}},initial,wire=>saved=wire,presets);assert.match(nodes['.dialog-body'].innerHTML,/<input data-path="command.service"[^>]*readonly/);assert.match(nodes['.dialog-body'].innerHTML,/<input data-path="feedback.service"[^>]*readonly/);nodes.form.onsubmit({preventDefault(){}});assert.equal(saved.command.service,'Operate');assert.equal(saved.feedback.service,'Read');assert.equal(initial.command.service,'Read');});
+
+test('one Modbus unit input drives both mappings, including conflicting legacy drafts',()=>{
+ const body={querySelector(){return {}},querySelectorAll(){return [
+  {dataset:{path:'command.slave_id'},type:'number',value:'231'}]}};
+ const nodes={'.dialog-body':body,'[data-cancel]':{},form:{}};
+ const dialog={querySelector:k=>nodes[k],addEventListener(){},showModal(){},close(){}};
+ context.document={getElementById:()=>true,createElement:()=>dialog,body:{append(){}}};
+ const old={protocol:'Modbus',command:{unit_id:3,slave_id:231},feedback:{unit_id:3,slave_id:231}};
+ let saved;
+ context.window.openWireEditor({device_id:'new',display_name:'Device'},{action:{action:'start'}},old,w=>saved=w);
+ assert.equal((body.innerHTML.match(/data-path="[^"]*_(?:id)"/g)||[]).length,1);
+ assert.match(body.innerHTML,/旧配置存在不同的单元标识/);
+ nodes.form.onsubmit({preventDefault(){}});
+ for(const part of [saved.command,saved.feedback]){
+   assert.equal(part.slave_id,231);
+   assert.equal('unit_id' in part,false);
+ }
+ assert.equal(old.command.unit_id,3);
+});
