@@ -430,7 +430,10 @@ def plan_coverage(understanding, query, devices, profile):
     # The historic summary code uses regulate_voltage for a tap assignment.
     if planned & {'set_tap', 'raise', 'lower', 'raise_tap', 'lower_tap'}:
         planned.add('regulate_voltage')
-    if summary - planned and understanding.operations:
+    # A negated action may still appear in the model's whole-sentence summary.
+    # Prohibitions are bound separately and never become executable operations.
+    prohibited = {row.get('action') for row in understanding.prohibitions}
+    if summary - planned - prohibited and understanding.operations:
         return '整句动作摘要与逐项清单不完整一致，请明确所有操作。'
     sources = {_compact(row.get('source_text', '')) for row in rows}
     control_source = control_source_text(understanding, query)
@@ -737,6 +740,37 @@ def validate_operation_rows(pipeline, request, snapshot, devices, profile, under
             full_operations=(understanding.clause_context or {}).get('review_operations'))
     except ValueError as exc:
         return blocked(str(exc))
+    # Constraints apply to the full bound plan, not once per device.
+    from .mixed_operation_preview import _assignment_scope
+    from .analysis_facts import describes_analytical_value
+    for constraint in understanding.constraints:
+        if describes_analytical_value(constraint, understanding):
+            continue
+        if describes_observation(constraint, understanding, devices=devices, scenario=profile):
+            continue
+        if not any(constraint.get(field) not in (None, '') for field in ('operator', 'value', 'condition')):
+            continue
+        if _assignment_scope(constraint, request.query, devices, rows, bindings):
+            continue
+        comparison = constraint.get('operator', '')
+        comparison = '==' if comparison == '=' else comparison
+        expression = f"{constraint.get('parameter', '')} {comparison} {constraint.get('value', '')}{constraint.get('unit', '')}"
+        unit = constraint.get('unit')
+        if unit and all(runtime.catalog.devices[op['device_id']].get('fact_units', {}).get(
+                constraint.get('parameter')) == unit for op in rows):
+            expression = f"{constraint.get('parameter', '')} {comparison} {constraint.get('value', '')}"
+        scope = constraint.get('condition') or ''
+        scope_targets = _explicit_targets(scope, devices, profile) if isinstance(scope, str) else set()
+        retained = allow_restrictions and any(_compact(expression) == _compact(condition)
+            and (not scope or isinstance(scope, str)
+                 and (scope_targets == {operation['device_id']} if scope_targets
+                      else _compact(scope) in _compact(operation['source_text'])))
+            for operation in rows for condition in operation['conditions'])
+        if not retained and _diagnostic_condition(
+                getattr(understanding, 'clause_context', None), rows, scope, expression, devices, request.query):
+            continue
+        if not retained:
+            return blocked('整句包含未保留到执行校验的附加条件，未生成无条件预览。')
     for index, item in enumerate(rows):
         if item['negated'] or not allow_restrictions and (item['conditions'] or item['order'] is not None):
             return blocked('操作包含否定、执行条件或先后要求，当前不生成省略限制的预览。')
@@ -752,36 +786,6 @@ def validate_operation_rows(pipeline, request, snapshot, devices, profile, under
             return blocked('业务动作参数与正文理解不一致，请明确所需操作；未覆盖正文动作。')
         template = available.get(action, {})
         supplied = business_bindings[index]
-        from .mixed_operation_preview import _assignment_scope
-        from .analysis_facts import describes_analytical_value
-        for constraint in understanding.constraints:
-            if describes_analytical_value(constraint, understanding):
-                continue
-            if describes_observation(constraint, understanding, devices=devices, scenario=profile):
-                continue
-            if not any(constraint.get(field) not in (None, '') for field in ('operator', 'value', 'condition')):
-                continue
-            if _assignment_scope(constraint, request.query, devices, rows, bindings):
-                continue
-            comparison = constraint.get('operator', '')
-            comparison = '==' if comparison == '=' else comparison
-            expression = f"{constraint.get('parameter', '')} {comparison} {constraint.get('value', '')}{constraint.get('unit', '')}"
-            unit = constraint.get('unit')
-            if unit and all(runtime.catalog.devices[op['device_id']].get('fact_units', {}).get(
-                    constraint.get('parameter')) == unit for op in rows):
-                expression = f"{constraint.get('parameter', '')} {comparison} {constraint.get('value', '')}"
-            scope = constraint.get('condition') or ''
-            scope_targets = _explicit_targets(scope, devices, profile) if isinstance(scope, str) else set()
-            retained = allow_restrictions and any(_compact(expression) == _compact(condition)
-                and (not scope or isinstance(scope, str)
-                     and (scope_targets == {operation['device_id']} if scope_targets
-                          else _compact(scope) in _compact(operation['source_text'])))
-                for operation in rows for condition in operation['conditions'])
-            if not retained and _diagnostic_condition(
-                    getattr(understanding, 'clause_context', None), rows, scope, expression, devices, request.query):
-                continue
-            if not retained:
-                return blocked('整句包含未保留到执行校验的附加条件，未生成无条件预览。')
         device = next(device for device in devices if device['device_id'] == device_id)
         parameters, parameter_sources, reason = resolve_operation_parameters(
             item['source_text'], template, item['parameters'], supplied, item, device)
@@ -805,14 +809,19 @@ def validate_operation_rows(pipeline, request, snapshot, devices, profile, under
     if supplied_ids and (not isinstance(supplied_ids, list) or any(not isinstance(value, str) for value in supplied_ids)
             or {value.upper() for value in supplied_ids} != expected_ids):
         return blocked('业务参数设备与正文涉及多台设备或目标不一致，请核对；未增加或覆盖设备。')
-    from .mixed_operation_preview import _conflict
-    # Sequential changes of one device are validated by the plan compiler.
-    if not allow_restrictions or not any(item['order'] is not None for item in rows):
-        previews, reason = _conflict(previews, runtime)
-    else:
-        reason = ''
-    if reason:
-        return blocked(reason)
+    from .mixed_operation_preview import conflicting_devices, CONFLICT_REASON
+    from .advice_outcomes import independent
+    # Ordered plans belong to the plan compiler. Never split conditional plans.
+    if not any(item['order'] is not None for item in rows):
+        conflicts = conflicting_devices(previews, runtime.catalog.devices)
+        if conflicts:
+            if (not isolate_parameter_errors or not independent(rows)
+                    or any(item.get('conditions') for item in rows)
+                    or not any(row['device_id'] not in conflicts for row in previews)):
+                return blocked(CONFLICT_REASON)
+            for row in previews:
+                if row['device_id'] in conflicts:
+                    row['conflict_error'] = CONFLICT_REASON
     return previews, factual_results, ''
 
 
@@ -837,6 +846,11 @@ def operation_previews(pipeline, request, snapshot, devices, profile, understand
         if diagnostic:
             row['preview']={'status':'blocked','candidate':None,'command_id':None,'simulation_execution_allowed':False,
                 'reason_code':diagnostic['reason_code'],'explanation':diagnostic['reason']}
+            continue
+        if row.get('conflict_error'):
+            row['preview'] = {'status': 'blocked', 'candidate': None, 'command_id': None,
+                'simulation_execution_allowed': False, 'reason_code': 'operation_conflict',
+                'explanation': row['conflict_error']}
             continue
         if row.get('parameter_error'):
             row['preview']={'status':'blocked','candidate':None,'command_id':None,'simulation_execution_allowed':False,
@@ -866,7 +880,8 @@ def operation_previews(pipeline, request, snapshot, devices, profile, understand
                 + blocked_preview_summary(row['preview'], runtime.catalog.devices[row['device_id']])
                 for row in previews if row['preview']['status'] != 'generated']
     text = f'已识别{len(ids)}台设备、{len(previews)}条操作，{count}条可预览；尚未执行。' if count else ''
-    base['answer'] = {'text': '\n'.join([*([text] if text else []), *failures])}
+    # Keep both blocked rows in the batch, but explain identical failures once.
+    base['answer'] = {'text': '\n'.join([*([text] if text else []), *dict.fromkeys(failures)])}
     if factual_results:
         import json
         base['query_results'] = factual_results

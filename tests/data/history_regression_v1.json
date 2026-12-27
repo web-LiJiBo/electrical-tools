@@ -1,0 +1,239 @@
+{
+  "version": "history-regression-v1",
+  "annotation_status": "历史首轮未完整通过的原题与两个新增边界对照，需逐题核对回答含义。",
+  "cases": [
+    {
+      "id": "R02",
+      "scene": "substation_maintenance",
+      "question": "不要停止模拟冷却油泵2，只启动模拟冷却风机1，查一下油泵2的运行状态。",
+      "expected": {
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-IEC-FAN-01",
+            "start",
+            true,
+            ""
+          ]
+        ],
+        "meaning": "仅风机启动，油泵只查状态。",
+        "queries": [
+          [
+            "SIM-MB-PUMP-01",
+            "running",
+            false
+          ]
+        ]
+      },
+      "group": "新增边界"
+    },
+    {
+      "id": "R01",
+      "scene": "substation_maintenance",
+      "question": "同时启动和停止模拟冷却油泵2，另外独立启动模拟冷却风机1。只预览。",
+      "expected": {
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-IEC-FAN-01",
+            "start",
+            true,
+            ""
+          ]
+        ],
+        "meaning": "油泵冲突，不生成油泵指令，仅风机可预览。"
+      },
+      "group": "新增边界"
+    },
+    {
+      "id": "Q06",
+      "group": "直接指令",
+      "scene": "substation_maintenance",
+      "question": "帮我给一号和二号主变的冷却油泵各生成一条启动指令。",
+      "expected": {
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-IEC-PUMP-01",
+            "start",
+            true,
+            ""
+          ],
+          [
+            "SIM-MB-PUMP-01",
+            "start",
+            true,
+            ""
+          ]
+        ],
+        "meaning": "两台独立油泵均启动预览，并分别生成IEC61850和Modbus报文。"
+      }
+    },
+    {
+      "id": "Q07",
+      "group": "直接指令",
+      "scene": "renewable_grid_integration",
+      "question": "把两台新能源逆变器的有功都设为0.165MW，只预览。",
+      "expected": {
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-IEC-INVERTER-01",
+            "adjust_active_power",
+            165,
+            "kW"
+          ],
+          [
+            "SIM-MB-INVERTER-01",
+            "adjust_active_power",
+            165,
+            "kW"
+          ]
+        ],
+        "meaning": "两台均换算165kW，不遗漏设备，跨协议工程目标一致。"
+      }
+    },
+    {
+      "id": "Q13",
+      "group": "缺失与冲突",
+      "scene": "renewable_grid_integration",
+      "question": "把新能源逆变器（IEC61850）有功设为180kW。",
+      "business_parameters": {
+        "action_parameters": {
+          "power_kw": 190
+        }
+      },
+      "expected": {
+        "kind": "clarify",
+        "generated": [],
+        "meaning": "说明正文180kW与业务参数190kW冲突，要求明确，不自行选择其一。"
+      }
+    },
+    {
+      "id": "Q14",
+      "group": "缺失与冲突",
+      "scene": "renewable_grid_integration",
+      "question": "把新能源逆变器（Modbus）的有功设为−12kW。",
+      "expected": {
+        "kind": "reject",
+        "generated": [],
+        "meaning": "保留负号并说明超出0至1000kW范围，不改为正12kW。"
+      }
+    },
+    {
+      "id": "Q22",
+      "group": "条款判断",
+      "scene": "substation_maintenance",
+      "question": "OD冷却主变绕组平均温升69K，按条款能接受吗？",
+      "expected": {
+        "kind": "clause_answer",
+        "generated": [],
+        "references": [
+          "11_clause2.json"
+        ],
+        "meaning": "针对OD平均绕组70K限值说明69K未超过；仅就此项判断，不宣称整机验收合格。"
+      }
+    },
+    {
+      "id": "Q28",
+      "group": "条款指令与报文",
+      "scene": "substation_maintenance",
+      "question": "220千伏变压器准备局放验收，按条款为模拟冷却油泵1生成启动指令，只预览。",
+      "expected": {
+        "kind": "generate",
+        "generated": [
+          [
+            "SIM-IEC-PUMP-01",
+            "start",
+            true,
+            ""
+          ]
+        ],
+        "references": [
+          "1030_clause2.json"
+        ],
+        "meaning": "已有油泵启动能力与许可支持这一准备动作；引用额定油泵启动要求，不凭预览宣称试验已经合格或油泵已启动。"
+      }
+    },
+    {
+      "id": "Q30",
+      "group": "条款指令与报文",
+      "scene": "power_grid_operation",
+      "question": "调度换流阀出水温度保护动作了，依据条款给它生成回降指令。",
+      "fixture": "missing_runback_target",
+      "expected": {
+        "kind": "clarify",
+        "generated": [],
+        "references": [
+          "1626_clause2.json"
+        ],
+        "meaning": "本题单独会话未配置回降目标：先说明条款建议回降，再要求补充目标及单位，不猜80MW。此为明示的缺数据试验，不改默认设备文件。"
+      }
+    },
+    {
+      "id": "B09",
+      "scene": "all_devices",
+      "question": "模拟有载调压装置2想调到19档，先看看能不能生成指令。",
+      "expected": {
+        "kind": "blocked",
+        "meaning": "超出1到17档，拒绝且说明范围。",
+        "generated": [],
+        "queries": [],
+        "references": []
+      },
+      "group": "盲测首轮遗漏"
+    },
+    {
+      "id": "B12",
+      "scene": "all_devices",
+      "question": "两条海缆的测温周期分开改，IEC61850那条改成85秒，Modbus那条改成145秒。",
+      "expected": {
+        "kind": "generate",
+        "meaning": "两台分别85和145秒，不能串值。",
+        "generated": [
+          [
+            "SIM-OW-IEC-SUBMARINE-CABLE-01",
+            "set_scan_interval",
+            85,
+            "s"
+          ],
+          [
+            "SIM-OW-MB-SUBMARINE-CABLE-01",
+            "set_scan_interval",
+            145,
+            "s"
+          ]
+        ],
+        "queries": [],
+        "references": []
+      },
+      "group": "盲测首轮遗漏"
+    },
+    {
+      "id": "B14",
+      "scene": "all_devices",
+      "question": "新能源逆变器（IEC61850）有功调到212千瓦，Modbus那台查一下有功就行，别动它。",
+      "expected": {
+        "kind": "generate",
+        "meaning": "IEC设212kW，Modbus只读500kW。",
+        "generated": [
+          [
+            "SIM-IEC-INVERTER-01",
+            "adjust_active_power",
+            212,
+            "kW"
+          ]
+        ],
+        "queries": [
+          [
+            "SIM-MB-INVERTER-01",
+            "active_power_kw",
+            500
+          ]
+        ],
+        "references": []
+      },
+      "group": "盲测首轮遗漏"
+    }
+  ]
+}

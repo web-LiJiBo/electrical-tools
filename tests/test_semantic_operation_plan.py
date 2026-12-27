@@ -363,3 +363,50 @@ def test_shared_parent_rejects_mismatched_owner_and_child_ids():
     assert bind(row) == ('SIM-MB-PUMP-01', '')
     assert not bind(dict(row, device_id='SIM-IEC-PUMP-01'))[0]
     assert not bind(dict(row, owner_id='SIM-TRANSFORMER-01'))[0]
+
+
+@pytest.mark.parametrize('clarified', [False, True])
+def test_independent_device_survives_conflict_without_issuing_conflicting_ids(monkeypatch, clarified):
+    parts = ['启动模拟冷却油泵2', '停止模拟冷却油泵2', '启动模拟冷却风机1']
+    query = '，'.join(parts)
+    ops = [operation(parts[0], 'SIM-MB-PUMP-01'), operation(parts[1], 'SIM-MB-PUMP-01', 'stop'),
+           operation(parts[2])]
+    if clarified:
+        for op in ops[:2]:
+            op.update(clarification='启动与停止冲突，请确认', clarification_kind='other')
+    app, params, before, calls = planned_app(monkeypatch, query, ops)
+    result = app.analyze(AnalysisRequest(query, parameters=params))
+    batch = result.data['simulation_batch']
+    assert batch['status'] == 'partial'
+    assert batch['generated_count'] == 1 and batch['blocked_count'] == 2
+    assert result.data['answer']['text'].count('模拟冷却油泵2：') == 1
+    first, second, fan = [row['preview'] for row in batch['items']]
+    for blocked in (first, second):
+        assert blocked['reason_code'] == 'operation_conflict'
+        assert not blocked['command_id'] and not blocked['candidate']
+    assert fan['candidate']['target'] == 'SIM-IEC-FAN-01'
+    assert len(app.simulation_runtime._sessions[before['session_id']].commands) == 1
+    assert app.simulation_runtime.snapshot(before['session_id']) == before
+
+
+def test_summary_accepts_prohibited_action_but_still_detects_missing_action():
+    from standard_knowledge_service_v2.application.semantic_operations import plan_coverage
+    from standard_knowledge_service_v2.decomposition.models import DecompositionResult
+    query = '不要停止模拟冷却油泵2，启动模拟冷却风机1'
+    runtime = SimulationRuntime(event_path=None)
+    devices = list(runtime.catalog.devices.values())
+    plan = DecompositionResult(intent='instruction', actions=['stop', 'start'], queries=[],
+        operations=[operation('启动模拟冷却风机1')],
+        prohibitions=[operation('不要停止模拟冷却油泵2', 'SIM-MB-PUMP-01', 'stop')])
+    assert not plan_coverage(plan, query, devices, {})
+    plan.actions.append('alarm')
+    assert '动作摘要' in plan_coverage(plan, query, devices, {})
+
+
+def test_short_numbered_reference_needs_explicit_family():
+    from standard_knowledge_service_v2.application.device_references import question_aliases
+    devices = list(SimulationRuntime(event_path=None).catalog.devices.values())
+    assert not question_aliases('查一下油泵2的运行状态', devices)
+    assert not question_aliases('模拟冷却油泵2，查一下油泵22的运行状态', devices)
+    aliases = question_aliases('不要停止模拟冷却油泵2，查一下油泵2的运行状态', devices)
+    assert '油泵2' in aliases['SIM-MB-PUMP-01']

@@ -49,7 +49,9 @@ def attach_generation_diagnostics(pipeline,request,understanding,context, *, all
         if session.version!=snapshot['version']:
             return
         for index,row in enumerate(rows):
-            if row.get('clarification_error'):
+            if row.get('conflict_error'):
+                code, reason = 'operation_conflict', row['conflict_error']
+            elif row.get('clarification_error'):
                 code,reason='operation_needs_clarification',row['clarification_error']
             elif row.get('parameter_error'):
                 code,reason='parameter_unresolved',row['parameter_error']

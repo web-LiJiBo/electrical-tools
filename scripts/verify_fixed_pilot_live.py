@@ -168,13 +168,21 @@ def inspect_packet(packet, profile, spec):
     return dict(passed=all(checks.values()), checks=checks, decoded_value=decoded)
 
 
-def prepare(out, cases_path=CASES):
-    out.mkdir(parents=True, exist_ok=False)
+def prepare(out, cases_path=CASES, ids=None):
     data = json.loads(cases_path.read_text(encoding='utf-8'))
     count = len(data['cases'])
     assert count and len({c['question'] for c in data['cases']}) == count and len({c['id'] for c in data['cases']}) == count
     if cases_path.resolve() == CASES.resolve():
         assert count == 30
+    if ids:
+        selected = set(ids)
+        missing = selected - {case['id'] for case in data['cases']}
+        if missing:
+            raise ValueError('Unknown regression IDs: ' + ', '.join(sorted(missing)))
+        data['cases'] = [case for case in data['cases'] if case['id'] in selected]
+        count = len(data['cases'])
+        data['version'] += '-subset'
+    out.mkdir(parents=True, exist_ok=False)
     from standard_knowledge_service_v2.instruction_engine.simulation_runtime import SimulationRuntime
     runtime = SimulationRuntime()
     from reference_equivalence import POLICY
@@ -260,6 +268,9 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode',choices=['prepare','run']);parser.add_argument('--out',type=Path,required=True)
     parser.add_argument('--cases',type=Path,default=CASES,help='Optional separately labelled representative set; original 30-case file stays unchanged.')
+    parser.add_argument('--ids', nargs='+', help='Prepare only these case IDs, preserving source labels and order.')
     args=parser.parse_args()
-    if args.mode=='prepare':prepare(args.out.resolve(),args.cases.resolve())
+    if args.ids and args.mode != 'prepare':
+        parser.error('--ids is only valid during prepare. A sealed run cannot change its questions.')
+    if args.mode=='prepare':prepare(args.out.resolve(),args.cases.resolve(),args.ids)
     else:run(args.out.resolve())

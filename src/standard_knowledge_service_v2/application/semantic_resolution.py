@@ -262,10 +262,21 @@ def local_operation_clarifications(understanding, query, devices, profile, conve
         return set()
     if understanding.clarifications:
         return set()
+    from .mixed_operation_preview import conflicting_devices
+    catalog = {d['device_id']: d for d in devices}
+    conflicts = set()
+    if (len(operations) > 1 and any(op.get('clarification_kind') == 'other' for op in operations)
+            and all(not op.get('conditions') and not op.get('negated')
+                    and op.get('action') in catalog.get(op.get('device_id'), {}).get('actions', {})
+                    for op in operations)):
+        conflicts = conflicting_devices(operations, catalog)
     local = set()
     for index, row in enumerate(operations):
+        kind = row.get('clarification_kind')
+        local_conflict = (kind == 'other' and row.get('device_id') in conflicts
+                          and any(op['device_id'] not in conflicts for op in operations))
         if (not row.get('clarification') or row.get('negated')
-                or row.get('clarification_kind') not in ('action_not_configured','parameter_unresolved','state_unresolved')):
+                or not local_conflict and kind not in ('action_not_configured','parameter_unresolved','state_unresolved')):
             continue
         _, error = bind_target({**row, 'clarification':''}, query, devices, profile,
                                conversation_context=conversation_context)

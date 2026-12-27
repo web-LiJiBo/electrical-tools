@@ -99,20 +99,27 @@ def _assignment_scope(constraint, query, devices, rows=(), bindings=None):
                for device in candidates for template in device.get('actions', {}).values())
 
 
-def _conflict(rows, runtime):
-    effects, result = {}, []
+def conflicting_devices(rows, catalog_devices):
+    # Quarantine every writer on an affected device, including the first one.
+    effects, conflicts = {}, set()
     for row in rows:
-        template = runtime.catalog.devices[row['device_id']]['actions'].get(row['action'], {})
+        template = catalog_devices[row['device_id']]['actions'].get(row['action'], {})
         changes = template.get('simulation_effects', {})
         fields = {(section, field) for section in ('state', 'runtime_facts')
                   for field in changes.get(section, {})}
         fields.add(('action', row['action']))
         owned = effects.setdefault(row['device_id'], set())
         if fields & owned:
-            return [], '同一设备存在重复、相互冲突或覆盖同一状态的操作，请明确一个目标或拆分为顺序操作。'
+            conflicts.add(row['device_id'])
         owned.update(fields)
-        result.append(row)
-    return result, ''
+    return conflicts
+
+
+CONFLICT_REASON = '同一设备存在重复、相互冲突或覆盖同一状态的操作，请明确一个目标或拆分为顺序操作。'
+
+
+def _conflict(rows, runtime):
+    return ([], CONFLICT_REASON) if conflicting_devices(rows, runtime.catalog.devices) else (rows, '')
 
 
 def answer_mixed_operations(pipeline, request, snapshot, devices, understanding, intent):

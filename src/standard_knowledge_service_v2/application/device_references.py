@@ -44,7 +44,7 @@ def question_aliases(query, devices):
                         continue
                     if re.match(r'[a-z0-9.-]', text[start+len(token):]):
                         continue
-                    if not re.search(r'(?:[，,、。；;：:和与及给对]|启动|停止|检查|查询|开启|关闭)$', text[:start]):
+                    if not re.search(r'(?:[，,、。；;：:和与及给对]|启动|停止|检查|查询|查看|核对|查|看|开启|关闭)(?:一下|下)?$', text[:start]):
                         continue
                     if any(other not in family_ids and base(by_id[other]).rstrip('0123456789').endswith(noun)
                            for other, _, _ in spans):
