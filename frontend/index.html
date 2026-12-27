@@ -32,6 +32,13 @@
 .reply-task footer button:hover{background:#edf8f3}
 @media(max-width:900px){.workspace{grid-template-columns:minmax(0,1fr)}.panel{min-width:0}.tabs{overflow-x:auto}.tabs button{white-space:nowrap}}
 @media(max-width:600px){.tabs{padding:0 6px}.tabs button{padding:12px 7px;font-size:13px}#output{padding:14px}.reply-task{padding:12px}.reply-task h3{font-size:16px}}
+</style><style>
+#device-state{max-height:43vh;overflow:auto;scrollbar-gutter:stable}
+#device-state summary{cursor:pointer;overflow-wrap:anywhere}
+#device-state .rule{padding:10px 6px}
+#device-tools:not([hidden]){margin:8px 0;display:grid;gap:6px}
+#device-tools input,#device-tools select{padding:8px;font-size:14px}
+#device-state [hidden],#device-tools [hidden]{display:none}
 </style></head><body>
 <header><div class="head"><div class="brand"><div class="mark">电</div><div><h1>电力标准知识服务</h1><p>标准知识查询与候选指令安全校验</p></div></div><div class="safety">真实设备下发关闭</div></div></header>
 <main><p><a href="customization.html" id="customization-link" style="color:var(--green-dark);font-weight:600">自定义配置 →</a></p><div class="workspace"><section class="panel"><div class="panel-head"><h2>问题输入</h2></div><div class="form">
@@ -41,7 +48,7 @@
 <p class="hint">状态查询使用当前模拟数据，标准分析引用检索原文。模拟操作按设备能力与联锁校验，无需固定绑定条款。</p>
 <details id="extra-input"><summary>业务参数（可选）</summary><textarea id="params" class="params">{}</textarea><p class="hint">动作目标用action_parameters；状态可用device_facts按设备编号补充。补充值优先于模拟预设，冲突会提示。</p></details>
 <input id="api" type="hidden" value="http://127.0.0.1:8000"><button id="run" class="primary">分析问题</button><p class="hint">明确补充的当前值会更新本次模拟会话；生成报文不执行动作，模拟下发仍须明确操作。</p>
-<details><summary style="margin-top:14px;cursor:pointer">当前模拟设备状态</summary><div id="device-state" class="hint">正在读取状态...</div></details>
+<details><summary style="margin-top:14px;cursor:pointer">当前模拟设备状态</summary><div id="device-tools" hidden><input type="search" id="device-search" aria-label="搜索设备" placeholder="按名称、编号或别名查找"><select id="device-filter" aria-label="仅筛选设备列表"></select></div><div id="device-state"  class="hint">正在读取状态...</div></details>
 </div></section><section class="panel"><div class="panel-head"><h2>分析结果</h2><span id="status" class="status">等待分析</span></div>
 <div class="tabs"><button data-tab="summary" class="active">回答</button><button data-tab="decomposition">系统理解</button><button data-tab="scenario_model">适用场景</button><button data-tab="matching">依据条款</button><button data-tab="instruction">操作建议</button></div><div id="output"><div class="empty">输入问题后点击“分析问题”，答案将在这里显示。</div></div>
 </section></div></main>
@@ -84,7 +91,7 @@ function displayFieldValue(value,path){
 }
 function displayConversionStatus(status){return {generated:'已生成预览',blocked:'未通过转换',not_proposed:'未提出候选',not_requested:'未请求转换',unavailable:'暂未完成'}[status]||'尚未转换';}
 // Built-in labels are kept in sync with the query presentation formatter.
-const queryFieldNames={"running":"运行中","position":"分合位置","operating_state":"运行状态","winding_hotspot_rise_k":"绕组热点温升(K)","top_oil_rise_k":"顶层油温升(K)","winding_average_rise_k":"绕组平均温升(K)","cooling_mode":"冷却方式","current":"电流(A)","current_a":"电流(A)","tap_position":"档位","active_power_kw":"有功功率(kW)","reactive_power_kvar":"无功功率(kvar)","voltage_v":"电压(V)","fault":"故障","alarm_active":"告警","load_rate":"负载率(%)","start_permission":"启动许可","stop_permission":"停止许可","power_available":"供电可用","device_fault":"设备故障","maintenance_lockout":"检修闭锁","tap_permission":"调档许可","remote_control_enabled":"远方控制使能","control_permission":"控制许可","control_mode":"控制模式","redundant_cooling_available":"备用冷却可用","active_power_mw":"有功功率(MW)","dc_blocked":"直流闭锁","outlet_temperature_protection_operated":"出水温度保护已动作","runback_permission":"功率回降许可","runback_applied":"功率回降已执行","runback_target_configured":"已配置回降目标","runback_target_mw":"回降目标功率(MW)","close_permission":"合闸许可","alarm_required":"需要告警","voltage_in_range":"电压在允许范围内","discharge_complete":"放电完成","switching_interval_elapsed":"已满足投切间隔","ventilation_stop_permitted":"允许停止通风","control_power_available":"控制电源可用","trip_permission":"分闸许可","breaker_closed":"断路器已合闸","spring_charged":"弹簧已储能","earth_switch_open":"接地开关已分闸","truck_in_service":"手车处于工作位置","closing_circuit_healthy":"合闸回路正常","trip_circuit_healthy":"分闸回路正常","closing_sync_permitted":"同期合闸许可"};
+const queryFieldNames={"running":"运行状态","position":"分合位置","operating_state":"运行状态","winding_hotspot_rise_k":"绕组热点温升(K)","top_oil_rise_k":"顶层油温升(K)","winding_average_rise_k":"绕组平均温升(K)","cooling_mode":"冷却方式","current":"电流(A)","current_a":"电流(A)","tap_position":"档位","active_power_kw":"有功功率(kW)","reactive_power_kvar":"无功功率(kvar)","voltage_v":"电压(V)","fault":"故障","alarm_active":"告警","load_rate":"负载率(%)","start_permission":"启动许可","stop_permission":"停止许可","power_available":"供电可用","device_fault":"设备故障","maintenance_lockout":"检修闭锁","tap_permission":"调档许可","remote_control_enabled":"远方控制使能","control_permission":"控制许可","control_mode":"控制模式","redundant_cooling_available":"备用冷却可用","active_power_mw":"有功功率(MW)","dc_blocked":"直流闭锁","outlet_temperature_protection_operated":"出水温度保护已动作","runback_permission":"功率回降许可","runback_applied":"功率回降已执行","runback_target_configured":"已配置回降目标","runback_target_mw":"回降目标功率(MW)","close_permission":"合闸许可","alarm_required":"需要告警","voltage_in_range":"电压在允许范围内","discharge_complete":"放电完成","switching_interval_elapsed":"已满足投切间隔","ventilation_stop_permitted":"允许停止通风","control_power_available":"控制电源可用","trip_permission":"分闸许可","breaker_closed":"断路器已合闸","spring_charged":"弹簧已储能","earth_switch_open":"接地开关已分闸","truck_in_service":"手车处于工作位置","closing_circuit_healthy":"合闸回路正常","trip_circuit_healthy":"分闸回路正常","closing_sync_permitted":"同期合闸许可"};
 // Isolated local preview may select 8001; arbitrary hosts or ports are not accepted.
 if(new URLSearchParams(location.search).get('backend_port')==='8001')$('api').value='http://127.0.0.1:8001';
 if(new URLSearchParams(location.search).get('backend_port')==='8001')$('customization-link').href='customization.html?backend_port=8001';
@@ -158,7 +165,7 @@ function render(){if(!result)return;const d=result.data||{},answered=['answered'
    if(link)link.onclick=()=>document.querySelector('[data-tab="instruction"]').click();
    return;
  }
- if(d.device_assessment&&tab==='instruction'){const a=d.device_assessment;$('output').innerHTML=`<div class="answer-box"><div class="answer-label">${(a.assessment_basis||a.basis)==='user_hypothesis'?'假设工况判断':'当前设备状态判断'}</div><p class="answer">${esc(d.answer.text)}</p></div><dl class="kv"><dt>本次设备</dt><dd>${esc(a.device_id||'未明确')}</dd><dt>当前状态</dt><dd><code>${esc(JSON.stringify(a.state))}</code></dd><dt>当前运行数据</dt><dd><code>${esc(JSON.stringify(a.runtime_facts))}</code></dd><dt>判断依据</dt><dd>${esc(a.rule)}</dd></dl><div class="notice">${esc(a.scope)}</div>`+groundedDetail(d);return}
+ if(d.device_assessment&&tab==='instruction'){const a=d.device_assessment;$('output').innerHTML=`<div class="answer-box"><div class="answer-label">${(a.assessment_basis||a.basis)==='user_hypothesis'?'假设工况判断':'当前设备状态判断'}</div><p class="answer">${esc(d.answer.text)}</p></div><dl class="kv"><dt>本次设备</dt><dd>${esc(a.device_id||'未明确')}</dd><dt>当前状态</dt><dd>${readableFacts(a.state,a.device_id)}</dd><dt>当前运行数据</dt><dd>${readableFacts(a.runtime_facts,a.device_id)}</dd><dt>判断依据</dt><dd>${esc(a.rule)}</dd></dl><div class="notice">${esc(a.scope)}</div>`+groundedDetail(d);return}
  if(tab==='decomposition'){$('output').innerHTML=`<div class="section"><h3>系统判断</h3><p>业务场景 · ${esc(scene)}</p><p>该问题属于 <strong>${intent}</strong>。${esc((d.intent_classification?.reasons||[]).join('；'))}</p></div><div class="section"><h3>识别设备</h3>${chips(d.decomposition?.entities)}</div><div class="section"><h3>识别动作</h3>${chips(displayActionChips(d))}</div><div class="section"><h3>条件与参数</h3>${chips((d.decomposition?.constraints||[]).map(c=>typeof c==='object'&&c.parameter?{...c,name:displayFieldName(c.parameter)}:c))}</div>${contextFactDetails(d)}${(d.diagnostics||[]).length?`<div class="section"><h3>运行诊断</h3><div class="notice">${d.diagnostics.map(esc).join('<br>')}</div></div>`:''}`;return}
  if(tab==='scenario_model'){const m=d.scenario_model;$('output').innerHTML=m?`<div class="answer-box"><div class="answer-label">适用业务场景</div><p class="answer">${esc(scenarioNames[m.name]||m.name)}</p></div><div class="section"><h3>适用设备</h3>${chips((m.device_types||[]).map(t=>deviceTypeNames[t]||t))}</div><div class="section"><h3>标准主题</h3>${chips(m.standard_topics)}</div><div class="section"><h3>安全要求</h3>${(m.risk_controls||[]).map(x=>`<div class="rule">${esc(x)}</div>`).join('')}</div>`:'<div class="empty">未识别到具体业务场景。</div>';return}
  if(tab==='matching'){const selected=d.selected_rule,rules=(d.matching?.rules||[]).slice(0,5),g=d.knowledge_graph_evidence;$('output').innerHTML=`<div class="section"><h3>本次采用条款</h3>${selected?`<div class="answer-box"><p class="answer">${esc(selected.content)}</p><details><summary>条款技术详情</summary>规则编号：${esc(selected.rule_id)}</details></div>`:`<div class="notice">${d.clause_lookup_status==='not_requested'?'本次为模拟设备操作或查询，未进行标准条款检索。':'没有找到可采用的标准条款。'}</div>`}</div>${g?.path?`<div class="section"><h3>来源信息</h3><div class="rule">标准：${esc(g.standard_id)} · 条款：${esc(g.chapter_path||'原库未标注')}<details><summary>本地图谱溯源与文件路径</summary>来源：${esc(g.source_path)}<br><code>${esc(g.path.join(' → '))}</code></details></div><p class="hint">关联路径只用于来源导航，不构成控制授权。</p></div>`:''}<div class="section"><h3>其他相关条款</h3>${rules.map(r=>`<div class="rule">${esc(r.content)}<details><summary>条款技术详情</summary>${esc(r.rule_id)} · 相关度 ${Number(r.score||0).toFixed(3)}</details></div>`).join('')||'<div class="empty">无其他条款</div>'}</div>`;return}
@@ -166,6 +173,9 @@ function render(){if(!result)return;const d=result.data||{},answered=['answered'
 }
 $('run').onclick=async()=>{
  if(window.configurationEvents?.isStale())return;
+ if(!$('query').value.trim()){
+  $('query').focus();$('query').setCustomValidity('请先输入问题。');$('query').reportValidity();return;
+ }
  const btn=$('run'),context=window.originalSimulation?.context();
  const isCurrent=()=>!window.configurationEvents?.isStale()&&(!window.originalSimulation||window.originalSimulation.context()===context);
  result=null;window.originalSimulation?.invalidate();
@@ -174,7 +184,7 @@ $('run').onclick=async()=>{
  try{
   let parameters;
   try{parameters=JSON.parse($('params').value||'{}');if(!parameters||Array.isArray(parameters)||typeof parameters!=='object')throw Error()}
-  catch{$('extra-input').open=true;throw Error('业务参数必须是合法 JSON 对象')}
+  catch{$('extra-input').open=true;throw Error('业务参数格式有误，请检查双引号、逗号和花括号。没有补充内容时可留空。')}
   parameters.simulation_mode=$('simulation-mode').checked;
   if(window.originalSimulation)parameters=await window.originalSimulation.prepare(parameters);
   if(!isCurrent())return;
@@ -187,10 +197,23 @@ $('run').onclick=async()=>{
   render();void loadDeviceState();
  }catch(e){
   if(isCurrent()){const message=['TimeoutError','AbortError'].includes(e.name)?'等待超时，请检查模型或后端状态；输入已保留，不会自动重发请求。':e instanceof TypeError?'无法连接后端，请确认服务已启动且端口正确。':e.message;$('output').innerHTML=`<div class="notice">请求失败：${esc(message)}</div>`;$('status').textContent='请求失败';$('status').className='status warn'}
- }finally{btn.disabled=window.configurationEvents?.isStale()===true;btn.textContent='分析问题';if(!isCurrent()&&!window.configurationEvents?.isStale()&&$('status').textContent==='处理中'){$('status').textContent='等待重新分析';$('output').innerHTML='<div class="empty">输入已变化，请重新分析。</div>'}}
+ }finally{
+ if(isCurrent()&&window.matchMedia?.('(max-width:900px)').matches&&document.activeElement!==$('query')&&document.activeElement!==$('params')&&$('output').getBoundingClientRect().top>=innerHeight)
+   $('status').closest('.panel').scrollIntoView({block:'start'});
+ btn.disabled=window.configurationEvents?.isStale()===true;btn.textContent='分析问题';if(!isCurrent()&&!window.configurationEvents?.isStale()&&$('status').textContent==='处理中'){$('status').textContent='等待重新分析';$('output').innerHTML='<div class="empty">输入已变化，请重新分析。</div>'}}
 };
 async function loadDeviceState(){try{const response=await fetch($('api').value+'/simulation/state');if(!response.ok)throw Error();const s=await response.json();$('device-state').innerHTML=s.devices.map(d=>{const name=d.device_type==='pole_controller'?'模拟换流阀1':d.device_type==='transformer'?'模拟变压器'+Number(d.device_id.slice(-2)):d.device_type==='breaker'?'模拟断路器'+(d.protocol==='IEC61850'?1:2):'模拟逆变器'+(d.protocol==='IEC61850'?1:2);return `<div class="rule"><strong>${esc(name)}</strong> · ${esc(d.protocol)}<br><code>${esc(JSON.stringify(d.state))}<br>${esc(JSON.stringify(d.runtime_facts))}</code></div>`}).join('')}catch{$('device-state').textContent='无法读取模拟状态，请确认已启动最新版后端。'}}
 // original-simulation.js loads the selected scene and owns state rendering.
+function readableFacts(values,id){
+ const labels=[],technical=[];
+ for(const [key,value] of Object.entries(values||{})){
+  const label=displayFieldName(key,id);
+  const target=label===key||label.startsWith(key+'(')?technical:labels;
+  target.push('<div>'+esc(label)+'：'+esc(displayFieldValue(value,key))+'</div>');
+ }
+ if(technical.length)labels.push('<details><summary>技术字段</summary>'+technical.join('')+'</details>');
+ return labels.join('')||'暂无数据';
+}
 function groundedDetail(d){const e=d.real_clause_evidence,a=d.device_assessment;if(!e)return '<div class="notice">未取得可计算的适用来源条款；不会回退到预设阈值生成控制指令。</div>';return `<div class="section"><h3>真实来源与参数判定</h3>${(a.checks||[]).map(c=>`<div class="rule">${esc(c.parameter)}：${(a.assessment_basis||a.basis)==='user_hypothesis'?'假设值':'当前值'} ${esc(c.actual)} ${esc(c.unit)} / 条款上限 ${esc(c.limit)} ${esc(c.unit)} · ${c.passed===true?'未越限':c.passed===false?'越限':'无法确定'}</div>`).join('')}<dl class="kv"><dt>标准编号 / 版本</dt><dd>${esc(e.standard_id)} / ${esc(e.version||'未标注，待核验')}</dd><dt>来源条款ID</dt><dd>${esc(e.clause_id)}</dd><dt>来源文件与行</dt><dd>${esc(e.source_excel?.excel_file)} / ${esc(e.source_excel?.excel_sheet)} / 第${esc(e.source_excel?.excel_row)}行</dd><dt>条款原文</dt><dd>${esc(e.quote)}</dd><dt>控制缺失依据</dt><dd>${esc(d.control_block_reason)}</dd></dl></div>`;}
 const renderBase=render;
 function displayWarnings(warnings){
@@ -207,4 +230,4 @@ render=function(){renderBase();const d=result?.data;if(!d)return;if(tab==='decom
  $('output').insertAdjacentHTML('beforeend','<details class="section"><summary>本次处理进度</summary>'+processingDetail(d)+'</details>');
  }
  const a=d.advice;if(!a||tab!=='instruction')return;const items=a.instructions||(a.instruction?[a.instruction]:[]);$('output').insertAdjacentHTML('beforeend',`<div class="section"><h3>条款梳理与操作建议</h3><p class="hint">${esc(a.error_code?'模型调用或输出校验失败':a.source==='llm'?'大模型生成，待人工复核':'建议模型未启用或本次未调用')} · ${esc(a.notice)}</p>${a.summary?`<p>${esc(a.summary)}</p>`:''}${(a.suggestions||[]).map(s=>`<div class="rule">${esc(s.text)}<details><summary>引用编号</summary>${esc(s.rule_ids.join('、'))}</details></div>`).join('')}${items.map(i=>`<h3>自然语言指令草案</h3><p>${esc(i.text)}</p><details><summary>指令技术详情</summary><p>结构化动作：${esc(i.device_id)} / ${esc(i.action)}</p><code>${esc(JSON.stringify(i.parameters))}</code></details>${(i.support?.quotes||[]).map(q=>`<p class="hint">依据：${esc(q.quote)}</p><details><summary>引用编号</summary>${esc(q.rule_id)}</details>`).join('')}`).join('')}${items.length?`<p>转换结果：${esc(displayConversionStatus(a.conversion?.status))} · ${esc(a.conversion?.reason||'仅文字草案，尚未生成协议字段')}</p>`:''}</div>`);};
-</script><script src="configuration-events.js"></script><script src="question-return.js"></script><script src="original-simulation.js?v=readouts-2"></script><script src="protocol-messages.js?v=endpoint-notice-20261201"></script><script src="instruction-feedback.js?v=review-3"></script><script src="result-tasks.js?v=source-7"></script></body></html>
+</script><script src="configuration-events.js"></script><script src="question-return.js?v=reload"></script><script src="original-simulation.js?v=readouts-3"></script><script src="protocol-messages.js?v=endpoint-notice-20261201"></script><script src="instruction-feedback.js?v=review-3"></script><script src="result-tasks.js?v=source-7"></script></body></html>

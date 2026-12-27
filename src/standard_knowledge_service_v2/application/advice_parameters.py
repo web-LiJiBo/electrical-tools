@@ -24,7 +24,7 @@ def parameter_context(query, parameters, understanding, devices, profiles):
             for op, supplied in matching or [({}, {})]:
                 text=op.get('source_text') or query
                 values, sources, reason=resolve_operation_parameters(text, template, op.get('parameters', {}),
-                    supplied, op, device)
+                    supplied, op, device, operations=operations)
                 if binding_error:
                     values,sources,reason={},[],binding_error
                 configured=device.get('runtime_facts', {}).get(template.get('configured_parameter_fact'))

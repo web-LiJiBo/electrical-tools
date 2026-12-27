@@ -1,9 +1,9 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const code=fs.readFileSync('frontend/clause-import.js','utf8');
+const code=fs.readFileSync('frontend/import-files.js','utf8')+'\n'+fs.readFileSync('frontend/clause-import.js','utf8');
 function fixture(){
  const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',disabled:false,textContent:'',dataset:{},innerHTML:'',addEventListener(name,fn){this[name]=fn;}});return nodes.get(id);};
  node('clause-format').value='text';let previewResolve;
- const context={window:{},document:{getElementById:node,querySelectorAll:()=>[]},URLSearchParams,location:{search:''},AbortSignal,AbortController,Blob,URL,setTimeout,
+ const context={TextDecoder,window:{},document:{getElementById:node,querySelectorAll:()=>[]},URLSearchParams,location:{search:''},AbortSignal,AbortController,Blob,URL,setTimeout,
  sessionStorage:{getItem:()=>null,setItem(){}},fetch:async(url)=>url.endsWith('/preview')||url.endsWith('/import')||url.endsWith('/decompose')?new Promise(resolve=>previewResolve=resolve):{ok:true,json:async()=>({clauses:[]})}};
  vm.runInNewContext(code,context);return {context,node,resolve:value=>previewResolve({ok:true,json:async()=>value})};
 }
@@ -92,7 +92,7 @@ test('supplement preview shows both values and cancelling leaves review availabl
 });
 
 function loadFile(f,name,text){
- return f.node('clause-file').onchange({target:{files:[{name,size:text.length,text:async()=>text}]}});
+ return f.node('clause-file').onchange({target:{files:[{name,size:text.length,arrayBuffer:async()=>Buffer.from(text)}]}});
 }
 test('file replacement explicitly clears, keeps or cancels common values',async()=>{
  for(const choice of ['clear','keep','cancel']){
@@ -156,4 +156,46 @@ test('storage failure keeps a recoverable backup of current fields and rules',as
  assert.match(next.node('new-rules-rows').innerHTML,/新原文/);
  assert.equal(next.node('clause-publish').disabled,true);
  assert.equal(next.node('clause-storage-warning').hidden,true);
+});
+
+test('Chinese text encodings load without replacement characters and a broken file preserves input',async()=>{
+ const f=fixture(),n=f.node;
+ for(const bytes of [Buffer.from('\uFEFF设备检查'),Buffer.from('\uFEFF设备检查','utf16le'),Buffer.from('c9e8b1b8bcecb2e9','hex')]){
+  await loadFile(f,'说明.txt',bytes);
+  assert.equal(n('clause-input').value,'设备检查');
+ }
+ assert.match(n('clause-status').textContent,/GBK/);
+ await loadFile(f,'损坏.txt',Buffer.from([255]));
+ assert.match(n('clause-status').textContent,/编码/);
+ assert.equal(n('clause-input').value,'设备检查');
+});
+
+test('renamed clause draft restores fields and rules while an ordinary JSON file with a draft name stays an import',async()=>{
+ const f=fixture(),n=f.node;
+ const draft={draftVersion:1,format:'text',raw:'正文',common:{standard_id:'TEST',keywords:['核对']},rules:[{content:'测试规则'}]};
+ await loadFile(f,'工作备份.json',JSON.stringify(draft));
+ assert.equal(n('clause-standard_id').value,'TEST');
+ assert.equal(n('clause-input').value,'正文');
+ assert.match(n('new-rules-rows').innerHTML,/测试规则/);
+ assert.equal(n('clause-publish').disabled,true);
+ const other=fixture();
+ await loadFile(other,'local.clause-draft.json','{"content":"普通条款"}');
+ assert.equal(other.node('clause-format').value,'json');
+});
+test('wrong files and invalid drafts cannot replace clause text',async()=>{
+ const f=fixture(),n=f.node;
+ f.context.window.confirm=()=>true;
+ n('clause-input').value='原文';
+ for(const data of [{format:'electrical-tools.local.v1',state:{},clauses:[]},{devices:[]},{draftVersion:1,raw:'错',format:'text'}]){
+  await loadFile(f,'来源.json',JSON.stringify(data));
+  assert.equal(n('clause-input').value,'原文');
+  assert.equal(n('clause-status').dataset.error,'true');
+ }
+});
+test('legacy sample values are identified exactly, blank template fields can use common sources',()=>{
+ const parse=fixture().context.window.parseClauseImport;
+ assert.throws(()=>parse('{"content":"粘贴完整条款原文"}','json',{}),/第 1 条/);
+ const row=parse('{"standard_id":"","content":"应填写标准编号。"}','json',{standard_id:'TEST'})[0];
+ assert.equal(row.standard_id,'TEST');
+ assert.equal(row.content,'应填写标准编号。');
 });

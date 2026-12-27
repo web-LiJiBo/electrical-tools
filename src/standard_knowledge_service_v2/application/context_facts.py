@@ -100,7 +100,7 @@ def apply_user_inputs(pipeline, request, understanding):
             device = profiles[operation['device_id']]
             template = device['actions'][operation['action']]
             _, _, reason = resolve_operation_parameters(operation['source_text'], template,
-                operation['parameters'], values, operation, device)
+                operation['parameters'], values, operation, device, operations=operations)
             if reason:
                 raise ValueError(reason)
     updates, skipped = scoped_inputs(profiles, understanding,

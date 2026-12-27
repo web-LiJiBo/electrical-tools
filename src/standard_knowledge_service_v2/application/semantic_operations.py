@@ -788,7 +788,7 @@ def validate_operation_rows(pipeline, request, snapshot, devices, profile, under
         supplied = business_bindings[index]
         device = next(device for device in devices if device['device_id'] == device_id)
         parameters, parameter_sources, reason = resolve_operation_parameters(
-            item['source_text'], template, item['parameters'], supplied, item, device)
+            item['source_text'], template, item['parameters'], supplied, item, device, operations=rows)
         reason = item.get('clarification') or reason
         if reason:
             from .advice_outcomes import independent

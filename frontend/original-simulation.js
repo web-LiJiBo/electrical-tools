@@ -144,14 +144,23 @@
     tap_changer: '有载调压装置', inverter: '逆变器', pole_controller: '换流阀控制器'};
   loadDeviceState = async function () {
     if(configurationStale())return;
-    const current = revision, key = sessionKey(), base = api(), sequence = ++stateRequest;
+    const name=scenario(), current = revision, key = sessionKey(), base = api(), sequence = ++stateRequest;
     const panel = document.getElementById('device-state');
     const isCurrent = () => current === revision && key === sessionKey() && sequence === stateRequest;
     if (!document.getElementById('simulation-mode').checked) {
+      const controls=document.getElementById('device-tools');if(controls)controls.hidden=true;
       panel.textContent = '模拟模式未开启，当前查询不使用模拟设备状态。';
       return;
     }
-    panel.textContent = '正在读取当前场景的模拟设备…';
+    const tools = document.getElementById('device-tools');
+    const search = document.getElementById('device-search');
+    const filter = document.getElementById('device-filter');
+    if (panel.dataset && panel.dataset.scene !== name) {
+      panel.dataset.scene=name;
+      if(search)search.value='';
+      if(tools)tools.hidden=true;
+      panel.textContent='正在读取当前场景的模拟设备…';
+    }
     try {
       const available = await catalog(base);
       if (!isCurrent()) return;
@@ -172,8 +181,21 @@
       sessionId = identifier;
       const ids = new Set(available.scenarios.find(item => item.scenario_id === scenario()).device_ids);
       const devices = snapshot.devices.filter(device => ids.has(device.device_id));
-      panel.innerHTML = `<p class="hint">当前场景共有 ${devices.length} 台模拟设备，状态与自动选择同步。</p>` + devices.map(device => {
-        const name = device.display_name || labels[device.device_type] || device.device_type;
+      const opened=new Set([...(panel.querySelectorAll?.('[data-device][open]')||[])].map(x=>x.dataset.device));
+      const technical=new Set([...(panel.querySelectorAll?.('[data-device] > details[open]')||[])].map(x=>x.parentElement.dataset.device));
+      const top=panel.scrollTop;
+      const catalogById=new Map((available.devices||[]).map(d=>[d.device_id,d]));
+      const sceneById=new Map();
+      for(const scene of available.scenarios){
+        if(['all_devices','cooling_reuse_demo'].includes(scene.scenario_id))continue;
+        for(const id of scene.device_ids)sceneById.set(id,scene.scenario_id);
+      }
+      const searchable=[];
+      panel.innerHTML = '<p class="hint" data-count></p>' + devices.map(device => {
+        const meta=catalogById.get(device.device_id);
+        const title=device.display_name || labels[device.device_type] || device.device_type;
+        const name=title.includes(device.protocol)?title:title+' · '+device.protocol;
+        searchable.push([name,device.device_id,...(meta?.aliases||[])].join(' ').toLowerCase());
         const readings = [];
         if (typeof displayFieldName === 'function' && typeof displayFieldValue === 'function') {
           for (const section of ['state','runtime_facts']) {
@@ -186,12 +208,36 @@
             }
           }
         }
-        return `<div class="rule"><strong>${esc(name)}</strong> · ${esc(device.protocol)}<br><code>${esc(device.device_id)}</code>
-          ${readings.length?'<p>'+readings.join('；')+'</p>':''}
-          <details><summary>全部状态与技术字段</summary><code>${esc(JSON.stringify(device.state))}<br>${esc(JSON.stringify(device.runtime_facts))}</code></details></div>`;
+        return `<details class="rule" data-device="${esc(device.device_id)}" ${opened.has(device.device_id)?'open':''}>
+          <summary><strong>${esc(name)}</strong><br><code>${esc(device.device_id)}</code><br>${readings.slice(0,2).join('；')}</summary>
+          ${readings.length>2?'<p>'+readings.slice(2).join('；')+'</p>':''}
+          <details ${technical.has(device.device_id)?'open':''}><summary>技术字段</summary><code>${esc(JSON.stringify(device.state))}<br>${esc(JSON.stringify(device.runtime_facts))}</code></details></details>`;
       }).join('');
+      if(tools&&search&&filter&&panel.querySelectorAll){
+        tools.hidden=false;
+        const previous=filter.value;
+        filter.hidden=name!=='all_devices';
+        filter.innerHTML='<option value="">全部场景（仅筛选列表）</option>'+[...new Set(sceneById.values())].map(id=>
+          '<option value="'+esc(id)+'">'+esc(scenarioNames[id]||id)+'</option>').join('');
+        filter.value=filter.hidden?'':previous||'';
+        const rows=[...panel.querySelectorAll('[data-device]')];
+        function applyFilter(){
+          const word=search.value.trim().toLowerCase();
+          let count=0;
+          rows.forEach((row,i)=>{
+            row.hidden=!searchable[i].includes(word)||!!(filter.value&&filter.value!==sceneById.get(row.dataset.device));
+            if(!row.hidden)count++;
+          });
+          panel.querySelector('[data-count]').textContent='显示 '+count+' / '+devices.length+' 台设备，筛选不改变问答场景。';
+        }
+        search.oninput=filter.onchange=()=>{applyFilter();panel.scrollTop=0;};
+        applyFilter();panel.scrollTop=top;
+      }
     } catch (error) {
-      if (isCurrent()) panel.textContent = '无法读取模拟状态：' + error.message;
+      if (isCurrent()){
+        if(tools)tools.hidden=true;
+        panel.textContent = '无法读取模拟状态：' + error.message;
+      }
     }
   };
   function feedbackHtml(execution, id = 'simulation-result') {

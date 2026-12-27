@@ -214,6 +214,7 @@ test('lost single-command response is unknown on both answer and operation tabs'
       simulation_preview:{status:'generated',command_id:'one',expected_version:0,simulation_execution_allowed:true}}})};
     return original(url,opts);
   };
+  app.element('query').value='生成启动指令';
   await app.element('run').onclick();
   vm.runInContext("tab='instruction';render()",app.context);
   await app.element('simulate-execute').onclick();
@@ -225,6 +226,7 @@ test('lost single-command response is unknown on both answer and operation tabs'
 
 test('editing during analysis clears processing status when obsolete response returns', async () => {
   const slow = deferred(); const app=fixture({fullPage:true,delayAnalyze:slow}); await flush();
+  app.element('query').value='查看风机状态';
   const pending=app.element('run').onclick(); await flush();
   app.element('query').value='新问题'; slow.resolve();await pending;
   assert.equal(app.element('status').textContent,'等待重新分析');

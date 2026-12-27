@@ -7,9 +7,20 @@
  let review=null,epoch=0,busy=false;
  window.parseClauseImport=(raw,format,common)=>{
   if(format==='text')return [{...common,content:raw.trim()}];
-  const data=JSON.parse(raw.replace(/^\uFEFF/,'')),rows=Array.isArray(data)?data:data?.clauses??[data];
+  return clauseRows(window.importFiles.parse(raw,'clause'),common);
+ };
+ function clauseRows(data,common){
+  if(Object.hasOwn(data,'draftVersion'))throw Error('请通过“选择 TXT / JSON”恢复条款草稿。');
+  const rows=Array.isArray(data)?data:data?.clauses??[data];
   if(!Array.isArray(rows)||rows.some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw Error('JSON须为条款对象、数组或包含clauses数组的对象。');
-  return rows.map(row=>({...common,...row}));
+  const samples={standard_id:'填写标准编号',standard_name:'填写标准名称',version:'填写版本',clause_number:'填写条款号',content:'粘贴完整条款原文'};
+  return rows.map((row,index)=>{
+   const pending=Object.keys(samples).filter(k=>row[k]?.trim?.()===samples[k]);
+   if(pending.length)throw Error('第 '+(index+1)+' 条仍有模板示例文字，请替换或清空：'+pending.map(k=>samples[k]).join('、'));
+   const merged={...common,...row};
+   for(const k of fields)if(row[k]==='' && common[k])merged[k]=common[k];
+   return merged;
+  });
  };
  function common(){return Object.fromEntries(fields.map(name=>[name,name==='keywords'?$('clause-'+name).value.split(/[,，、\n]/).map(s=>s.trim()).filter(Boolean):$('clause-'+name).value.trim()]));}
  function snapshot(){return JSON.stringify({format:$('clause-format').value,raw:$('clause-input').value,common:common(),rules:newRules.read()});}
@@ -270,7 +281,7 @@
  }
  function restoreDraft(saved){
   if(!saved||!['text','json'].includes(saved.format)||typeof saved.raw!=='string'||
-     !saved.common||!Array.isArray(saved.rules)||saved.rules.some(r=>!r||typeof r!=='object')||
+     !saved.common||Array.isArray(saved.common)||!Array.isArray(saved.rules)||saved.rules.some(r=>!r||typeof r!=='object'||Array.isArray(r))||
      !Array.isArray(saved.common.keywords))throw Error('条款草稿格式无效');
   $('clause-format').value=saved.format;
   $('clause-input').value=saved.raw;
@@ -280,19 +291,25 @@
  $('clause-file').onchange=async event=>{
   const file=event.target.files[0];event.target.value='';if(!file)return;
   if(!/\.(txt|json)$/i.test(file.name)){status('当前支持TXT正文和JSON条款文件。',true);return;}
-  const backup=/\.clause-draft(?: \(\d+\))?\.json$/i.test(file.name);
-  if(!backup&&file.size>2*1024*1024){status('文件超过2MB，请拆分后导入。',true);return;}
+  const json=/\.json$/i.test(file.name);
+  const limit=2*1024*1024;
+  // A rule draft can contain escaped JSON and separate editable rules in addition to the source.
+  const draftLimit=32*1024*1024;
+  if(file.size>(json?draftLimit:limit)){status('文件过大，请拆分后导入。',true);return;}
   newRules.stop();invalidate();const sequence=epoch;
   try{
-   const text=await file.text();
+   const {text,notice}=await window.importFiles.read(file);
    if(sequence!==epoch)return;
+   const saved=json?window.importFiles.parse(text,'clause'):null;
+   const backup=json&&Object.hasOwn(saved,'draftVersion');
+   if(!backup&&file.size>limit)throw Error('文件超过2MB，请拆分后导入。');
    const hasCommon=Object.values(common()).some(v=>v.length);
    if(backup){
-    const saved=JSON.parse(text);
     if(saved.draftVersion!==1)throw Error('不支持的草稿版本');
     if(($('clause-input').value||hasCommon||newRules.read().length)&&!window.confirm('用备份中的条款草稿替换当前输入和规则？'))return;
     restoreDraft(saved);
    }else{
+    if(json)clauseRows(saved,{});
     if(hasCommon){
      const choice=await chooseCommon();
      if(sequence!==epoch||!['clear','keep'].includes(choice))return;
@@ -301,11 +318,11 @@
     $('clause-format').value=/\.json$/i.test(file.name)?'json':'text';
     $('clause-input').value=text;newRules.reset();
    }
-   syncFormat();invalidate();status(backup?'已恢复条款草稿，请重新预览。':'文件已载入，请补齐来源信息后预览。');
+   syncFormat();invalidate();status(notice+(backup?'已恢复条款草稿，请重新预览。':'文件已载入，请补齐来源信息后预览。'));
   }catch(error){if(sequence===epoch)status('读取失败：'+error.message,true);}
  };
  $('clause-example').onclick=()=>{
-  const example={clauses:[{standard_id:'填写标准编号',standard_name:'填写标准名称',version:'填写版本',clause_number:'填写条款号',content:'粘贴完整条款原文',subject:'',keywords:[],action:'',condition:'',constraint:''}]};
+  const example={clauses:[{standard_id:'',standard_name:'',version:'',clause_number:'',content:'',subject:'',keywords:[],action:'',condition:'',constraint:''}]};
   const url=URL.createObjectURL(new Blob([JSON.stringify(example,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='clause-import-template.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
  try{const saved=JSON.parse(sessionStorage.getItem(key)||'null');if(saved)restoreDraft(saved);}

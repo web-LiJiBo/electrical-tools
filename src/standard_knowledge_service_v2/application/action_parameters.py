@@ -145,7 +145,39 @@ def _template_assignments(query, template):
     return values
 
 
-def resolve_operation_parameters(query, template, model_parameters, business_parameters, operation, device):
+def _operation_scan_text(query, operation, operations, template):
+    """Exclude only other devices' locally evidenced values from fallback scans."""
+    target = operation.get('target_text')
+    parameter = template.get('parameter')
+    if not parameter or not target or target not in query or not operation.get('device_id'):
+        return query
+    unit = template.get('unit', '')
+    def convert(value, source, dest):
+        return _convert(value, source, dest, template.get('unit_definitions'))
+
+    text = query
+    for other in operations:
+        owner = other.get('target_text')
+        if (not owner or other.get('negated') or not other.get('device_id')
+                or other['device_id'] == operation['device_id']):
+            continue
+        for evidence in other.get('parameter_evidence', []):
+            source = evidence.get('source_text', '')
+            value = str(evidence.get('value_text', ''))
+            if (not value or owner not in source or target in source
+                    or query.count(source) != 1 or source.count(value) != 1):
+                continue
+            try:
+                if not _instruction_target_evidence(query, [evidence], parameter, convert, unit):
+                    continue
+            except ValueError:
+                continue
+            start = query.index(source) + source.index(value)
+            text = text[:start] + ' ' * len(value) + text[start + len(value):]
+    return text
+
+
+def resolve_operation_parameters(query, template, model_parameters, business_parameters, operation, device, *, operations=()):
     """Resolve one target once, retaining its explicit or configured origin."""
     if not isinstance(model_parameters, dict) or not isinstance(business_parameters, dict):
         return {}, [], '动作参数必须是字段字典'
@@ -158,7 +190,8 @@ def resolve_operation_parameters(query, template, model_parameters, business_par
     parameter=template.get('parameter')
     scoped={'constraints': [], 'parameter_evidence': operation.get('parameter_evidence', []),
             'model_parameters': {}, 'business_parameters': {}}
-    stated,error=resolve_action_parameters(query,template,{},scoped)
+    scan_text = _operation_scan_text(query, operation, operations, template)
+    stated,error=resolve_action_parameters(query,template,{},scoped, scan_text=scan_text)
     if error: return {}, [], error
     fact=template.get('configured_parameter_fact')
     configured=device.get('runtime_facts', {}).get(fact) if fact else None
@@ -176,7 +209,7 @@ def resolve_operation_parameters(query, template, model_parameters, business_par
             if _number(stated[parameter]) != _number(model_parameters[parameter]):
                 return {}, [], '问题中的目标值与模型理解不一致，请核对目标。'
         except ValueError as exc: return {}, [], str(exc)
-    values,error=resolve_action_parameters(query,template,{**model_parameters,**business_parameters},scoped)
+    values,error=resolve_action_parameters(query,template,{**model_parameters,**business_parameters},scoped, scan_text=scan_text)
     if error: return {}, [], error
     origin=None
     if parameter and parameter not in values and configured is not None:
@@ -301,7 +334,7 @@ def _power_targets(query, unit, convert):
     return targets
 
 
-def resolve_action_parameters(query, template, parameters, understanding=None):
+def resolve_action_parameters(query, template, parameters, understanding=None, *, scan_text=None):
     """Never pick one value when text, model and business parameters disagree."""
     if not isinstance(parameters, dict):
         return {}, '动作参数必须是字段字典'
@@ -314,6 +347,8 @@ def resolve_action_parameters(query, template, parameters, understanding=None):
     try:
         convert = lambda value, source, target: _convert(value, source, target, template.get('unit_definitions'))
         stated = _instruction_target_evidence(query, data.get('parameter_evidence'), parameter, convert, unit)
+        # Literal evidence above always uses the complete, unmodified source.
+        query = query if scan_text is None else scan_text
         stated.extend(_power_targets(query, unit, convert))
         if not stated:
             stated = _template_assignments(query, template)

@@ -102,3 +102,36 @@ def test_unbound_shared_business_field_is_not_broadcast_to_two_operations():
     catalog=SimulationCatalog();normalized=normalize_plan(plan,query,catalog,{'action_parameters':{'power_kw':185}})
     with pytest.raises(ValueError,match='多个操作'):
         bind_business_parameters(normalized.operations,catalog.devices,{'power_kw':185})
+
+
+@pytest.mark.parametrize('second, expected', [('290kW',290), ('0.29MW',290), ('380kW',380)])
+def test_full_sentence_parameter_evidence_is_local_to_each_device(second, expected):
+    from standard_knowledge_service_v2.application.action_parameters import resolve_operation_parameters
+    parts = ['新能源逆变器（IEC61850）有功调到380kW', 'Modbus那台调到'+second]
+    query = '，'.join(parts)+'，分别出指令。'
+    template = dict(parameter='power_kw', unit='kW')
+    rows = [dict(device_id=device, target_text=name, source_text=query,
+                 parameter_evidence=[dict(parameter='power_kw', source_text=source,
+                                          value_text=value[:-2], unit_text=value[-2:], role='target')])
+            for device,name,source,value in [('A','新能源逆变器（IEC61850）',parts[0],'380kW'),
+                                             ('B','Modbus那台',parts[1],second)]]
+    for row, value in zip(rows,[380,expected]):
+        params = dict(power_kw=value)
+        actual,sources,error = resolve_operation_parameters(query,template,params,{},row,{},operations=rows)
+        assert not error and actual == params and sources[0]['origin']=='question'
+        assert resolve_operation_parameters(query,template,params,dict(power_kw=100),row,{},operations=rows)[2]
+
+
+def test_other_target_does_not_hide_same_device_conflict_or_unassigned_value():
+    from standard_knowledge_service_v2.application.action_parameters import resolve_operation_parameters
+    template = dict(parameter='power_kw',unit='kW')
+    a = dict(device_id='A',target_text='甲机')
+    b = dict(device_id='B',target_text='乙机',parameter_evidence=[
+        dict(parameter='power_kw',source_text='乙机调到290kW',value_text='290',unit_text='kW')])
+    def check(query,other=b):
+        return resolve_operation_parameters(query,template,{}, {},a,{},operations=[a,other])
+    assert check('甲机调到380kW，乙机调到290kW，甲机还要调到330kW')[2]
+    assert check('甲机调到380kW，乙机调到290kW',dict(b,device_id='A'))[2]
+    assert check('甲机调到380kW，乙机调到290kW',dict(b,parameter_evidence=[]))[2]
+    assert check('甲机和乙机都调到320kW')[0]==dict(power_kw=320)
+    assert check('甲机也要调整，乙机调到290kW')[0]=={}

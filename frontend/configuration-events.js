@@ -11,7 +11,7 @@
  function stopTimer(){if(timer!==null){clearTimeout(timer);timer=null;}}
  function notice(){
   if(stale)return;stale=true;stopTimer();pending?.controller.abort();
-  try{sessionStorage.removeItem('electrical-tools:question-return:'+port);for(const k of Object.keys(sessionStorage))if(k.startsWith('electrical-tools:simulation-session:'))sessionStorage.removeItem(k);}catch(_){}
+  try{for(const k of Object.keys(sessionStorage))if(k.startsWith('electrical-tools:simulation-session:'))sessionStorage.removeItem(k);}catch(_){}
   window.originalSimulation?.configurationChanged?.();
   for(const control of document.querySelectorAll('#run,[id^="simulate-"].primary,.packet-form button,.packet-form input,.packet-form select'))control.disabled=true;
   const banner=document.createElement('section');banner.id='configuration-update-notice';banner.setAttribute('role','status');
