@@ -647,6 +647,10 @@ class AnalysisPipeline:
                 status = 'partial'
         elif batch.get('items'):
             instruction_status = 'generated' if batch.get('generated_count') else 'blocked'
+            if batch.get('generated_count') and batch.get('blocked_count'):
+                instruction_status = 'partial'
+                if status == 'generated':
+                    status = 'partial'
             instruction_reason = f"多设备预览：{batch['generated_count']}条可用，{batch['blocked_count']}条阻断；须逐台确认模拟下发"
         elif candidate.get('payload'):
             instruction_status, instruction_reason = 'generated', '已生成候选协议字段；不下发、不改变设备状态'

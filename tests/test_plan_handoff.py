@@ -93,3 +93,24 @@ def test_truncation_retry_preserves_the_complete_request():
         assert _complete_advice(client, 'prompt', {'query': 'question'}, combined=False) == 'complete'
         assert budget.counts == {'truncation': 1}
         assert client.calls[0] == client.calls[1]
+
+
+def test_protocol_qualifier_requires_bound_target_and_matching_assignment():
+    from standard_knowledge_service_v2.application.mixed_operation_preview import _assignment_scope
+    devices = list(SimulationCatalog().devices.values())
+    q = '两条海缆测温周期分开调，IEC61850那条85秒，Modbus那条601秒。只预览。'
+    field = 'scan_interval_s'
+    row = dict(target_text='IEC61850那条', action='set_scan_interval', parameters={field: 85},
+               parameter_evidence=[dict(parameter=field, value_text='85', unit_text='秒',
+                                        source_text='IEC61850那条85秒', role='target')])
+    bindings = {id(row): 'SIM-OW-IEC-SUBMARINE-CABLE-01'}
+    def check(**override):
+        constraint = dict(parameter=field, operator='=', value='85', unit='s', condition='海缆（IEC61850）')
+        return _assignment_scope({**constraint, **override}, q, devices, [row], bindings)
+    assert check() and check(value='85000', unit='ms') and check(condition='IEC61850那条')
+    assert not check(condition='海缆（Modbus）')
+    assert not check(condition='海缆（IEC61850）允许时')
+    assert not check(value='601') and not check(unit='ms') and not check(operator='>')
+    assert not check(parameter='temperature')
+    row['parameter_evidence'][0]['source_text'] = 'Modbus那条601秒'
+    assert not check()

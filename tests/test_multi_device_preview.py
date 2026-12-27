@@ -39,7 +39,7 @@ def test_independent_interlocks_produce_visible_partial_batch(monkeypatch):
     before = runtime.snapshot(before['session_id'])
     response = app.analyze(AnalysisRequest('启动主变1和主变2的冷却风机', parameters=params))
     batch = response.data['simulation_batch']
-    assert batch['status'] == 'partial'
+    assert batch['status'] == 'partial' == response.status == response.data['processing']['instruction_status']
     assert (batch['generated_count'], batch['blocked_count']) == (1, 1)
     by_id = {row['device_id']: row['preview'] for row in batch['items']}
     assert by_id['SIM-IEC-FAN-01']['status'] == 'generated'
@@ -114,3 +114,23 @@ def test_instruction_endpoint_exposes_the_complete_batch(monkeypatch):
     assert response.status_code == 200
     assert len(response.json()['simulation_batch']['items']) == 2
     assert response.json()['simulation_session_id'] == params['simulation_session_id']
+
+
+def test_instruction_endpoint_can_preview_message_without_execution(monkeypatch):
+    from types import SimpleNamespace
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from standard_knowledge_service_v2.api.routes import register_routes
+    pipeline, params, before, _ = app_for(monkeypatch, intent='instruction', actions=['start'])
+    api = FastAPI()
+    register_routes(api, SimpleNamespace(facade=pipeline))
+    client = TestClient(api)
+    result = client.post('/generate-instruction', json={
+        'query': '启动主变2的冷却风机', 'parameters': params}).json()
+    preview = result['simulation_preview']
+    path = f"/simulation/sessions/{result['simulation_session_id']}/commands/{preview['command_id']}"
+    version = {'expected_version': preview['expected_version']}
+    defaults = client.get(path + '/message-parameters', params=version).json()['defaults']
+    message = client.post(path + '/message', json={**version, 'options': defaults}).json()
+    assert message['status'] == 'generated' and message['device_id'] == 'SIM-MB-FAN-01'
+    assert pipeline.simulation_runtime.snapshot(before['session_id']) == before

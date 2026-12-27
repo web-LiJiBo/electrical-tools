@@ -24,8 +24,48 @@ def _explicit_target(text, devices):
                for alias in [d.get('display_name', ''), *d.get('aliases', [])] if alias)
 
 
-def _assignment_scope(constraint, query, devices):
-    """Only an exact, actually stated catalog identity can be a target label."""
+def _protocol_assignment(constraint, query, devices, rows, bindings):
+    """A protocol qualifier must describe the same bound target and literal assignment."""
+    from ..decomposition.evidence import catalog_spans, reference_text
+    from .action_parameters import _convert, _number, _instruction_target_evidence
+    from .semantic_operations import _protocol_reference
+
+    condition = constraint['condition']
+    label = reference_text(condition)
+    ids = {key for key, left, right in catalog_spans(condition, devices)
+           if left == 0 and right == len(label)}
+    if not ids:
+        ids = _protocol_reference(condition, query, devices)
+    if not ids or len(ids) != 1:
+        return False
+    device = next(d for d in devices if d['device_id'] in ids)
+    for row in rows:
+        target = row.get('target_text', '')
+        if bindings.get(id(row)) not in ids or _protocol_reference(target, query, devices) != ids:
+            continue
+        template = device.get('actions', {}).get(row.get('action'), {})
+        parameter = template.get('parameter')
+        if not matches_action_parameter(constraint['parameter'], parameter):
+            continue
+        unit = template.get('unit') or ''
+        def convert(value, source, dest):
+            return _convert(value, source, dest, template.get('unit_definitions'))
+        try:
+            value = convert(constraint.get('value'), constraint.get('unit') or unit, unit)
+            if value != _number(row['parameters'].get(parameter)):
+                continue
+            evidence = [e for e in row.get('parameter_evidence', [])
+                        if reference_text(target) in reference_text(e.get('source_text', ''))
+                        and e.get('role', 'target') == 'target']
+            if set(_instruction_target_evidence(query, evidence, parameter, convert, unit)) == {value}:
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def _assignment_scope(constraint, query, devices, rows=(), bindings=None):
+    """Accept literal catalog names or verified protocol-qualified assignments."""
     if constraint.get('operator') not in ('=', '=='):
         return False
     condition = constraint.get('condition')
@@ -35,7 +75,11 @@ def _assignment_scope(constraint, query, devices):
     if condition:
         from ..decomposition.evidence import catalog_spans, reference_text
         label = reference_text(condition)
-        if not label or label not in reference_text(query):
+        if not label:
+            return False
+        if bindings and _protocol_assignment(constraint, query, devices, rows, bindings):
+            return True
+        if label not in reference_text(query):
             return False
         ids = {key for key, left, right in catalog_spans(condition, devices)
                if left == 0 and right == len(label)}

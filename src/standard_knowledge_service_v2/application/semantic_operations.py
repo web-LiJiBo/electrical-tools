@@ -714,7 +714,7 @@ def validate_operation_rows(pipeline, request, snapshot, devices, profile, under
                 continue
             if not any(constraint.get(field) not in (None, '') for field in ('operator', 'value', 'condition')):
                 continue
-            if _assignment_scope(constraint, request.query, devices):
+            if _assignment_scope(constraint, request.query, devices, rows, bindings):
                 continue
             comparison = constraint.get('operator', '')
             comparison = '==' if comparison == '=' else comparison
