@@ -17,6 +17,20 @@ from .preconditions import ActionPreconditionEvaluator
 
 DEFAULT_PROFILES = Path(__file__).resolve().parents[3] / "configs" / "simulation_devices.json"
 
+def measurement_reason(label, spec, evidence):
+    """Show a registered measurement unit on both sides of a failed check."""
+    unit = spec.get('unit')
+    actual, expected = evidence.get('actual'), evidence.get('expected')
+    if not unit or not all(type(v) in (int, float) for v in (actual, expected)):
+        return ''
+    op = evidence.get('operator', '')
+    comparison = {'>=': '至少为', '<=': '不超过', '>': '大于', '<': '小于',
+                  '==': '等于', '=': '等于', '!=': '不等于'}.get(op, op)
+    def display(value):
+        return str(int(value)) if isinstance(value, float) and value.is_integer() else str(value)
+    return f'{label}当前为 {display(actual)} {unit}，要求{comparison} {display(expected)} {unit}'
+
+
 class SimulationInstructionService:
     """预置设备的确定性载荷生成器，不读取用户模板或执行设备动作。
 
@@ -75,7 +89,8 @@ class SimulationInstructionService:
                 field = item.get('field', '')
                 name = labels.get(field, {}).get('display_name') or field
                 if field:
-                    reasons.append(f"{name}当前值{item.get('actual')!r}，要求{item.get('operator', '')} {item.get('expected')!r}")
+                    reasons.append(measurement_reason(name, labels.get(field, {}), item) or
+                                   f"{name}当前值{item.get('actual')!r}，要求{item.get('operator', '')} {item.get('expected')!r}")
                 else:
                     reasons.append(step.get('message', '缺少必要事实'))
             candidate.explanation = '未生成指令：' + '；'.join(reasons or ['前置条件未满足或事实不完整'])

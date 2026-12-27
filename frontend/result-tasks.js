@@ -126,6 +126,7 @@
         g.states.push(ready?'可预览':'未生成指令');
         if(ready||!source.includes(name)||rows.length>1)
           g.lines.push(name+(action&&!/^[a-z_0-9]+$/i.test(action)?' · '+action:'')+target+(ready?'，尚未执行。':'，未生成指令。'));
+        if(ready&&p.state_notice)g.lines.push(p.state_notice);
         if(!ready){
           const reason=row.reason||row.parameter_error||op.clarification||p?.explanation||d.control_block_reason||d.advice?.unable_reason||
             (d.processing?.instruction_status!=='generated'&&d.processing?.instruction_status!=='partial'?d.processing?.instruction_reason:'');
@@ -184,7 +185,7 @@
         });
       }
       const feedback=instructionFeedback.rows(d);
-      const html=tab==='instruction'?instructionFeedback.detailsMarkup(feedback.filter(r=>r.status!=='generated'&&r.status!=='executed')):instructionFeedback.summaryMarkup(feedback);
+      const html=tab==='instruction'?instructionFeedback.detailsMarkup(feedback.filter(r=>r.status!=='generated'&&r.status!=='executed'),feedback.length===1?output.textContent:''):instructionFeedback.summaryMarkup(feedback);
       if(html&&!cards)output.insertAdjacentHTML('beforeend',html);
     }
     if(tab==='summary'&&!cards){

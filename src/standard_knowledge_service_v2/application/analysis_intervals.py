@@ -239,6 +239,19 @@ def numeric_summary(checks, groups):
             lines.append(f"按所引条款的上限，{group['parameter']}{assumptions[0]['value']}{unit}正好等于限值，未超限。"
                          "仅判断该数值，具体设备和运行工况是否适用仍需核对。")
             continue
+        if (len(assumptions) == 1 and assumptions[0].get('operator') in ('=', '==')
+                and check['result'] in ('within', 'outside')):
+            actual = _number(assumptions[0]['value'])
+            bound = _number(limit)
+            parameter = next(iter(group.get('labels') or []), group['parameter'])
+            relation = '高于' if actual > bound else '低于' if actual < bound else '等于'
+            labels = {'<=':'上限', '<':'上限', '>=':'下限', '>':'下限', '=':'规定值', '==':'规定值'}
+            diff = format(abs(actual - bound).normalize(), 'f')
+            delta = f"（相差 {diff} {unit}）" if actual != bound else ''
+            verdict = '满足' if check['result'] == 'within' else '不满足'
+            lines.append(f"若所引条款适用，{parameter} {actual} {unit} {relation}条款{labels[check['operator']]} "
+                         f"{limit} {unit}{delta}，{verdict}该数值要求。")
+            continue
         result = {'within':'所述范围满足该数值要求', 'outside':'所述范围不满足该数值要求',
                   'mixed':'所述范围包含满足和不满足的值，不能整体判为超限或合格'}[check['result']]
         unit, value = check['unit'], str(check['value'])

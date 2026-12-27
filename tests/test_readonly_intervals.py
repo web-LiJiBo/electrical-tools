@@ -191,3 +191,16 @@ def test_distinct_conditions_keep_separate_measurements():
                                 analysis_facts=facts))
     assert [g['labels'] for g in groups]==[['振动幅值'],['振动幅值']]
     assert [g['lower'] for g in groups]==['2','3']
+
+
+@pytest.mark.parametrize('actual,operator,limit,verdict,expected', [
+    (94,'<=',78,'outside','高于条款上限 78 K（相差 16 K），不满足'),
+    (72,'<=',78,'within','低于条款上限 78 K（相差 6 K），满足'),
+    (72,'>=',78,'outside','低于条款下限 78 K（相差 6 K），不满足'),
+])
+def test_single_value_summary_compares_input_with_verified_limit(actual,operator,limit,verdict,expected):
+    from standard_knowledge_service_v2.application.analysis_intervals import numeric_summary
+    groups = [dict(parameter='绕组热点温升', unit='K', assumptions=[dict(operator='=',value=actual)])]
+    checks = [dict(analysis_index=0,operator=operator,value=limit,unit='K',result=verdict)]
+    text = numeric_summary(checks,groups)
+    assert f'绕组热点温升 {actual} K' in text and expected in text

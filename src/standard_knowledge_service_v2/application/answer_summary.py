@@ -1,5 +1,6 @@
 """Short user-facing explanations; original validation details stay in previews."""
 from .simulation_query import FIELD_NAMES
+from ..instruction_engine.simulation import measurement_reason
 
 
 FACT_NAMES = {
@@ -26,7 +27,7 @@ def blocked_preview_summary(preview, profile):
                 and evidence.get('operator') == '==' and evidence.get('expected') == 1):
             reasons.append('当前无供电，无法执行该操作')
         elif label:
-            reasons.append(label + ('信息缺失' if evidence.get('actual') is None else '不满足要求'))
+            reasons.append(measurement_reason(label, spec, evidence) or label + ('信息缺失' if evidence.get('actual') is None else '不满足要求'))
     for check in preview.get('condition_checks', []):
         if check.get('status') not in ('pass', 'satisfied'):
             if (check.get('field') == 'device_fault' and check.get('operator') == '=='

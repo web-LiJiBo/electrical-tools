@@ -425,3 +425,25 @@ def test_scaled_fractional_engineering_values_are_not_inferred_as_integer_parame
     assert result['feedback']['value'] == 12.5
     assert result['feedback']['encoded_value'] == 125
     assert result['candidate']['payload']['encoded_value'] == 125
+
+
+def test_already_stopped_is_a_notice_not_a_rejection(tmp_path):
+    runtime = runtime_class()(event_path=tmp_path/'events.jsonl')
+    sid = runtime.create_session()['session_id']
+    before = runtime.snapshot(sid)
+    stopped = runtime.preview(sid, 'SIM-IEC-PUMP-01', 'stop')
+    assert stopped['status'] == 'generated' and '已停止' in stopped['state_notice']
+    start = runtime.preview(sid, 'SIM-MB-FAN-01', 'start')
+    assert start['status'] == 'generated' and not start.get('state_notice')
+    assert runtime.snapshot(sid)['devices'] == before['devices']
+
+
+def test_blocked_measurement_shows_registered_units_in_both_views(tmp_path):
+    from standard_knowledge_service_v2.application.answer_summary import blocked_preview_summary
+    runtime = runtime_class()(event_path=tmp_path/'events.jsonl')
+    sid = runtime.create_session(scenario_id='grid_fault_isolation')['session_id']
+    key = 'SIM-GFI-MB-BREAKER-01'
+    preview = runtime.preview(sid,key,'trip')
+    assert preview['status'] == 'blocked'
+    for text in (preview['explanation'], blocked_preview_summary(preview,runtime.catalog.devices[key])):
+        assert '20 A' in text and '至少为 100 A' in text

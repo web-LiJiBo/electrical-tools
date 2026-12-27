@@ -749,6 +749,14 @@ class SimulationRuntime:
             staged = deepcopy(session.devices)
             changes = self._effects(staged[device_id], template, parameters)
             self._feedback(staged[device_id], template, generated.payload, validate_only=True)
+            if any(template['simulation_effects'].values()) and not any(changes.values()):
+                state = template['simulation_effects'].get('state', {})
+                notice = '当前模拟状态已符合目标，预计状态不会变化。'
+                if action == 'stop' and state.get('running') is False:
+                    notice = '设备已停止，无需重复停止。'
+                elif action == 'start' and state.get('running') is True:
+                    notice = '设备已运行，无需重复启动。'
+                result['state_notice'] = notice
             result.update(status='generated', expected_changes={device_id: changes},
                           explanation='模拟条件通过；等待明确模拟下发', simulation_execution_allowed=True)
         except (ValueError, TypeError, KeyError, OverflowError) as error:

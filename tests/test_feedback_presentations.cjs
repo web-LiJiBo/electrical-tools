@@ -100,3 +100,12 @@ test('instruction basis uses only the selected preview and preserves source qual
   row.preview.status='blocked';
   assert.equal(ui.basisMarkup(data,row),'');
 });
+
+test('a failed precondition keeps its unit-bearing reason once and gives a relevant next step',()=>{
+ const ui=helper('frontend/instruction-feedback.js','instructionFeedback');
+ const reason='支路电流当前为 20 A，要求至少为 100 A';
+ const rows=ui.rows({simulation_preview:{status:'blocked',explanation:reason,candidate:{precondition_trace:[{status:'fail',message:'条件不满足'}]}}});
+ assert.equal(rows[0].category,'condition');
+ assert.match(ui.detailsMarkup(rows),/100 A/);
+ assert.doesNotMatch(ui.detailsMarkup(rows,reason),/100 A|没有足够信息/);
+});

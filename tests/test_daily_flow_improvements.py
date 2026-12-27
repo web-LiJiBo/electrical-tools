@@ -90,5 +90,15 @@ def test_overall_state_answer_does_not_dump_all_internal_permissions():
     text = factual_answer([row])
     assert '风机' in text and '运行状态：未运行' in text
     assert all(label not in text for label in ('power_available', '供电可用', 'custom_permission'))
-    row['requested_fields'] = ['power_available']
-    assert '供电可用：0' in factual_answer([row])
+
+
+@pytest.mark.parametrize('value, expected', [(0, '不可用'), (1, '可用')])
+def test_requested_power_availability_uses_chinese_status(value, expected):
+    from standard_knowledge_service_v2.application.semantic_operations import factual_answer
+    device = dict(device_id='D', display_name='风机', state=dict(running=False),
+                  runtime_facts=dict(power_available=value, custom_permission=1))
+    row = dict(query_kind='device_status', devices=[device], requested_fields=['power_available'])
+    text = factual_answer([row])
+    statuses = [line.strip(' •') for line in text.splitlines() if '供电可用' in line]
+    assert statuses == [f'供电可用：{expected}']
+    assert 'power_available' not in text and 'custom_permission' not in text

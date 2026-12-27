@@ -266,7 +266,7 @@
           : usable(preview) ? '可预览 · 待确认' : '受阻/待澄清';
         return `<section class="rule" style="margin:16px 0;padding:18px;border:1px solid #dbe4e1;border-radius:6px"><h3>${index + 1}. ${esc(row.display_name)} · ${esc(state || '请核对反馈')}</h3><p><code>${esc(row.device_id)}</code> · ${esc(row.protocol)} · ${esc(row.action_name || (typeof displayActionName==='function'?displayActionName(row.action,row.device_id):row.action) || '无匹配动作')}</p>`
           + (row.source_query ? `<p class="hint">对应请求：${esc(row.source_query)}</p>` : '')
-          + `<p>${esc(row.execution?.explanation || preview?.explanation || '请核对预览')}</p><p>动作参数：${Object.keys(row.parameters || {}).length ? esc(Object.values(row.parameters).map(value => String(value) + (row.parameter_unit || candidate?.payload?.unit || '')).join('、')) : '无需额外参数'}</p>`
+          + `<p>${esc(row.execution?.explanation || preview?.state_notice || preview?.explanation || '请核对预览')}</p><p>动作参数：${Object.keys(row.parameters || {}).length ? esc(Object.values(row.parameters).map(value => String(value) + (row.parameter_unit || candidate?.payload?.unit || '')).join('、')) : '无需额外参数'}</p>`
           + `<details style="margin:12px 0"><summary>查看协议载荷与联锁校验</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify({payload: candidate?.payload || {}, checks: candidate?.precondition_trace || []}, null, 2))}</pre></details>`
           + `<button id="simulate-batch-${index}" class="primary">${executing ? '正在处理…' : '模拟下发本条'}</button><p class="hint">${esc(row.execution ? '本条已处理；再次操作请重新分析。' : row.preview_notice || '仅此按钮执行本条模拟指令；不会自动执行其他设备。')}</p>`
           + (row.execution ? feedbackHtml(row.execution, 'simulation-result-' + index) : '') + '</section>';
@@ -331,7 +331,7 @@
           + `<p><code>${esc(row.device_id)}</code> · ${esc(row.action_name || (typeof displayActionName==='function'?displayActionName(row.action,row.device_id):row.action))}</p>`
           + (row.source_query ? `<p class="hint">对应请求：${esc(row.source_query)}</p>` : '')
           + `<p>执行条件：${esc((row.conditions || []).join(' 且 ') || '无附加用户条件')}。将在预览和执行前重新核验。</p>`
-          + `<p>${esc(row.execution?.explanation || preview?.explanation || '等待前一步成功反馈')}</p>`
+          + `<p>${esc(row.execution?.explanation || preview?.state_notice || preview?.explanation || '等待前一步成功反馈')}</p>`
           + `<details><summary>查看本步参数与校验</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify({parameters:row.parameters || {},payload:candidate?.payload || {},conditions:preview?.condition_checks || row.condition_checks || [],checks:preview?.relation_checks || []},null,2))}</pre></details>`
           + `<button id="simulate-plan-preview-${index}" class="primary">预览第${index + 1}步</button> <button id="simulate-plan-execute-${index}" class="primary">确认模拟下发第${index + 1}步</button>`
           + (row.execution ? feedbackHtml(row.execution,'simulation-plan-result-' + index) : '') + '</section>';
@@ -457,7 +457,8 @@
     const scope = document.querySelector('#output > .kv dd:last-child');
     if (scope) scope.textContent = data.simulation_execution ? '模拟执行结果；真实设备下发关闭' : '仅预览；尚未模拟下发';
     document.getElementById('output').insertAdjacentHTML('beforeend',
-      `<div class="section"><button id="simulate-execute" class="primary" ${!preview || !validPreview || executing || data.simulation_execution ? 'disabled' : ''}>${executing ? '正在模拟下发…' : '模拟下发'}</button><p id="simulate-hint" class="hint">${data.simulation_execution ? '本条指令已处理，再次操作请重新分析。' : validPreview ? '仅点击此按钮才执行模拟动作。' + (data.simulation_inputs?.applied?.length ? '本次补充的当前值已用于更新模拟会话。' : '生成预览不执行动作。') : '请重新分析，获取当前输入和状态对应的有效预览。'}</p></div>`
+      (preview?.state_notice && !data.simulation_execution ? '<p class="notice">'+esc(preview.state_notice)+'</p>' : '') +
+      `<div class="section"><button id="simulate-execute"  class="primary" ${!preview || !validPreview || executing || data.simulation_execution ? 'disabled' : ''}>${executing ? '正在模拟下发…' : '模拟下发'}</button><p id="simulate-hint" class="hint">${data.simulation_execution ? '本条指令已处理，再次操作请重新分析。' : validPreview ? '仅点击此按钮才执行模拟动作。' + (data.simulation_inputs?.applied?.length ? '本次补充的当前值已用于更新模拟会话。' : '生成预览不执行动作。') : '请重新分析，获取当前输入和状态对应的有效预览。'}</p></div>`
       + (data.simulation_execution ? feedbackHtml(data.simulation_execution) : ''));
     document.getElementById('simulate-execute').onclick = async () => {
       if (executing || !validPreview || !preview || signature() !== submitted || result !== lastResult) return;
